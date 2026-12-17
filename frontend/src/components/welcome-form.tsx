@@ -41,9 +41,21 @@ export function WelcomeForm() {
   }
 
   return (
-    <div>
-      <h1 className="text-3xl font-extrabold tracking-tight">You're in! 🎨</h1>
-      <p className="mt-1 text-sm text-muted">Pick the name and username people will see. You can change your name later in Settings.</p>
+    <div className="animate-[rise_0.35s_ease-out]">
+      <span className="mb-4 inline-flex h-12 w-12 animate-[pop_0.45s_ease-out] items-center justify-center rounded-2xl bg-good-soft text-2xl">🎨</span>
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-[32px]">You&apos;re in!</h1>
+      <p className="mt-2 text-[15px] text-muted">Pick the name and username people will see. You can change your name later in Settings.</p>
+
+      {/* Live preview of their profile card */}
+      <div className="mt-6 flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-[0_6px_18px_-14px_rgb(30_26_61/0.4)]">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-2 to-[#e2698d] text-lg font-extrabold text-white">
+          {(form.displayName.trim()[0] ?? '?').toUpperCase()}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate font-bold">{form.displayName.trim() || 'Your name'}</span>
+          <span className="block truncate text-sm text-muted">@{form.username || 'username'}</span>
+        </span>
+      </div>
       <form
         className="mt-6 space-y-4"
         onSubmit={(e) => {
@@ -57,7 +69,7 @@ export function WelcomeForm() {
           </label>
           <input
             id="displayName"
-            className="field"
+            className="h-12 w-full rounded-2xl border border-line bg-white px-4 text-[15px] outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15"
             required
             maxLength={60}
             autoComplete="name"
@@ -73,7 +85,7 @@ export function WelcomeForm() {
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">@</span>
             <input
               id="username"
-              className="field pl-8"
+              className="h-12 w-full rounded-2xl border border-line bg-white pl-8 pr-4 text-[15px] outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15"
               required
               minLength={3}
               maxLength={30}
@@ -85,11 +97,11 @@ export function WelcomeForm() {
             />
           </div>
           <p className="mt-1 text-xs text-muted">
-            Your profile will be at rongtuli/@{form.username || 'username'}. 3–30 letters, numbers, dots or underscores.
+            3–30 letters, numbers, dots or underscores. This is your profile link and can only be changed in your first week.
           </p>
         </div>
         <ErrorBox error={save.error} />
-        <button type="submit" className="btn btn-primary w-full justify-center" disabled={save.isPending}>
+        <button type="submit" className="btn btn-primary h-12 w-full rounded-2xl text-[15px]" disabled={save.isPending}>
           {save.isPending ? <Spinner /> : 'Continue'}
         </button>
         <button type="button" className="w-full text-center text-sm font-semibold text-muted" onClick={() => router.replace(next)}>

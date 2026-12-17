@@ -7,7 +7,7 @@ A typical setup is the API on Render (or any Node host), the website and admin p
 1. Create a project. From **Connect**, copy two connection strings:
    - **Transaction pooler** (port 6543) → `DATABASE_URL`. The API adds `pgbouncer=true&connection_limit=5` automatically for port 6543.
    - **Session pooler or direct** (port 5432) → `DIRECT_URL`, used only by migrations.
-2. Apply migrations from your machine or a release step. Point the commands at the production URLs, and run them deliberately:
+2. Migrations run automatically on every Render deploy (see step 3). To check or apply them by hand from your machine, with the production URLs in `backend/.env.supabase`:
 
    ```bash
    cd backend
@@ -38,7 +38,13 @@ Nothing is written to the API host's disk. To move files from an older local ins
 
 ## 3. API (Render or similar)
 
-- Build: `npm ci && npm run build` (runs `prisma generate` on install).
+- Root Directory: `backend`.
+- Build: `npm ci --include=dev && npm run build` (runs `prisma generate` on install). `--include=dev` is needed because `NODE_ENV=production` would otherwise skip the Nest and Prisma command-line tools.
+- **Pre-Deploy Command: `npx prisma migrate deploy`.** It applies any new migrations after the build and before the new version goes live. If a migration fails, the deploy stops and the previous version keeps serving. It uses `DIRECT_URL` from the service's Environment, so set that too.
+  - **Free plan** (no Pre-Deploy Command): put it in the build instead: `npm ci --include=dev && npx prisma migrate deploy && npm run build`.
+  - Use `npx prisma migrate deploy` here, not `npm run prisma:deploy`: that script loads local `.env` files, which don't exist on Render.
+  - `migrate deploy` only applies migrations already in `prisma/migrations`. It never resets data or creates new migrations, and does nothing when the database is up to date.
+  - Migrations run before the new code starts, so keep them compatible with the version still running: add columns first, remove old ones in a later deploy.
 - Start: `npm run start:prod`.
 - Health check: `GET /api/health`.
 - Node 20.12 or newer (`NODE_VERSION=22` is set in `.env.render`).
@@ -103,10 +109,10 @@ Members can sign in with Google. The API does the OAuth flow; the browser only s
 5. *Audience*: **External**. **Next**.
 6. *Contact information*: your email. **Next** → tick the policy agreement → **Create**.
 7. **Branding** (left menu):
-   - App home page: your website URL, e.g. `https://rongtuli.vercel.app`
-   - Privacy policy: `https://rongtuli.vercel.app/legal/privacy`
-   - Terms of service: `https://rongtuli.vercel.app/legal/terms`
-   - Authorized domains: your site's domain (e.g. `rongtuli.vercel.app`, or `rongtuli.com` once you have one).
+   - App home page: your website URL, e.g. `https://rongtuli-nu.vercel.app`
+   - Privacy policy: `https://rongtuli-nu.vercel.app/legal/privacy`
+   - Terms of service: `https://rongtuli-nu.vercel.app/legal/terms`
+   - Authorized domains: your site's domain (e.g. `rongtuli-nu.vercel.app`, or `rongtuli.com` once you have one).
    - Skip the logo for now: uploading one sends the app to Google's brand review, which can take days.
    - **Save**.
 8. **Data access** → **Add or remove scopes** → tick `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile` → **Update** → **Save**. These are basic scopes, so no Google review is needed.
@@ -118,16 +124,16 @@ Members can sign in with Google. The API does the OAuth flow; the browser only s
 11. Application type: **Web application**. Name: `Rongtuli website`.
 12. *Authorized JavaScript origins* → **Add URI** for each:
     - `http://localhost:3000`
-    - `https://rongtuli.vercel.app` (your real website URL)
+    - `https://rongtuli-nu.vercel.app` (your real website URL)
 13. *Authorized redirect URIs* → **Add URI** for each (this is the important one):
     - `http://localhost:3000/api/auth/google/callback`
-    - `https://rongtuli.vercel.app/api/auth/google/callback`
+    - `https://rongtuli-nu.vercel.app/api/auth/google/callback`
 14. **Create**. Copy the **Client ID** and the **Client secret** right away (download the JSON too). Newer consoles show the secret only once.
 
 **D. Give the keys to the API**
 
 15. Local: in `backend/.env` set `GOOGLE_CLIENT_ID=` and `GOOGLE_CLIENT_SECRET=` to the copied values. Render: add the same two keys under the service's **Environment**.
-16. Check `PUBLIC_SITE_URL` is exactly the website origin you registered (`http://localhost:3000` locally, `https://rongtuli.vercel.app` on Render), with no trailing slash. The callback address is built from it.
+16. Check `PUBLIC_SITE_URL` is exactly the website origin you registered (`http://localhost:3000` locally, `https://rongtuli-nu.vercel.app` on Render), with no trailing slash. The callback address is built from it.
 17. Restart the API. The website's sign-in page now shows **Continue with Google**.
 
 **Fixing problems**

@@ -11,6 +11,7 @@ import { AllowPendingPassword } from '../common/decorators/roles.decorator';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { authCookieOptions } from './auth-cookie';
 import { AuthService } from './auth.service';
+import { EmailCodeService } from './email-code.service';
 import { GoogleService } from './google.service';
 import {
   ChangePasswordDto,
@@ -45,6 +46,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly google: GoogleService,
+    private readonly codes: EmailCodeService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<EnvironmentVariables, true>,
   ) {}
@@ -53,7 +55,7 @@ export class AuthController {
   @Public()
   @Get('providers')
   providers() {
-    return { google: this.google.enabled, emailCode: true };
+    return { google: this.google.enabled, emailCode: true, codeLength: this.codes.codeLength };
   }
 
   // ───────────── Members: email code ─────────────

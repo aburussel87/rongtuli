@@ -40,6 +40,11 @@ export class EmailCodeService implements OnModuleInit {
     }
   }
 
+  /** How many digits a sign-in code has, so the website can show the right number of boxes. */
+  get codeLength(): number {
+    return this.fixedCode?.length ?? 6;
+  }
+
   private get fixedCode(): string | undefined {
     return this.config.get('OTP_FIXED_CODE', { infer: true });
   }

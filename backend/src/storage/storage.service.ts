@@ -43,6 +43,9 @@ export class StorageService implements OnModuleInit {
       },
       // R2 doesn't support the newer default checksum headers on every operation.
       requestChecksumCalculation: 'WHEN_REQUIRED',
+      // Never let a stalled R2 call hang a request: fail fast and let the user retry.
+      requestHandler: { connectionTimeout: 5_000, requestTimeout: 30_000 },
+      maxAttempts: 2,
       responseChecksumValidation: 'WHEN_REQUIRED',
     });
     this.publicBucket = config.get('S3_BUCKET_NAME', { infer: true });
