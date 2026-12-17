@@ -1,0 +1,13 @@
+node_modules/
+dist/
+uploads/
+private/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+coverage/
+.DS_Store
+
+# Google OAuth client downloads (contain the client secret)
+client_secret_*.json

@@ -1,0 +1,346 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import type { DiscountCode, Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { PrismaService } from '../database/prisma.service';
+import { PaymentsService } from '../payments/payments.service';
+import { PayoutsService } from '../payouts/payouts.service';
+import { RealtimeService } from '../realtime/realtime.service';
+import { SettingsService } from '../settings/settings.service';
+import type { AuthUser } from '../common/interfaces/auth-user.interface';
+import { formatUsd, percentOf } from '../common/utils/money';
+import { ArtworksService } from '../artworks/artworks.service';
+import { isAvailable } from '../artworks/artwork.mapper';
+import type { CheckoutDto, CheckoutItemDto, QuoteDto } from './dto/shop.dto';
+
+const lineInclude = {
+  artwork: {
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      status: true,
+      artistId: true,
+      artist: { select: { id: true, username: true, displayName: true, isActive: true } },
+      images: { orderBy: { position: 'asc' as const }, take: 1, select: { url: true } },
+    },
+  },
+} satisfies Prisma.ListingInclude;
+
+type ListingRow = Prisma.ListingGetPayload<{ include: typeof lineInclude }>;
+
+interface Line {
+  listing: ListingRow;
+  quantity: number;
+}
+
+@Injectable()
+export class CheckoutService {
+  private readonly logger = new Logger(CheckoutService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly payments: PaymentsService,
+    private readonly payouts: PayoutsService,
+    private readonly realtime: RealtimeService,
+    private readonly settings: SettingsService,
+    private readonly artworks: ArtworksService,
+  ) {}
+
+  // ───────────── Cart ─────────────
+
+  async cart(user: AuthUser) {
+    const rows = await this.prisma.cartItem.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'asc' },
+      include: { listing: { include: lineInclude } },
+    });
+    const items = rows.map((r) => {
+      const l = r.listing;
+      const purchasable = this.purchasable(l, user);
+      return {
+        id: r.id,
+        quantity: r.quantity,
+        listingId: l.id,
+        type: l.type,
+        name: l.name,
+        details: l.details,
+        priceCents: l.priceCents,
+        shippingCents: l.shippingCents,
+        remaining: l.editionSize === null ? null : Math.max(0, l.editionSize - l.soldCount),
+        available: purchasable === null,
+        problem: purchasable,
+        artwork: { id: l.artwork.id, slug: l.artwork.slug, title: l.artwork.title, imageUrl: l.artwork.images[0]?.url ?? null },
+        artist: l.artwork.artist,
+      };
+    });
+    const live = items.filter((i) => i.available);
+    return {
+      items,
+      subtotalCents: live.reduce((s, i) => s + i.priceCents * i.quantity, 0),
+      shippingCents: live.reduce((s, i) => s + i.shippingCents * i.quantity, 0),
+    };
+  }
+
+  async addToCart(user: AuthUser, listingId: string, quantity = 1) {
+    const listing = await this.prisma.listing.findUnique({ where: { id: listingId }, include: lineInclude });
+    if (!listing) throw new NotFoundException('This item is no longer available');
+    const problem = this.purchasable(listing, user);
+    if (problem) throw new BadRequestException(problem);
+    const existing = await this.prisma.cartItem.findUnique({
+      where: { userId_listingId: { userId: user.id, listingId } },
+    });
+    const qty = Math.min((existing?.quantity ?? 0) + quantity, this.maxQuantity(listing));
+    await this.prisma.cartItem.upsert({
+      where: { userId_listingId: { userId: user.id, listingId } },
+      update: { quantity: qty },
+      create: { userId: user.id, listingId, quantity: qty },
+    });
+    return this.cart(user);
+  }
+
+  async updateCart(user: AuthUser, id: string, quantity: number) {
+    const item = await this.prisma.cartItem.findFirst({ where: { id, userId: user.id }, include: { listing: true } });
+    if (!item) throw new NotFoundException('Cart item not found');
+    const max = this.maxQuantity(item.listing);
+    if (quantity > max) throw new BadRequestException(`Only ${max} available`);
+    await this.prisma.cartItem.update({ where: { id }, data: { quantity } });
+    return this.cart(user);
+  }
+
+  async removeFromCart(user: AuthUser, id: string) {
+    await this.prisma.cartItem.deleteMany({ where: { id, userId: user.id } });
+    return this.cart(user);
+  }
+
+  // ───────────── Quote & checkout ─────────────
+
+  async quote(user: AuthUser, dto: QuoteDto) {
+    const lines = await this.resolveLines(user, dto.items);
+    const discount = await this.findDiscount(dto.discountCode);
+    return this.price(lines, discount);
+  }
+
+  async checkout(user: AuthUser, dto: CheckoutDto) {
+    if (!user.adultConfirmed) throw new ForbiddenException('Confirm you are 18 or older to buy on Rongtuli');
+    const lines = await this.resolveLines(user, dto.items);
+    const needsShipping = lines.some((l) => l.listing.type !== 'DIGITAL');
+    if (needsShipping && !dto.shipping) throw new BadRequestException('A shipping address is required for physical items');
+
+    const discount = await this.findDiscount(dto.discountCode);
+    const priced = await this.price(lines, discount);
+    const { platformFeePercent } = await this.settings.get();
+
+    // Test provider: one charge for the whole checkout. A live provider would authorise here
+    // and capture after the stock reservation below succeeds.
+    const payment = await this.payments.charge({
+      amountCents: priced.totalCents,
+      description: `Checkout of ${lines.length} item(s)`,
+      buyerId: user.id,
+    });
+
+    const checkoutId = randomUUID();
+    let orders;
+    try {
+      orders = await this.prisma.$transaction(async (tx) => {
+        // Reserve stock atomically: the conditional update fails if someone else bought the last one.
+        for (const { listing, quantity } of lines) {
+          if (listing.editionSize === null) {
+            await tx.listing.update({ where: { id: listing.id }, data: { soldCount: { increment: quantity } } });
+            continue;
+          }
+          const res = await tx.listing.updateMany({
+            where: { id: listing.id, isActive: true, soldCount: { lte: listing.editionSize - quantity } },
+            data: { soldCount: { increment: quantity } },
+          });
+          if (res.count !== 1) {
+            throw new ConflictException(`Sorry, “${listing.artwork.title}” (${listing.name}) just sold out`);
+          }
+        }
+
+        const created = [];
+        for (const group of priced.sellers) {
+          const sellerLines = lines.filter((l) => l.listing.artwork.artistId === group.sellerId);
+          const allDigital = sellerLines.every((l) => l.listing.type === 'DIGITAL');
+          const now = new Date();
+          const order = await tx.order.create({
+            data: {
+              checkoutId,
+              buyerId: user.id,
+              sellerId: group.sellerId,
+              status: allDigital ? 'DELIVERED' : 'PAID',
+              deliveredAt: allDigital ? now : null,
+              subtotalCents: group.subtotalCents,
+              discountCents: group.discountCents,
+              shippingCents: group.shippingCents,
+              totalCents: group.totalCents,
+              platformFeeCents: percentOf(group.subtotalCents, platformFeePercent),
+              discountCodeId: discount?.id,
+              contactEmail: dto.contactEmail,
+              ...(sellerLines.some((l) => l.listing.type !== 'DIGITAL') && dto.shipping
+                ? {
+                    shipName: dto.shipping.name,
+                    shipStreet: dto.shipping.street,
+                    shipCity: dto.shipping.city,
+                    shipPostcode: dto.shipping.postcode,
+                    shipCountry: dto.shipping.country,
+                  }
+                : {}),
+              paymentRef: payment.ref,
+              items: {
+                create: sellerLines.map(({ listing, quantity }) => ({
+                  listingId: listing.id,
+                  artworkId: listing.artwork.id,
+                  artworkTitle: listing.artwork.title,
+                  listingName: listing.name,
+                  type: listing.type,
+                  unitPriceCents: listing.priceCents,
+                  quantity,
+                  imageUrl: listing.artwork.images[0]?.url ?? null,
+                })),
+              },
+            },
+          });
+          // Digital downloads are delivered on payment, so the seller's payout starts now.
+          if (allDigital) await this.payouts.forDeliveredOrder(order, tx);
+          created.push(order);
+        }
+
+        await tx.cartItem.deleteMany({
+          where: { userId: user.id, listingId: { in: lines.map((l) => l.listing.id) } },
+        });
+        for (const artworkId of new Set(lines.map((l) => l.listing.artwork.id))) {
+          await this.artworks.refreshPrice(artworkId, tx);
+        }
+        return created;
+      });
+    } catch (err) {
+      await this.payments.refund(payment.ref, priced.totalCents, 'checkout failed');
+      throw err;
+    }
+
+    for (const order of orders) {
+      const first = lines.find((l) => l.listing.artwork.artistId === order.sellerId)!;
+      await this.realtime.notify(
+        order.sellerId,
+        {
+          text: `New order #${order.number}: ${first.listing.artwork.title} (${formatUsd(order.totalCents)})`,
+          link: `/studio/orders/${order.id}`,
+          topic: 'orders',
+        },
+        user.id,
+      );
+      this.realtime.usersChanged([order.sellerId], 'orders');
+    }
+    this.realtime.usersChanged([user.id], 'cart');
+    this.realtime.staffChanged('orders');
+
+    return {
+      checkoutId,
+      paymentMode: this.payments.mode,
+      totalCents: priced.totalCents,
+      orders: orders.map((o) => ({ id: o.id, number: o.number, status: o.status, totalCents: o.totalCents })),
+    };
+  }
+
+  // ───────────── Helpers ─────────────
+
+  private async resolveLines(user: AuthUser, items?: CheckoutItemDto[]): Promise<Line[]> {
+    let wanted: CheckoutItemDto[];
+    if (items) {
+      wanted = items;
+    } else {
+      const cart = await this.prisma.cartItem.findMany({ where: { userId: user.id } });
+      wanted = cart.map((c) => ({ listingId: c.listingId, quantity: c.quantity }));
+    }
+    if (wanted.length === 0) throw new BadRequestException('Your cart is empty');
+
+    const ids = [...new Set(wanted.map((w) => w.listingId))];
+    const listings = await this.prisma.listing.findMany({ where: { id: { in: ids } }, include: lineInclude });
+    return ids.map((id) => {
+      const listing = listings.find((l) => l.id === id);
+      if (!listing) throw new NotFoundException('One of the items is no longer available');
+      const quantity = wanted.filter((w) => w.listingId === id).reduce((s, w) => s + w.quantity, 0);
+      const problem = this.purchasable(listing, user);
+      if (problem) throw new BadRequestException(`“${listing.artwork.title}”: ${problem}`);
+      if (quantity > this.maxQuantity(listing)) {
+        throw new BadRequestException(`Only ${this.maxQuantity(listing)} of “${listing.artwork.title}” (${listing.name}) available`);
+      }
+      return { listing, quantity };
+    });
+  }
+
+  /** Null when the listing can be bought by this user, otherwise the reason it can't. */
+  private purchasable(l: ListingRow, user: AuthUser): string | null {
+    if (!l.isActive || l.artwork.status !== 'PUBLISHED' || !l.artwork.artist.isActive) return 'This item is no longer for sale';
+    if (!isAvailable(l)) return 'Sold out';
+    if (l.artwork.artistId === user.id) return "You can't buy your own work";
+    return null;
+  }
+
+  private maxQuantity(l: { type: string; editionSize: number | null; soldCount: number }): number {
+    if (l.type === 'ORIGINAL' || l.type === 'DIGITAL') return 1;
+    return l.editionSize === null ? 20 : Math.max(0, Math.min(20, l.editionSize - l.soldCount));
+  }
+
+  private async findDiscount(code?: string): Promise<DiscountCode | null> {
+    if (!code) return null;
+    const discount = await this.prisma.discountCode.findUnique({ where: { code } });
+    if (!discount || !discount.isActive || (discount.expiresAt && discount.expiresAt < new Date())) {
+      throw new BadRequestException('That discount code is not valid');
+    }
+    return discount;
+  }
+
+  /** Prices the lines per seller (one order each). Discounts apply to item prices, not shipping. */
+  private async price(lines: Line[], discount: DiscountCode | null) {
+    const sellerIds = [...new Set(lines.map((l) => l.listing.artwork.artistId))];
+    const sellers = sellerIds.map((sellerId) => {
+      const own = lines.filter((l) => l.listing.artwork.artistId === sellerId);
+      const subtotalCents = own.reduce((s, l) => s + l.listing.priceCents * l.quantity, 0);
+      const shippingCents = own.reduce((s, l) => s + l.listing.shippingCents * l.quantity, 0);
+      const discountCents = discount ? percentOf(subtotalCents, discount.percentOff) : 0;
+      return {
+        sellerId,
+        sellerName: own[0].listing.artwork.artist.displayName,
+        subtotalCents,
+        shippingCents,
+        discountCents,
+        totalCents: subtotalCents - discountCents + shippingCents,
+      };
+    });
+    const sum = (k: 'subtotalCents' | 'shippingCents' | 'discountCents' | 'totalCents') =>
+      sellers.reduce((s, x) => s + x[k], 0);
+    return {
+      items: lines.map(({ listing, quantity }) => ({
+        listingId: listing.id,
+        quantity,
+        type: listing.type,
+        name: listing.name,
+        priceCents: listing.priceCents,
+        shippingCents: listing.shippingCents,
+        returnDays: listing.returnDays,
+        artwork: {
+          id: listing.artwork.id,
+          slug: listing.artwork.slug,
+          title: listing.artwork.title,
+          imageUrl: listing.artwork.images[0]?.url ?? null,
+        },
+        artist: { username: listing.artwork.artist.username, displayName: listing.artwork.artist.displayName },
+      })),
+      sellers,
+      discount: discount ? { code: discount.code, percentOff: discount.percentOff } : null,
+      needsShipping: lines.some((l) => l.listing.type !== 'DIGITAL'),
+      subtotalCents: sum('subtotalCents'),
+      shippingCents: sum('shippingCents'),
+      discountCents: sum('discountCents'),
+      totalCents: sum('totalCents'),
+    };
+  }
+}

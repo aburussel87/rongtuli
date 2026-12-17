@@ -1,0 +1,225 @@
+import { PartialType } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  Equals,
+  IsArray,
+  IsBoolean,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+import { ArtworkCategory, ArtworkStatus, Licence, ListingType, MadeHow } from '@prisma/client';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import { singleLine, trimOrUndefined } from '../../common/utils/string';
+
+export class ListingInputDto {
+  /** Existing listing to update; omit to create a new one. */
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
+  @IsEnum(ListingType)
+  type!: ListingType;
+
+  @Transform(singleLine)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  name!: string;
+
+  @Transform(trimOrUndefined)
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  details?: string;
+
+  /** Price in US cents ($1 – $100,000). */
+  @IsInt()
+  @Min(100)
+  @Max(10_000_000)
+  priceCents!: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  shippingCents?: number;
+
+  /** Prints only: the edition size. Originals are always 1 of 1; digital downloads are unlimited. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100_000)
+  editionSize?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  commercialLicence?: boolean;
+
+  /** Change-of-mind return window in days; omit for "no change-of-mind returns". */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  returnDays?: number;
+}
+
+export class CreateArtworkDto {
+  @Transform(singleLine)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  title!: string;
+
+  @Transform(trimOrUndefined)
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @IsEnum(ArtworkCategory)
+  category!: ArtworkCategory;
+
+  @Transform(singleLine)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(60)
+  medium!: string;
+
+  @Transform(trimOrUndefined)
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  size?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1900)
+  @Max(2100)
+  year?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @Transform(({ value }) =>
+    Array.isArray(value)
+      ? [...new Set(value.map((t: unknown) => String(t).trim().toLowerCase().replace(/^#/, '')).filter(Boolean))]
+      : value,
+  )
+  @IsString({ each: true })
+  @MaxLength(30, { each: true })
+  @Matches(/^[\p{L}\p{N} _-]+$/u, { each: true, message: 'Tags may contain letters, numbers, spaces and dashes' })
+  tags?: string[];
+
+  /** "How was it made?" (AI policy). */
+  @IsEnum(MadeHow)
+  madeHow!: MadeHow;
+
+  /** "I confirm I made this work myself. It is not AI-generated." */
+  @IsBoolean()
+  @Equals(true, { message: 'You must confirm you made this work yourself and it is not AI-generated' })
+  humanMadeConfirmed!: boolean;
+
+  @IsOptional()
+  @IsEnum(Licence)
+  licence?: Licence;
+
+  @Transform(trimOrUndefined)
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  shipsFrom?: string;
+
+  @Transform(trimOrUndefined)
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  shippingDays?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  allowComments?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isMature?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @ValidateNested({ each: true })
+  @Type(() => ListingInputDto)
+  listings?: ListingInputDto[];
+}
+
+export class UpdateArtworkDto extends PartialType(CreateArtworkDto) {}
+
+export const EXPLORE_SORTS = ['trending', 'newest', 'price_asc', 'price_desc'] as const;
+
+export class ExploreQueryDto extends PaginationQueryDto {
+  @Transform(trimOrUndefined)
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  @IsOptional()
+  @IsEnum(ArtworkCategory)
+  category?: ArtworkCategory;
+
+  /** Only works with an available listing of this type. */
+  @IsOptional()
+  @IsEnum(ListingType)
+  type?: ListingType;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  maxPriceCents?: number;
+
+  /** Only artists open for commissions. */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  commissionsOpen?: boolean;
+
+  /** Include work marked mature (hidden by default). */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  mature?: boolean;
+
+  @Transform(trimOrUndefined)
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  tag?: string;
+
+  @IsOptional()
+  @IsIn(EXPLORE_SORTS)
+  sort: (typeof EXPLORE_SORTS)[number] = 'trending';
+}
+
+export class MyArtworksQueryDto extends PaginationQueryDto {
+  @IsOptional()
+  @IsEnum(ArtworkStatus)
+  status?: ArtworkStatus;
+}
+
+export class CommentDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  body!: string;
+}

@@ -1,0 +1,296 @@
+export type Role = 'USER' | 'STAFF' | 'SUPER_ADMIN';
+export type ListingType = 'ORIGINAL' | 'PRINT' | 'DIGITAL';
+
+export interface Me {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string;
+  role: Role;
+  adultConfirmed: boolean;
+  avatarUrl: string | null;
+  commissionsOpen: boolean;
+  /** True for a few days after joining: the member can still change their username. */
+  canChangeUsername: boolean;
+}
+
+export interface Paginated<T> {
+  data: T[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
+export interface ArtistSummary {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  location: string | null;
+  commissionsOpen: boolean;
+}
+
+export interface ArtworkCard {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  medium: string;
+  size: string | null;
+  category: string;
+  isMature: boolean;
+  status: 'DRAFT' | 'PUBLISHED' | 'REMOVED';
+  publishedAt: string | null;
+  artist: ArtistSummary;
+  image: { url: string; width: number; height: number } | null;
+  priceFromCents: number | null;
+  badge: string;
+  primaryListing: { type: ListingType; name: string; priceCents: number; editionSize: number | null } | null;
+  likeCount: number;
+  commentCount: number;
+  liked: boolean;
+  saved: boolean;
+}
+
+export interface Listing {
+  id: string;
+  type: ListingType;
+  name: string;
+  details: string | null;
+  priceCents: number;
+  shippingCents: number;
+  editionSize: number | null;
+  soldCount: number;
+  remaining: number | null;
+  available: boolean;
+  commercialLicence: boolean;
+  returnDays: number | null;
+}
+
+export interface ArtworkDetail {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  category: string;
+  medium: string;
+  size: string | null;
+  year: number | null;
+  tags: string[];
+  madeHow: 'BY_HAND' | 'DIGITAL_BY_ME';
+  licence: 'PERSONAL' | 'COMMERCIAL_ON_REQUEST' | 'COMMERCIAL';
+  shipsFrom: string | null;
+  shippingDays: string | null;
+  allowComments: boolean;
+  isMature: boolean;
+  status: 'DRAFT' | 'PUBLISHED' | 'REMOVED';
+  publishedAt: string | null;
+  hasDownloadFile: boolean;
+  isOwner: boolean;
+  images: { id: string; url: string; width: number; height: number }[];
+  artist: ArtistSummary & { followerCount: number; isFollowing: boolean; commissionFromCents: number | null };
+  listings: Listing[];
+  likeCount: number;
+  saveCount: number;
+  commentCount: number;
+  liked: boolean;
+  saved: boolean;
+  moreFromArtist: ArtworkCard[];
+}
+
+export interface Comment {
+  id: string;
+  body: string;
+  createdAt: string;
+  author: { id: string; username: string; displayName: string; avatarUrl: string | null };
+}
+
+export interface CommissionPackage {
+  id: string;
+  name: string;
+  description: string | null;
+  priceCents: number;
+  turnaroundDays: number;
+  isActive?: boolean;
+}
+
+export interface Profile {
+  id: string;
+  username: string;
+  displayName: string;
+  bio: string | null;
+  location: string | null;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+  joinedAt: string;
+  isMe: boolean;
+  isFollowing: boolean;
+  stats: { works: number; followers: number; following: number; sales: number; rating: number | null; reviewCount: number };
+  commissions: { open: boolean; slots: number; slotsLeft: number; replyDays: number; packages: CommissionPackage[] };
+}
+
+export interface Review {
+  id: string;
+  rating: number;
+  body: string;
+  kind: string;
+  createdAt: string;
+  author: { username: string; displayName: string; avatarUrl: string | null } | null;
+}
+
+export type OrderStatus = 'PAID' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED';
+
+export interface Order {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  subtotalCents: number;
+  discountCents: number;
+  shippingCents: number;
+  totalCents: number;
+  refundCents: number | null;
+  platformFeeCents?: number;
+  payoutCents?: number;
+  contactEmail: string;
+  shipName: string | null;
+  shipStreet: string | null;
+  shipCity: string | null;
+  shipPostcode: string | null;
+  shipCountry: string | null;
+  carrier: string | null;
+  trackingNumber: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  createdAt: string;
+  buyer: { id: string; username: string; displayName: string; avatarUrl: string | null } | null;
+  seller: { id: string; username: string; displayName: string; avatarUrl: string | null } | null;
+  items: {
+    id: string;
+    artworkId: string | null;
+    artworkSlug: string | null;
+    artworkTitle: string;
+    listingName: string;
+    type: ListingType;
+    unitPriceCents: number;
+    quantity: number;
+    imageUrl: string | null;
+    downloadedAt: string | null;
+  }[];
+  reviews: { id: string; rating: number; body: string }[];
+  disputes: { id: string; status: string; createdAt: string }[];
+  canReview: boolean;
+  canDispute: boolean;
+}
+
+export type CommissionStatus =
+  | 'REQUESTED'
+  | 'DECLINED'
+  | 'QUOTED'
+  | 'ACCEPTED'
+  | 'IN_PROGRESS'
+  | 'SKETCH_REVIEW'
+  | 'COLOUR_PASS'
+  | 'FINAL_PREVIEW'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'DISPUTED';
+
+export interface Person {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  location?: string | null;
+}
+
+export interface CommissionSummary {
+  id: string;
+  number: number;
+  title: string;
+  packageName: string;
+  status: CommissionStatus;
+  intendedUse: 'PERSONAL' | 'COMMERCIAL';
+  startingPriceCents: number;
+  quoteCents: number | null;
+  budgetCents: number | null;
+  dueDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+  buyer: Person | null;
+  artist: Person | null;
+}
+
+export interface CommissionDetail extends CommissionSummary {
+  brief: string;
+  neededBy: string | null;
+  quoteNote: string | null;
+  depositCents: number | null;
+  balanceCents: number | null;
+  refundCents: number | null;
+  declineReason: string | null;
+  cancelReason: string | null;
+  changeRoundsIncluded: number;
+  changeRoundsUsed: number;
+  timestamps: Record<string, string | null>;
+  balanceDueAt: string | null;
+  role: 'buyer' | 'artist' | 'staff';
+  stages: { label: string; state: 'done' | 'current' | 'upcoming' | 'stopped' }[];
+  assets: { id: string; kind: 'REFERENCE' | 'SKETCH' | 'PREVIEW' | 'FINAL'; width: number | null; height: number | null; createdAt: string; url: string }[];
+  conversationId: string | null;
+  review: { id: string; rating: number; body: string } | null;
+  disputes: { id: string; status: string; createdAt: string }[];
+  actions: Record<
+    | 'quote'
+    | 'decline'
+    | 'accept'
+    | 'uploadReferences'
+    | 'uploadSketch'
+    | 'reviewSketch'
+    | 'requestChanges'
+    | 'uploadPreview'
+    | 'payBalance'
+    | 'cancel'
+    | 'review'
+    | 'dispute',
+    boolean
+  >;
+  cancelOutcome: string | null;
+}
+
+export interface Message {
+  id: string;
+  body: string;
+  isSystem: boolean;
+  createdAt: string;
+  sender: Person | null;
+}
+
+/** A chat participant as seen by another participant: presence and how far they've read. */
+export interface ThreadPerson extends Person {
+  lastReadAt?: string | null;
+  online?: boolean;
+  lastSeenAt?: string | null;
+}
+
+export interface Thread {
+  id: string;
+  commission: { id: string; number: number; title: string } | null;
+  participants: ThreadPerson[];
+  messages: Message[];
+  hasMore: boolean;
+}
+
+export interface ConversationSummary {
+  id: string;
+  lastMessageAt: string;
+  commission: { id: string; number: number; title: string } | null;
+  with: (Person & { online?: boolean; lastSeenAt?: string | null })[];
+  lastMessage: { body: string; isSystem: boolean; senderId: string | null; createdAt: string } | null;
+  unread: boolean;
+}
+
+export interface Notification {
+  id: string;
+  text: string;
+  link: string | null;
+  readAt: string | null;
+  createdAt: string;
+}

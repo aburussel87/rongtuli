@@ -1,0 +1,8 @@
+{
+  "name": "create-superadmin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Creates or updates the single Rongtuli super admin. Usage: npm create superadmin <username> <password>",
+  "bin": { "create-superadmin": "index.js" },
+  "license": "UNLICENSED"
+}

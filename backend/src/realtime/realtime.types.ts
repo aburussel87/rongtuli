@@ -1,0 +1,49 @@
+/**
+ * Topics tell open panels which data to re-fetch through the normal API. Events never carry
+ * business data, so a socket can't leak anything a user couldn't already read over HTTP.
+ */
+export type Topic =
+  | 'artworks'
+  | 'orders'
+  | 'commissions'
+  | 'messages'
+  | 'notifications'
+  | 'cart'
+  | 'reports'
+  | 'disputes'
+  | 'users'
+  | 'staff'
+  | 'settings'
+  | 'payouts'
+  | 'discounts';
+
+export interface NoticePayload {
+  text: string;
+  link?: string;
+  topic?: Topic;
+}
+
+/** "Someone is typing in a conversation you're part of." Sent only to the other participants. */
+export interface TypingPayload {
+  conversationId: string;
+  userId: string;
+  typing: boolean;
+}
+
+/** A conversation partner came online or left. Sent only to people who share a conversation. */
+export interface PresencePayload {
+  userId: string;
+  online: boolean;
+  lastSeenAt: string | null;
+}
+
+/** Someone read a conversation up to `at`. Sent only to the other participants. */
+export interface ReadPayload {
+  conversationId: string;
+  userId: string;
+  at: string;
+}
+
+export const STAFF_ROOM = 'staff';
+export const userRoom = (id: string) => `user:${id}`;
+export const roleRoom = (role: string) => `role:${role}`;

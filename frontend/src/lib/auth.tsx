@@ -1,0 +1,53 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePathname, useRouter } from 'next/navigation';
+import { useCallback } from 'react';
+import { ApiError, get, post } from './api';
+import type { Me } from './types';
+
+/** The signed-in member, or null. One shared query so every component agrees. */
+export function useMe() {
+  const query = useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      try {
+        return await get<Me>('/auth/me');
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) return null;
+        throw e;
+      }
+    },
+    staleTime: 60_000,
+  });
+  return { me: query.data ?? null, loading: query.isLoading };
+}
+
+export function useLogout() {
+  const qc = useQueryClient();
+  const router = useRouter();
+  return useCallback(async () => {
+    await post('/auth/logout');
+    qc.clear();
+    qc.setQueryData(['me'], null);
+    router.push('/');
+  }, [qc, router]);
+}
+
+/** Sends anonymous visitors to the login page, then back here afterwards. */
+export function useRequireLogin() {
+  const { me, loading } = useMe();
+  const router = useRouter();
+  const pathname = usePathname();
+  return useCallback(
+    (action?: () => void) => {
+      if (loading) return false;
+      if (!me) {
+        router.push(`/login?next=${encodeURIComponent(pathname)}`);
+        return false;
+      }
+      action?.();
+      return true;
+    },
+    [loading, me, pathname, router],
+  );
+}

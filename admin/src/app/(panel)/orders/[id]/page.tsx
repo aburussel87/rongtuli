@@ -1,0 +1,190 @@
+'use client';
+import { can, useStaff } from '@/lib/auth';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { NoteDialog, PageHeader, StatusPill } from '@/components/admin';
+import { BackLink, ErrorBox, Modal, PageLoader } from '@/components/ui';
+import { get, post } from '@/lib/api';
+import { date, dateTime, money } from '@/lib/format';
+import { useToast } from '@/lib/toast';
+
+interface Person {
+  id: string;
+  username: string;
+  displayName: string;
+}
+interface Order {
+  id: string;
+  number: number;
+  status: string;
+  subtotalCents: number;
+  discountCents: number;
+  shippingCents: number;
+  totalCents: number;
+  refundCents: number | null;
+  platformFeeCents?: number;
+  payoutCents?: number;
+  contactEmail: string;
+  shipName: string | null;
+  shipStreet: string | null;
+  shipCity: string | null;
+  shipPostcode: string | null;
+  shipCountry: string | null;
+  carrier: string | null;
+  trackingNumber: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  createdAt: string;
+  buyer: Person | null;
+  seller: Person | null;
+  items: { id: string; artworkTitle: string; listingName: string; type: string; unitPriceCents: number; quantity: number; imageUrl: string | null; downloadedAt: string | null }[];
+  disputes: { id: string; status: string; createdAt: string }[];
+}
+
+export default function AdminOrderPage() {
+  const { id } = useParams<{ id: string }>();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const { me } = useStaff();
+  const [modal, setModal] = useState<null | 'refund' | 'deliver'>(null);
+  const q = useQuery({ queryKey: ['order', id], queryFn: () => get<Order>(`/admin/orders/${id}`) });
+  const done = (msg: string) => {
+    toast(msg, { tone: 'good' });
+    setModal(null);
+    void qc.invalidateQueries({ queryKey: ['order', id] });
+    void qc.invalidateQueries({ queryKey: ['orders'] });
+  };
+  const refund = useMutation({ mutationFn: (note: string) => post(`/admin/orders/${id}/refund`, { note }), onSuccess: () => done('Order refunded') });
+  const deliver = useMutation({ mutationFn: () => post(`/admin/orders/${id}/mark-delivered`), onSuccess: () => done('Marked as delivered. The payout is scheduled.') });
+
+  if (q.isLoading) return <PageLoader />;
+  if (!q.data) return <ErrorBox error={q.error} />;
+  const o = q.data;
+
+  return (
+    <div className="max-w-5xl">
+      <BackLink href="/orders">Orders</BackLink>
+      <PageHeader title={`Order #${o.number}`} sub={`Placed ${dateTime(o.createdAt)}`} action={<StatusPill status={o.status} />} />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-6">
+          <section className="card p-5">
+            <ul className="divide-y divide-line">
+              {o.items.map((i) => (
+                <li key={i.id} className="flex min-w-0 gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {i.imageUrl && <img src={i.imageUrl} alt="" className="h-full w-full object-cover" />}
+                  </div>
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="truncate font-bold">{i.artworkTitle}</p>
+                    <p className="truncate text-muted">
+                      {i.listingName} × {i.quantity}
+                    </p>
+                    {i.type === 'DIGITAL' && <p className="text-xs text-muted">{i.downloadedAt ? `Downloaded ${dateTime(i.downloadedAt)}` : 'Not downloaded yet'}</p>}
+                  </div>
+                  <p className="shrink-0 text-sm font-semibold">{money(i.unitPriceCents * i.quantity)}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <div className="flex flex-wrap gap-2">
+            {o.status === 'SHIPPED' && (
+              <button className="btn btn-soft" onClick={() => setModal('deliver')}>
+                Mark as delivered
+              </button>
+            )}
+            {can(me, 'orders.refund') && ['PAID', 'SHIPPED', 'DELIVERED', 'COMPLETED'].includes(o.status) && (
+              <button className="btn btn-ghost text-bad" onClick={() => setModal('refund')}>
+                Refund in full
+              </button>
+            )}
+          </div>
+          {o.disputes.length > 0 && (
+            <section className="card p-5 text-sm">
+              <h2 className="mb-2 font-bold">Disputes</h2>
+              {o.disputes.map((d) => (
+                <Link key={d.id} href={`/disputes/${d.id}`} className="link block">
+                  Opened {date(d.createdAt)} · {d.status}
+                </Link>
+              ))}
+            </section>
+          )}
+        </div>
+        <aside className="min-w-0 space-y-6">
+          <section className="card space-y-2 p-5 text-sm">
+            <p>
+              <span className="text-muted">Buyer:</span> {o.buyer ? <Link className="link" href={`/users/${o.buyer.id}`}>@{o.buyer.username}</Link> : '—'}
+            </p>
+            <p>
+              <span className="text-muted">Seller:</span> {o.seller ? <Link className="link" href={`/users/${o.seller.id}`}>@{o.seller.username}</Link> : '—'}
+            </p>
+            <p className="break-all">
+              <span className="text-muted">Contact:</span> {o.contactEmail}
+            </p>
+          </section>
+          <section className="card p-5">
+            <dl className="space-y-1.5 text-sm">
+              {(
+                [
+                  ['Items', money(o.subtotalCents)],
+                  ['Discount', o.discountCents ? `−${money(o.discountCents)}` : '—'],
+                  ['Shipping', money(o.shippingCents)],
+                  ['Total paid', money(o.totalCents)],
+                  ['Platform fee', money(o.platformFeeCents)],
+                  ['Seller payout', money(o.payoutCents)],
+                  ['Refunded', o.refundCents ? money(o.refundCents) : '—'],
+                ] as const
+              ).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3">
+                  <dt className="text-muted">{k}</dt>
+                  <dd className="font-semibold">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          {o.shipName && (
+            <section className="card p-5 text-sm">
+              <h2 className="mb-1 font-bold">Shipping</h2>
+              <p>{o.shipName}</p>
+              <p className="text-ink-2">
+                {o.shipStreet}, {o.shipCity} {o.shipPostcode}, {o.shipCountry}
+              </p>
+              {o.trackingNumber && (
+                <p className="mt-2">
+                  {o.carrier} · <span className="font-mono">{o.trackingNumber}</span> · shipped {date(o.shippedAt)}
+                </p>
+              )}
+              {o.deliveredAt && <p className="mt-1 text-good">Delivered {date(o.deliveredAt)}</p>}
+            </section>
+          )}
+        </aside>
+      </div>
+
+      <NoteDialog
+        open={modal === 'refund'}
+        title="Refund this order in full?"
+        body="The buyer is refunded through the payment provider, the seller's payout is cancelled and stock is returned."
+        confirm="Refund"
+        danger
+        pending={refund.isPending}
+        error={refund.error}
+        onClose={() => setModal(null)}
+        onConfirm={(note) => refund.mutate(note)}
+      />
+      <Modal open={modal === 'deliver'} onClose={() => setModal(null)} title="Mark as delivered?">
+        <p className="text-sm text-ink-2">Use this when tracking shows delivery but the buyer hasn't confirmed. The seller's payout is scheduled.</p>
+        <ErrorBox error={deliver.error} />
+        <div className="mt-5 flex justify-end gap-2">
+          <button className="btn btn-ghost" onClick={() => setModal(null)}>
+            Cancel
+          </button>
+          <button className="btn btn-primary" disabled={deliver.isPending} onClick={() => deliver.mutate()}>
+            Mark delivered
+          </button>
+        </div>
+      </Modal>
+    </div>
+  );
+}

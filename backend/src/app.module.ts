@@ -1,0 +1,79 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { validateEnv } from './config/env.validation';
+import { DatabaseModule } from './database/database.module';
+import { ClientIpThrottlerGuard } from './common/guards/client-ip-throttler.guard';
+import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
+import { AuthModule } from './auth/auth.module';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { RolesGuard } from './auth/guards/roles.guard';
+import { UsersModule } from './users/users.module';
+import { MailModule } from './mail/mail.module';
+import { StorageModule } from './storage/storage.module';
+import { RealtimeModule } from './realtime/realtime.module';
+import { AuditModule } from './audit/audit.module';
+import { AuditInterceptor } from './audit/audit.interceptor';
+import { SettingsModule } from './settings/settings.module';
+import { PaymentsModule } from './payments/payments.module';
+import { PayoutsModule } from './payouts/payouts.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { ConversationsModule } from './conversations/conversations.module';
+import { ProfilesModule } from './profiles/profiles.module';
+import { ArtworksModule } from './artworks/artworks.module';
+import { ShopModule } from './shop/shop.module';
+import { CommissionsModule } from './commissions/commissions.module';
+import { ReportsModule } from './reports/reports.module';
+import { DisputesModule } from './disputes/disputes.module';
+import { StudioModule } from './studio/studio.module';
+import { AdminModule } from './admin/admin.module';
+import { AdminUsersModule } from './admin-users/admin-users.module';
+import { JobsModule } from './jobs/jobs.module';
+import { HealthController } from './health.controller';
+import { SitemapController } from './sitemap.controller';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      // .env.supabase holds the database (and storage) credentials and wins over .env.
+      envFilePath: ['.env.supabase', '.env'],
+      validate: validateEnv,
+    }),
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
+    DatabaseModule,
+    UsersModule,
+    MailModule,
+    StorageModule,
+    AuthModule,
+    RealtimeModule,
+    AuditModule,
+    SettingsModule,
+    PaymentsModule,
+    PayoutsModule,
+    NotificationsModule,
+    ConversationsModule,
+    ProfilesModule,
+    ArtworksModule,
+    ShopModule,
+    CommissionsModule,
+    ReportsModule,
+    DisputesModule,
+    StudioModule,
+    AdminModule,
+    AdminUsersModule,
+    JobsModule,
+  ],
+  controllers: [HealthController, SitemapController],
+  providers: [
+    // Order matters: rate limit first (cheap), then authenticate, then authorise.
+    { provide: APP_GUARD, useClass: ClientIpThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_FILTER, useClass: PrismaExceptionFilter },
+    { provide: APP_INTERCEPTOR, useExisting: AuditInterceptor },
+  ],
+})
+export class AppModule {}

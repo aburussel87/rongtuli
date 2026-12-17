@@ -1,0 +1,65 @@
+import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
+import { PrismaService } from '../database/prisma.service';
+import { PayoutsService } from '../payouts/payouts.service';
+import { CommissionsService } from '../commissions/commissions.service';
+import { OrdersService } from '../shop/orders.service';
+
+const EVERY_MS = 5 * 60_000;
+const AUTO_DELIVER_DAYS = 21;
+// Arbitrary constant identifying this job in pg_try_advisory_lock.
+const LOCK_KEY = 74_201_337;
+
+/**
+ * Timed work: payouts falling due, auto-delivery of long-shipped orders, and commission deadlines.
+ * A Postgres advisory lock makes sure only one API instance runs a cycle at a time.
+ */
+@Injectable()
+export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly logger = new Logger(JobsService.name);
+  private timer?: NodeJS.Timeout;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly payouts: PayoutsService,
+    private readonly commissions: CommissionsService,
+    private readonly orders: OrdersService,
+  ) {}
+
+  onApplicationBootstrap() {
+    this.timer = setInterval(() => void this.tick(), EVERY_MS);
+    setTimeout(() => void this.tick(), 15_000).unref();
+    this.timer.unref();
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  async tick(): Promise<void> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const [{ locked }] = await tx.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_xact_lock(${LOCK_KEY}) AS locked`;
+        if (!locked) return;
+        const delivered = await this.autoDeliver();
+        const expired = await this.commissions.expireUnanswered();
+        const unpaid = await this.commissions.expireUnpaidBalances();
+        const released = await this.payouts.releaseDue();
+        if (delivered + expired + unpaid + released > 0) {
+          this.logger.log(`jobs: delivered=${delivered} expiredRequests=${expired} unpaidBalances=${unpaid} payouts=${released}`);
+        }
+      }, { timeout: 120_000 });
+    } catch (err) {
+      this.logger.error(`job cycle failed: ${(err as Error).message}`);
+    }
+  }
+
+  /** Orders shipped long ago with no delivery confirmation are treated as delivered. */
+  private async autoDeliver(): Promise<number> {
+    const stale = await this.prisma.order.findMany({
+      where: { status: 'SHIPPED', shippedAt: { lt: new Date(Date.now() - AUTO_DELIVER_DAYS * 86_400_000) } },
+      select: { id: true },
+    });
+    for (const o of stale) await this.orders.markDelivered(null, o.id);
+    return stale.length;
+  }
+}

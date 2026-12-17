@@ -1,0 +1,73 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../database/prisma.service';
+import { RealtimeGateway } from './realtime.gateway';
+import { NoticePayload, ReadPayload, STAFF_ROOM, Topic, userRoom } from './realtime.types';
+
+/**
+ * The one place that pushes events. Staff writes reach it via the audit interceptor; customer and
+ * automatic changes (checkout, commission steps, timed jobs) call it from their services.
+ */
+@Injectable()
+export class RealtimeService {
+  private readonly logger = new Logger(RealtimeService.name);
+
+  constructor(
+    private readonly gateway: RealtimeGateway,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  /** Tell staff panels to refresh a topic. */
+  staffChanged(topic: Topic): void {
+    this.gateway.server?.to(STAFF_ROOM).emit('changed', { topic });
+  }
+
+  /** Tell specific users' open tabs to refresh a topic. */
+  usersChanged(userIds: (string | null | undefined)[], topic: Topic): void {
+    const rooms = [...new Set(userIds.filter((id): id is string => !!id))].map(userRoom);
+    if (rooms.length) this.gateway.server?.to(rooms).emit('changed', { topic });
+  }
+
+  /**
+   * Stores a notification and pops a toast for the person concerned. The actor is never notified
+   * about their own action.
+   */
+  async notify(userId: string | null | undefined, notice: NoticePayload, actorId?: string): Promise<void> {
+    if (!userId || userId === actorId) return;
+    try {
+      await this.prisma.notification.create({ data: { userId, text: notice.text, link: notice.link } });
+      this.gateway.server?.to(userRoom(userId)).emit('notice', notice);
+      this.gateway.server?.to(userRoom(userId)).emit('changed', { topic: 'notifications' });
+    } catch (err) {
+      // Notifications are a side effect; they must never fail the business action.
+      this.logger.error(`notify failed: ${(err as Error).message}`);
+    }
+  }
+
+  /** Toast only, not stored (e.g. new chat messages, which have their own unread badge). */
+  toast(userIds: string[], notice: NoticePayload): void {
+    const rooms = userIds.map(userRoom);
+    if (rooms.length) this.gateway.server?.to(rooms).emit('notice', notice);
+  }
+
+  /** Pop a toast for every staff member (except the actor), without storing it per person. */
+  staffNotice(notice: NoticePayload, actorId?: string): void {
+    const server = this.gateway.server;
+    if (!server) return;
+    const room = actorId ? server.to(STAFF_ROOM).except(userRoom(actorId)) : server.to(STAFF_ROOM);
+    room.emit('notice', notice);
+  }
+
+  /** Read receipt: tells the other participants how far this person has read. */
+  read(otherUserIds: string[], payload: ReadPayload): void {
+    if (otherUserIds.length) this.gateway.server?.to(otherUserIds.map(userRoom)).emit('read', payload);
+  }
+
+  /** Whether a user has the site open right now, and when they were last seen (this API instance only). */
+  presence(userId: string): { online: boolean; lastSeenAt: string | null } {
+    return this.gateway.presence(userId);
+  }
+
+  disconnectUser(userId: string): Promise<void> {
+    return this.gateway.disconnectUser(userId);
+  }
+}

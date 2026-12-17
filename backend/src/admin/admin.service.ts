@@ -1,0 +1,285 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { PrismaService } from '../database/prisma.service';
+import { RealtimeService } from '../realtime/realtime.service';
+import { ModerationService } from '../reports/moderation.service';
+import type { AuthUser } from '../common/interfaces/auth-user.interface';
+import { paginate, skipTake } from '../common/utils/pagination';
+import type {
+  AdminArtworksQueryDto,
+  AdminUsersQueryDto,
+  DiscountCodeDto,
+  ModerateUserDto,
+  UpdateDiscountCodeDto,
+} from './admin.dto';
+
+@Injectable()
+export class AdminService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly moderation: ModerationService,
+    private readonly realtime: RealtimeService,
+  ) {}
+
+  /** Staff home page: everything that needs attention, in one round of parallel queries. */
+  async dashboard() {
+    const since30 = new Date(Date.now() - 30 * 86_400_000);
+    const sold = { status: { in: ['PAID', 'SHIPPED', 'DELIVERED', 'COMPLETED'] as ('PAID' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED')[] } };
+    const [
+      users,
+      newUsers,
+      artists,
+      published,
+      orders30,
+      gmv30,
+      fees30,
+      openReports,
+      openDisputes,
+      activeCommissions,
+      pendingPayouts,
+      recentReports,
+      recentOrders,
+    ] = await Promise.all([
+      this.prisma.user.count({ where: { role: 'USER', isActive: true } }),
+      this.prisma.user.count({ where: { role: 'USER', createdAt: { gte: since30 } } }),
+      this.prisma.user.count({ where: { artworks: { some: { status: 'PUBLISHED' } } } }),
+      this.prisma.artwork.count({ where: { status: 'PUBLISHED' } }),
+      this.prisma.order.count({ where: { ...sold, createdAt: { gte: since30 } } }),
+      this.prisma.order.aggregate({ where: { ...sold, createdAt: { gte: since30 } }, _sum: { totalCents: true } }),
+      this.prisma.payout.aggregate({ where: { status: { not: 'CANCELLED' }, createdAt: { gte: since30 } }, _sum: { feeCents: true } }),
+      this.prisma.report.count({ where: { status: 'OPEN' } }),
+      this.prisma.dispute.count({ where: { status: 'OPEN' } }),
+      this.prisma.commission.count({ where: { status: { in: ['IN_PROGRESS', 'SKETCH_REVIEW', 'COLOUR_PASS', 'FINAL_PREVIEW'] } } }),
+      this.prisma.payout.aggregate({ where: { status: { in: ['PENDING', 'HELD'] } }, _sum: { amountCents: true }, _count: true }),
+      this.prisma.report.findMany({
+        where: { status: 'OPEN' },
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+        select: { id: true, targetLabel: true, reason: true, createdAt: true },
+      }),
+      this.prisma.order.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: 6,
+        select: {
+          id: true,
+          number: true,
+          status: true,
+          totalCents: true,
+          createdAt: true,
+          buyer: { select: { username: true } },
+          seller: { select: { username: true } },
+          items: { take: 1, select: { artworkTitle: true, listingName: true } },
+        },
+      }),
+    ]);
+    return {
+      users,
+      newUsers30d: newUsers,
+      artists,
+      publishedArtworks: published,
+      orders30d: orders30,
+      gmv30dCents: gmv30._sum.totalCents ?? 0,
+      fees30dCents: fees30._sum.feeCents ?? 0,
+      openReports,
+      openDisputes,
+      activeCommissions,
+      pendingPayouts: { count: pendingPayouts._count, amountCents: pendingPayouts._sum.amountCents ?? 0 },
+      recentReports,
+      recentOrders,
+    };
+  }
+
+  // ───────────── Members ─────────────
+
+  async users(q: AdminUsersQueryDto) {
+    const now = new Date();
+    const where: Prisma.UserWhereInput = {
+      // Staff accounts live on the Staff page, not in the members list.
+      role: 'USER',
+      ...(q.state === 'closed' ? { isActive: false } : {}),
+      ...(q.state === 'suspended' ? { isActive: true, suspendedUntil: { gt: now } } : {}),
+      ...(q.state === 'active'
+        ? { isActive: true, OR: [{ suspendedUntil: null }, { suspendedUntil: { lte: now } }] }
+        : {}),
+      ...(q.q
+        ? {
+            AND: [
+              {
+                OR: [
+                  { username: { contains: q.q.replace(/^@/, ''), mode: 'insensitive' } },
+                  { displayName: { contains: q.q, mode: 'insensitive' } },
+                  { email: { contains: q.q, mode: 'insensitive' } },
+                ],
+              },
+            ],
+          }
+        : {}),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        ...skipTake(q.page, q.limit),
+        select: {
+          id: true,
+          username: true,
+          displayName: true,
+          email: true,
+          role: true,
+          isActive: true,
+          suspendedUntil: true,
+          avatarUrl: true,
+          createdAt: true,
+          lastLoginAt: true,
+          _count: { select: { artworks: true, sales: true, purchases: true, moderationActions: true } },
+        },
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+    return paginate(rows, total, q.page, q.limit);
+  }
+
+  async user(id: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        username: true,
+        displayName: true,
+        email: true,
+        role: true,
+        isActive: true,
+        suspendedUntil: true,
+        bio: true,
+        location: true,
+        avatarUrl: true,
+        adultConfirmedAt: true,
+        commissionsOpen: true,
+        createdAt: true,
+        lastLoginAt: true,
+        _count: { select: { artworks: true, sales: true, purchases: true, commissionsAsArtist: true, commissionsAsBuyer: true, followers: true } },
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    const [history, reportsAgainst, recentArtworks] = await Promise.all([
+      this.moderation.history(id),
+      this.prisma.report.count({ where: { targetType: 'USER', targetId: id } }),
+      this.prisma.artwork.findMany({
+        where: { artistId: id },
+        orderBy: { createdAt: 'desc' },
+        take: 8,
+        select: { id: true, slug: true, title: true, status: true, images: { take: 1, orderBy: { position: 'asc' }, select: { url: true } } },
+      }),
+    ]);
+    return { ...user, history, reportsAgainst, recentArtworks };
+  }
+
+  moderate(actor: AuthUser, id: string, dto: ModerateUserDto) {
+    return this.moderation.act(actor, id, dto.type, dto.reason, dto.days);
+  }
+
+  // ───────────── Artworks ─────────────
+
+  async artworks(q: AdminArtworksQueryDto) {
+    const where: Prisma.ArtworkWhereInput = {
+      ...(q.status ? { status: q.status } : {}),
+      ...(q.q
+        ? {
+            OR: [
+              { title: { contains: q.q, mode: 'insensitive' } },
+              { artist: { username: { contains: q.q.replace(/^@/, ''), mode: 'insensitive' } } },
+            ],
+          }
+        : {}),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.artwork.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        ...skipTake(q.page, q.limit),
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          status: true,
+          madeHow: true,
+          isMature: true,
+          priceFromCents: true,
+          createdAt: true,
+          publishedAt: true,
+          artist: { select: { id: true, username: true, displayName: true } },
+          images: { take: 1, orderBy: { position: 'asc' }, select: { url: true } },
+          _count: { select: { likes: true, comments: true } },
+        },
+      }),
+      this.prisma.artwork.count({ where }),
+    ]);
+    return paginate(rows, total, q.page, q.limit);
+  }
+
+  async setArtworkStatus(actor: AuthUser, id: string, status: 'REMOVED' | 'PUBLISHED', note: string) {
+    const artwork = await this.prisma.artwork.findUnique({ where: { id } });
+    if (!artwork) throw new NotFoundException('Artwork not found');
+    if (status === 'PUBLISHED' && artwork.status !== 'REMOVED') throw new ConflictException('Only removed work can be restored');
+    await this.prisma.artwork.update({
+      where: { id },
+      data: { status, ...(status === 'PUBLISHED' && !artwork.publishedAt ? { publishedAt: new Date() } : {}) },
+    });
+    await this.prisma.moderationAction.create({
+      data: {
+        userId: artwork.artistId,
+        actorId: actor.id,
+        type: status === 'REMOVED' ? 'CONTENT_REMOVAL' : 'RESTORE',
+        reason: `“${artwork.title}”: ${note}`,
+      },
+    });
+    await this.realtime.notify(artwork.artistId, {
+      text:
+        status === 'REMOVED'
+          ? `“${artwork.title}” was removed by moderators: ${note}. You can appeal within 14 days.`
+          : `“${artwork.title}” was restored.`,
+      link: '/studio/artworks',
+    }, actor.id);
+    return { id, title: artwork.title, status };
+  }
+
+  async hideComment(id: string) {
+    const comment = await this.prisma.comment.findUnique({ where: { id }, select: { id: true, body: true } });
+    if (!comment) throw new NotFoundException('Comment not found');
+    await this.prisma.comment.update({ where: { id }, data: { isHidden: true } });
+    return { id, name: comment.body.slice(0, 60) };
+  }
+
+  // ───────────── Discount codes ─────────────
+
+  discountCodes() {
+    return this.prisma.discountCode.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: { _count: { select: { orders: true } } },
+    });
+  }
+
+  createDiscount(dto: DiscountCodeDto) {
+    return this.prisma.discountCode.create({
+      data: { ...dto, expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null },
+    });
+  }
+
+  updateDiscount(id: string, dto: UpdateDiscountCodeDto) {
+    return this.prisma.discountCode.update({
+      where: { id },
+      data: { ...dto, expiresAt: dto.expiresAt === undefined ? undefined : dto.expiresAt ? new Date(dto.expiresAt) : null },
+    });
+  }
+
+  /** Codes already used on orders are deactivated rather than deleted, to keep order history whole. */
+  async deleteDiscount(id: string) {
+    const code = await this.prisma.discountCode.findUnique({ where: { id }, include: { _count: { select: { orders: true } } } });
+    if (!code) throw new NotFoundException('Code not found');
+    if (code._count.orders > 0) {
+      throw new ConflictException(`This code was used on ${code._count.orders} order(s). Deactivate it instead.`);
+    }
+    await this.prisma.discountCode.delete({ where: { id } });
+    return { id, code: code.code, deleted: true };
+  }
+}
