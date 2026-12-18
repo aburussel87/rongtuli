@@ -104,6 +104,10 @@ const typingLena = [];
 const typingAna = [];
 const readSam = [];
 const presenceSam = [];
+const messagesLena = [];
+const messagesAna = [];
+lenaSocket.on('message', (m) => messagesLena.push(m));
+anaSocket.on('message', (m) => messagesAna.push(m));
 lenaSocket.on('typing', (t) => typingLena.push(t));
 anaSocket.on('typing', (t) => typingAna.push(t));
 samSocket.on('read', (r) => readSam.push(r));
@@ -123,13 +127,33 @@ ok(typingLena.at(-1)?.typing === false, 'stopping typing reaches Lena');
 const thread = (await call(sam, 'GET', `/conversations/${conv.id}`)).data;
 const lenaInThread = thread.participants.find((p) => p.username === 'lena.sorensen');
 ok(lenaInThread && lenaInThread.online === true && 'lastReadAt' in lenaInThread, 'thread shows Lena online with her read position');
-await call(sam, 'POST', `/conversations/${conv.id}/messages`, { body: 'Read receipt check' });
+const lenaId = lenaInThread?.id;
+const byLena = () => readSam.filter((r) => r.userId === lenaId);
+const sent = (await call(sam, 'POST', `/conversations/${conv.id}/messages`, { body: 'Read receipt check' })).data;
+await wait(500);
+ok(
+  messagesLena.some((m) => m.conversationId === conv.id && m.message?.id === sent?.id && m.message?.body === 'Read receipt check'),
+  'Lena gets the new message itself over the socket (no refetch needed)',
+);
+ok(messagesAna.length === 0, "a bystander doesn't get the message");
 await call(lena, 'GET', `/conversations/${conv.id}?markRead=false`);
 await wait(500);
-ok(readSam.length === 0, 'a background tab does not send "Seen"');
+ok(byLena().length === 0, 'a background tab does not send "Seen"');
 await call(lena, 'GET', `/conversations/${conv.id}`);
 await wait(500);
-ok(readSam.some((r) => r.conversationId === conv.id && typeof r.at === 'string'), 'Sam gets a read receipt when Lena opens the thread');
+ok(byLena().some((r) => r.conversationId === conv.id && typeof r.at === 'string'), 'Sam gets a read receipt when Lena opens the thread');
+
+const before = byLena().length;
+await call(sam, 'POST', `/conversations/${conv.id}/messages`, { body: 'Pushed while open' });
+await wait(300);
+const marked = await call(lena, 'POST', `/conversations/${conv.id}/read`);
+await wait(500);
+ok(marked.status === 200 && byLena().length === before + 1, 'marking a pushed message read sends Sam "Seen"');
+await call(lena, 'POST', `/conversations/${conv.id}/read`);
+await wait(400);
+ok(byLena().length === before + 1, 'marking read again is a no-op (no duplicate receipt)');
+const anaRead = await call(ana, 'POST', `/conversations/${conv.id}/read`);
+ok(anaRead.status === 404, "someone outside the conversation can't mark it read");
 
 lenaSocket.close();
 await wait(9500);

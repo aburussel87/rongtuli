@@ -1,6 +1,7 @@
 /**
- * Topics tell open panels which data to re-fetch through the normal API. Events never carry
- * business data, so a socket can't leak anything a user couldn't already read over HTTP.
+ * Topics tell open panels which data to re-fetch through the normal API. Apart from chat
+ * messages (pushed only to the people in that conversation, who could read them over HTTP
+ * anyway), events carry no business data.
  */
 export type Topic =
   | 'artworks'
@@ -35,6 +36,18 @@ export interface PresencePayload {
   userId: string;
   online: boolean;
   lastSeenAt: string | null;
+}
+
+/** A new chat message, pushed whole (like Messenger) to every participant's open tabs. */
+export interface MessagePayload {
+  conversationId: string;
+  message: {
+    id: string;
+    body: string;
+    isSystem: boolean;
+    createdAt: Date | string;
+    sender: { id: string; username: string; displayName: string; avatarUrl: string | null } | null;
+  };
 }
 
 /** Someone read a conversation up to `at`. Sent only to the other participants. */

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { RealtimeGateway } from './realtime.gateway';
-import { NoticePayload, ReadPayload, STAFF_ROOM, Topic, userRoom } from './realtime.types';
+import { MessagePayload, NoticePayload, ReadPayload, STAFF_ROOM, Topic, userRoom } from './realtime.types';
 
 /**
  * The one place that pushes events. Staff writes reach it via the audit interceptor; customer and
@@ -55,6 +55,12 @@ export class RealtimeService {
     if (!server) return;
     const room = actorId ? server.to(STAFF_ROOM).except(userRoom(actorId)) : server.to(STAFF_ROOM);
     room.emit('notice', notice);
+  }
+
+  /** Delivers a new chat message straight into the participants' open threads. */
+  message(userIds: string[], payload: MessagePayload): void {
+    const rooms = [...new Set(userIds)].map(userRoom);
+    if (rooms.length) this.gateway.server?.to(rooms).emit('message', payload);
   }
 
   /** Read receipt: tells the other participants how far this person has read. */

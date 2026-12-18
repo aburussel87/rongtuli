@@ -6,7 +6,8 @@ import { post } from './api';
 import { useMe } from './auth';
 import { clearTyping, setPresence, setTyping, type Presence } from './presence';
 import { useToast } from './toast';
-import type { Thread } from './types';
+import { addMessageToCache, markReadInCache } from './chat-cache';
+import type { Message, Thread } from './types';
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? 'http://localhost:4000';
 
@@ -29,8 +30,8 @@ const SocketCtx = createContext<Socket | null>(null);
 export const useSocket = () => useContext(SocketCtx);
 
 /**
- * Keeps open tabs fresh. The socket only says *what* changed; data is re-fetched through the
- * normal API. Each reconnect fetches a fresh 60-second ticket.
+ * Keeps open tabs fresh. Chat messages arrive whole; for everything else the socket only says
+ * *what* changed and data is re-fetched through the normal API. Each reconnect fetches a fresh 60-second ticket.
  */
 export function LiveProvider({ children }: { children: ReactNode }) {
   const { me } = useMe();
@@ -99,7 +100,14 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     // Chat extras: these carry only IDs, flags and timestamps.
     socket.on('typing', (t: { conversationId: string; userId: string; typing: boolean }) => setTyping(t.conversationId, t.userId, t.typing));
     socket.on('presence', (p: Presence & { userId: string }) => setPresence(p.userId, { online: p.online, lastSeenAt: p.lastSeenAt }));
+    // New chat messages arrive whole and go straight into the open thread and the inbox.
+    socket.on('message', ({ conversationId, message }: { conversationId: string; message: Message }) => {
+      if (message.sender) setTyping(conversationId, message.sender.id, false);
+      addMessageToCache(qc, conversationId, message, me?.id);
+    });
     socket.on('read', (r: { conversationId: string; userId: string; at: string }) => {
+      // I read it (maybe in another tab): clear the unread dot and badge.
+      if (r.userId === me?.id) markReadInCache(qc, r.conversationId);
       // Read receipts update the open thread in place; no refetch needed.
       qc.setQueryData<Thread>(['thread', r.conversationId], (t) =>
         t && { ...t, participants: t.participants.map((p) => (p.id === r.userId ? { ...p, lastReadAt: r.at } : p)) },

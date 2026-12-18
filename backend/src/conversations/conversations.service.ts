@@ -90,14 +90,7 @@ export class ConversationsService {
       select: { id: true, body: true, isSystem: true, createdAt: true, sender: person },
     });
     if (part && markRead && !before && (!part.lastReadAt || part.lastReadAt < conv.lastMessageAt)) {
-      const at = new Date();
-      await this.prisma.conversationParticipant.update({
-        where: { conversationId_userId: { conversationId, userId: user.id } },
-        data: { lastReadAt: at },
-      });
-      const others = conv.participants.map((p) => p.user.id).filter((id) => id !== user.id);
-      this.realtime.read(others, { conversationId, userId: user.id, at: at.toISOString() });
-      this.realtime.usersChanged([user.id], 'messages');
+      await this.recordRead(user.id, conversationId, conv.participants.map((p) => p.user.id));
     }
     const { lastMessageAt: _lastMessageAt, ...rest } = conv;
     return {
@@ -111,6 +104,32 @@ export class ConversationsService {
       messages: rows.reverse(),
       hasMore: rows.length === 50,
     };
+  }
+
+  /**
+   * Marks a conversation read up to now, used when a pushed message lands in a thread that's open
+   * on screen (so there's nothing to re-fetch). No-op if already read past the last message.
+   */
+  async markRead(user: AuthUser, conversationId: string) {
+    const part = await this.assertParticipant(user, conversationId);
+    const conv = await this.prisma.conversation.findUniqueOrThrow({
+      where: { id: conversationId },
+      select: { lastMessageAt: true, participants: { select: { userId: true } } },
+    });
+    if (part && (!part.lastReadAt || part.lastReadAt < conv.lastMessageAt)) {
+      await this.recordRead(user.id, conversationId, conv.participants.map((p) => p.userId));
+    }
+    return { ok: true };
+  }
+
+  /** Saves the read position and tells everyone: others get "Seen", the reader's other tabs clear the unread badge. */
+  private async recordRead(userId: string, conversationId: string, participantIds: string[]) {
+    const at = new Date();
+    await this.prisma.conversationParticipant.update({
+      where: { conversationId_userId: { conversationId, userId } },
+      data: { lastReadAt: at },
+    });
+    this.realtime.read(participantIds, { conversationId, userId, at: at.toISOString() });
   }
 
   async send(user: AuthUser, conversationId: string, body: string) {
@@ -136,8 +155,9 @@ export class ConversationsService {
     });
     const others = conv.participants.map((p) => p.userId).filter((id) => id !== user.id);
     const link = conv.commissionId ? `/commissions/${conv.commissionId}` : `/messages/${conversationId}`;
-    // Messages get a toast but not a stored notification; the Messages badge already tracks them.
-    this.realtime.usersChanged([...others, user.id], 'messages');
+    // The message itself goes to every participant's open tabs (the sender's too, for their other
+    // tabs). Messages get a toast but not a stored notification; the Messages badge tracks them.
+    this.realtime.message([...others, user.id], { conversationId, message });
     this.realtime.toast(others, { text: `${user.displayName}: ${truncate(text, 80)}`, link, topic: 'messages' });
     return message;
   }

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiTags } from '@nestjs/swagger';
 import { IsIn, IsISO8601, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
@@ -58,6 +58,13 @@ export class ConversationsController {
   @Get(':id')
   messages(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Query() q: MessagesQueryDto) {
     return this.conversations.messages(user, id, q.before, q.markRead !== 'false');
+  }
+
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  @Post(':id/read')
+  @HttpCode(200)
+  read(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.conversations.markRead(user, id);
   }
 
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
