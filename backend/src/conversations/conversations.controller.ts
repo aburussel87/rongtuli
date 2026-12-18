@@ -13,6 +13,14 @@ class SendMessageDto {
   body!: string;
 }
 
+class PeopleQueryDto {
+  /** Empty: suggestions (recent chats, then people you follow). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  q?: string;
+}
+
 class MessagesQueryDto {
   /** Load messages older than this timestamp. */
   @IsOptional()
@@ -33,6 +41,13 @@ export class ConversationsController {
   @Get()
   list(@CurrentUser() user: AuthUser) {
     return this.conversations.list(user);
+  }
+
+  /** Find someone to message. Declared before ':id' so "people" isn't read as a conversation ID. */
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Get('people')
+  people(@CurrentUser() user: AuthUser, @Query() q: PeopleQueryDto) {
+    return this.conversations.searchPeople(user, q.q);
   }
 
   @Post('with/:username')

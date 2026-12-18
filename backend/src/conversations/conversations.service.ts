@@ -5,6 +5,8 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { isStaff, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { plainText } from '../common/utils/sanitize';
 import { truncate } from '../common/utils/string';
+import { TtlCache } from '../common/utils/ttl-cache';
+import { rank, tokens, type Candidate, type Ties } from './people-search';
 
 const person = { select: { id: true, username: true, displayName: true, avatarUrl: true } } as const;
 
@@ -141,6 +143,89 @@ export class ConversationsService {
   }
 
   /** Opens (or reuses) a direct thread with another member, from the profile's Message button. */
+  private readonly tiesCache = new TtlCache<Ties>(60_000, 500);
+
+  /**
+   * People to start a chat with (see people-search.ts for the ranking). An empty query gives
+   * suggestions: who you've talked to most recently, then people you follow. Signed-in only and
+   * capped, so it can't list every account; closed and suspended accounts are left out.
+   */
+  async searchPeople(user: AuthUser, rawQuery = '') {
+    const LIMIT = 8;
+    // Typing sends a request every pause, so the person's chats/follows are reused for a minute.
+    const ties = await this.tiesCache.get(user.id, () => this.socialTies(user.id));
+    const select = {
+      id: true,
+      username: true,
+      displayName: true,
+      avatarUrl: true,
+      lastLoginAt: true,
+      _count: { select: { followers: true } },
+    } as const;
+    const available: Prisma.UserWhereInput = {
+      id: { not: user.id },
+      isActive: true,
+      OR: [{ suspendedUntil: null }, { suspendedUntil: { lt: new Date() } }],
+    };
+    const toCandidate = (u: Prisma.UserGetPayload<{ select: typeof select }>): Candidate => ({ ...u, followers: u._count.followers });
+
+    const words = tokens(rawQuery).slice(0, 4);
+    if (!words.length) {
+      const ids = [...ties.chattedAt.keys(), ...ties.following].slice(0, 40);
+      const rows = await this.prisma.user.findMany({ where: { AND: [available, { id: { in: ids } }] }, select });
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      return [...new Set(ids)]
+        .map((id) => byId.get(id))
+        .filter((r) => r !== undefined)
+        .slice(0, LIMIT)
+        .map((r) => ({ id: r.id, username: r.username, displayName: r.displayName, avatarUrl: r.avatarUrl, reason: ties.chattedAt.has(r.id) ? ('chatted' as const) : ('following' as const) }));
+    }
+    if (rawQuery.trim().replace(/^@/, '').length < 2) return [];
+
+    // Every query word must appear in the username or the display name.
+    const matches: Prisma.UserWhereInput = {
+      AND: words.map((w) => ({
+        OR: [{ username: { contains: w } }, { displayName: { contains: w, mode: 'insensitive' as const } }],
+      })),
+    };
+    const network = [...new Set([...ties.chattedAt.keys(), ...ties.following, ...ties.followers])];
+    const [close, everyone] = await Promise.all([
+      // People you know are always considered, even when many strangers share the name…
+      network.length
+        ? this.prisma.user.findMany({ where: { AND: [available, matches, { id: { in: network } }] }, select, take: 50 })
+        : Promise.resolve([]),
+      // …plus the best-known matches from everyone else.
+      this.prisma.user.findMany({
+        where: { AND: [available, matches] },
+        select,
+        orderBy: { followers: { _count: 'desc' } },
+        take: 50,
+      }),
+    ]);
+    return rank([...close, ...everyone].map(toCandidate), rawQuery, ties, LIMIT);
+  }
+
+  /** Who this person talks to and follows: the signals that put friends above strangers. */
+  private async socialTies(userId: string): Promise<Ties> {
+    const [chats, following, followers] = await Promise.all([
+      this.prisma.conversation.findMany({
+        where: { participants: { some: { userId } } },
+        orderBy: { lastMessageAt: 'desc' },
+        take: 200,
+        select: { lastMessageAt: true, participants: { where: { userId: { not: userId } }, select: { userId: true } } },
+      }),
+      this.prisma.follow.findMany({ where: { followerId: userId }, select: { followeeId: true }, orderBy: { createdAt: 'desc' }, take: 1000 }),
+      this.prisma.follow.findMany({ where: { followeeId: userId }, select: { followerId: true }, take: 1000 }),
+    ]);
+    const chattedAt = new Map<string, Date>();
+    for (const c of chats) for (const p of c.participants) if (!chattedAt.has(p.userId)) chattedAt.set(p.userId, c.lastMessageAt);
+    return {
+      chattedAt,
+      following: new Set(following.map((f) => f.followeeId)),
+      followers: new Set(followers.map((f) => f.followerId)),
+    };
+  }
+
   async startDirect(user: AuthUser, username: string) {
     const other = await this.prisma.user.findFirst({ where: { username: username.toLowerCase(), isActive: true } });
     if (!other) throw new NotFoundException('User not found');

@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { fetchThread } from '@/lib/chat';
 import { seedPresence } from '@/lib/presence';
 import type { ConversationSummary } from '@/lib/types';
+import { PeopleSearch } from './people-search';
 import { PresenceDot, PresenceText } from './presence';
 import { ThreadView } from './thread';
 import { Avatar, Empty, ErrorBox, PageLoader } from './ui';
@@ -27,9 +28,10 @@ export function Conversations({ activeId }: { activeId?: string }) {
       <h1 className={`h1 mb-5 ${activeId ? 'hidden lg:block' : ''}`}>Messages</h1>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         <aside className={`min-w-0 ${activeId ? 'hidden lg:block' : ''}`}>
+          <PeopleSearch />
           <ErrorBox error={list.error} />
           {list.isLoading && <PageLoader />}
-          {list.data?.length === 0 && <Empty title="No messages yet" body="Message an artist from their profile, or start a commission." />}
+          {list.data?.length === 0 && <Empty title="No messages yet" body="Search for someone above, message an artist from their profile, or start a commission." />}
           <ul className="space-y-1.5">
             {list.data?.map((c) => {
               const who = c.with[0];
