@@ -178,7 +178,14 @@ export class ConversationsService {
         .map((id) => byId.get(id))
         .filter((r) => r !== undefined)
         .slice(0, LIMIT)
-        .map((r) => ({ id: r.id, username: r.username, displayName: r.displayName, avatarUrl: r.avatarUrl, reason: ties.chattedAt.has(r.id) ? ('chatted' as const) : ('following' as const) }));
+        .map((r) => ({
+          id: r.id,
+          username: r.username,
+          displayName: r.displayName,
+          avatarUrl: r.avatarUrl,
+          reason: ties.chattedAt.has(r.id) ? ('chatted' as const) : ('following' as const),
+          ...this.realtime.presence(r.id),
+        }));
     }
     if (rawQuery.trim().replace(/^@/, '').length < 2) return [];
 
@@ -202,7 +209,7 @@ export class ConversationsService {
         take: 50,
       }),
     ]);
-    return rank([...close, ...everyone].map(toCandidate), rawQuery, ties, LIMIT);
+    return rank([...close, ...everyone].map(toCandidate), rawQuery, ties, LIMIT).map((p) => ({ ...p, ...this.realtime.presence(p.id) }));
   }
 
   /** Who this person talks to and follows: the signals that put friends above strangers. */

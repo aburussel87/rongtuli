@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { get, post, qs } from '@/lib/api';
+import { seedPresence } from '@/lib/presence';
 import { PresenceDot } from './presence';
 import { Avatar } from './ui';
 
@@ -12,6 +13,8 @@ interface Person {
   displayName: string;
   avatarUrl: string | null;
   reason: 'chatted' | 'mutual' | 'following' | 'follows_you' | null;
+  online: boolean;
+  lastSeenAt: string | null;
 }
 
 const REASON: Record<NonNullable<Person['reason']>, string> = {
@@ -54,6 +57,9 @@ export function PeopleSearch() {
     placeholderData: (prev) => prev,
   });
   const results = people.data ?? [];
+  useEffect(() => {
+    if (people.data) seedPresence(people.data);
+  }, [people.data]);
   useEffect(() => setActive(0), [q]);
 
   // Close when clicking anywhere else.

@@ -311,6 +311,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
             ['Profile (bio, avatar, location)', 'Show your public profile', 'Public'],
             ['Uploads, comments, likes', 'Run the social feed', 'Public, unless the post is a draft'],
             ['Messages and commission details', 'Let buyers and artists work together', 'The people in the conversation'],
+            ['Activity status (active now, or when you were last active). Always on: it can’t be turned off', 'Let people know when you’re around to reply', 'Other signed-in members, in Messages'],
             ['Shipping address and order history', 'Deliver orders and handle returns', 'The seller and carrier for that order'],
             ['Payment details', 'Take payment and pay out sellers', 'The payment provider handles them; we keep only a reference'],
             ['Device, IP address and usage data', 'Security, fixing bugs, improving the app', 'Us and our hosting providers'],

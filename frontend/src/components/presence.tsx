@@ -1,23 +1,27 @@
 'use client';
-import { presenceLabel, usePresence } from '@/lib/presence';
+import { ACTIVE_NOW, presenceLabel, usePresence } from '@/lib/presence';
 
-/** Green dot on an avatar while the person is online. Wrap the avatar in a `relative` element. */
+/**
+ * Status dot on an avatar: green while active, grey when inactive. Everyone's status is always
+ * shown; there is no setting to hide it. Wrap the avatar in a `relative` element.
+ */
 export function PresenceDot({ userId, size = 12 }: { userId: string; size?: number }) {
   const p = usePresence(userId);
-  if (!p?.online) return null;
+  if (!p) return null; // Not loaded yet.
   return (
     <span
-      className="absolute bottom-0 right-0 rounded-full bg-good ring-2 ring-surface"
+      className={`absolute bottom-0 right-0 rounded-full ring-2 ring-surface ${p.online ? 'bg-good' : 'bg-muted/50'}`}
       style={{ width: size, height: size }}
-      aria-label="Online"
+      aria-label={p.online ? 'Active now' : 'Inactive'}
+      title={presenceLabel(p) ?? undefined}
       role="img"
     />
   );
 }
 
-/** "Online" / "Active 5m ago" under a name, or nothing when unknown. */
+/** "Active now" / "Active 5m ago" / "Inactive" under a name. */
 export function PresenceText({ userId, className = '' }: { userId: string; className?: string }) {
   const label = presenceLabel(usePresence(userId));
   if (!label) return null;
-  return <span className={`text-xs ${label === 'Online' ? 'font-semibold text-good' : 'text-muted'} ${className}`}>{label}</span>;
+  return <span className={`text-xs ${label === ACTIVE_NOW ? 'font-semibold text-good' : 'text-muted'} ${className}`}>{label}</span>;
 }

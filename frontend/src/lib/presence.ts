@@ -49,11 +49,13 @@ export function usePresence(userId: string | undefined): Presence | undefined {
   );
 }
 
-/** "Online", "Active 5m ago", or nothing when we don't know. */
+export const ACTIVE_NOW = 'Active now';
+
+/** "Active now", "Active 5m ago", or "Inactive" when we don't know when they were last here. */
 export function presenceLabel(p: Presence | undefined): string | null {
   if (!p) return null;
-  if (p.online) return 'Online';
-  if (!p.lastSeenAt) return null;
+  if (p.online) return ACTIVE_NOW;
+  if (!p.lastSeenAt) return 'Inactive';
   const mins = Math.max(1, Math.round((Date.now() - new Date(p.lastSeenAt).getTime()) / 60_000));
   if (mins < 60) return `Active ${mins}m ago`;
   const hours = Math.round(mins / 60);
