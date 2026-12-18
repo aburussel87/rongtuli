@@ -9,10 +9,16 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 import type { EnvironmentVariables } from './config/env.validation';
 import { cacheControl } from './common/middleware/cache-control.middleware';
+import { AppLogger } from './common/logging/app-logger';
+import { requestLogging } from './common/logging/request-logging.middleware';
 import { RealtimeAdapter } from './realtime/realtime.adapter';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+    // JSON lines in production (searchable on Render), readable text in development.
+    logger: new AppLogger({ json: process.env.NODE_ENV === 'production' }),
+  });
   const config = app.get<ConfigService<EnvironmentVariables, true>>(ConfigService);
   const isProd = config.get('NODE_ENV', { infer: true }) === 'production';
   const cookieName = config.get('AUTH_COOKIE_NAME', { infer: true });
@@ -24,6 +30,9 @@ async function bootstrap() {
 
   // 1. Only trust X-Forwarded-* when we know exactly one proxy sits in front.
   if (config.get('TRUST_PROXY', { infer: true })) app.set('trust proxy', 1);
+
+  // Request ID + access log, first so everything after it runs inside the request's context.
+  app.use(requestLogging());
 
   // 2. Global prefix.
   app.setGlobalPrefix('api');
@@ -46,7 +55,8 @@ async function bootstrap() {
     origin: origins,
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Idempotency-Key', 'X-Request-Id'],
+    exposedHeaders: ['X-Request-Id'],
     maxAge: 600,
   });
 

@@ -29,6 +29,7 @@ import type {
   MyArtworksQueryDto,
   UpdateArtworkDto,
 } from './dto/artwork.dto';
+import { TtlCache } from '../common/utils/ttl-cache';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_IMAGES = 8;
@@ -137,7 +138,16 @@ export class ArtworksService {
   }
 
   /** Most-liked work in the last 7 days, topped up with all-time favourites if the week is quiet. */
+  /** The home page's trending row for signed-out visitors: same for everyone, so cached for a minute. */
+  private readonly anonTrending = new TtlCache<ReturnType<typeof toArtworkCard>[]>(60_000, 10);
+
   async trending(limit: number, viewer?: AuthUser) {
+    // Signed-in viewers see their own likes/saves and mature settings, so they're never cached.
+    if (!viewer) return this.anonTrending.get(String(limit), () => this.loadTrending(limit));
+    return this.loadTrending(limit, viewer);
+  }
+
+  private async loadTrending(limit: number, viewer?: AuthUser) {
     const since = new Date(Date.now() - 7 * 86_400_000);
     const top = await this.prisma.like.groupBy({
       by: ['artworkId'],

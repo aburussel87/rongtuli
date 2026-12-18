@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -53,8 +53,15 @@ export class ShopController {
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('checkout')
-  pay(@CurrentUser() user: AuthUser, @Body() dto: CheckoutDto) {
-    return this.checkout.checkout(user, dto);
+  pay(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: CheckoutDto,
+    @Headers('idempotency-key') idempotencyKey?: string,
+  ) {
+    if (idempotencyKey !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+      throw new BadRequestException('Idempotency-Key must be a UUID');
+    }
+    return this.checkout.checkout(user, dto, idempotencyKey);
   }
 
   @Get('orders')

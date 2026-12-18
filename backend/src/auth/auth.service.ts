@@ -27,7 +27,12 @@ export interface JwtPayload {
   role: string;
   pv: string;
   typ?: 'ws';
+  /** 'member': a staff account signed in on the member site (email code or Google). Member rights only. */
+  as?: 'member';
 }
+
+/** A staff account using a member session (signed in on the site, not the admin panel). */
+const isMemberSession = (session: AuthUser, user: Pick<User, 'role'>) => session.role === 'USER' && user.role !== 'USER';
 
 // A real bcrypt hash of a random string: comparing against it costs the same as a real check,
 // so unknown usernames take as long to reject as wrong passwords.
@@ -58,9 +63,7 @@ export class AuthService {
 
   /** Always looks the same to the caller, so it can't be used to discover registered emails. */
   async sendEmailCode(email: string): Promise<void> {
-    const existing = await this.prisma.user.findUnique({ where: { email }, select: { role: true } });
-    // Staff accounts sign in with a password at the admin panel; they never get codes.
-    if (existing && isStaff(existing.role)) return;
+    // Staff may get codes too: that signs them in as a member, never with staff rights.
     await this.codes.send(email);
   }
 
@@ -83,9 +86,6 @@ export class AuthService {
     const email = profile.email.toLowerCase();
     let user = await this.prisma.user.findUnique({ where: { email } });
     let isNew = false;
-    if (user && isStaff(user.role)) {
-      throw new ForbiddenException('This is a staff account. Sign in at the admin panel with your username and password.');
-    }
     if (!user) {
       user = await this.createMember(email, profile.name);
       isNew = true;
@@ -94,7 +94,9 @@ export class AuthService {
     if (blocked) throw new ForbiddenException(blocked);
 
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-    return { user: this.users.toAuthUser(user), token: await this.issueToken(user), isNew };
+    // Staff signing in here get a member session: staff powers still need the admin panel's password.
+    const asMember = isStaff(user.role);
+    return { user: this.users.toAuthUser(user, asMember), token: await this.issueToken(user, asMember), isNew };
   }
 
   private async createMember(email: string, name?: string): Promise<User> {
@@ -169,9 +171,11 @@ export class AuthService {
     return { user: this.users.toAuthUser(user), token: await this.issueToken(user) };
   }
 
-  async changePassword(userId: string, dto: ChangePasswordDto): Promise<{ user: AuthUser; token: string }> {
-    const user = await this.users.findById(userId);
+  async changePassword(session: AuthUser, dto: ChangePasswordDto): Promise<{ user: AuthUser; token: string }> {
+    const user = await this.users.findById(session.id);
     if (!user || !isStaff(user.role)) throw new ForbiddenException('Only staff accounts have passwords');
+    // A member session (staff signed in on the site) can't turn itself into a staff session here.
+    if (isMemberSession(session, user)) throw new ForbiddenException('Change your password in the admin panel');
     if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
       throw new BadRequestException('Your current password is incorrect');
     }
@@ -190,16 +194,18 @@ export class AuthService {
 
   // ───────────── Sessions ─────────────
 
-  issueToken(user: Pick<User, 'id' | 'role' | 'passwordHash'>): Promise<string> {
+  issueToken(user: Pick<User, 'id' | 'role' | 'passwordHash'>, asMember = false): Promise<string> {
     const payload: JwtPayload = { sub: user.id, role: user.role, pv: passwordVersion(user.passwordHash) };
+    if (asMember) payload.as = 'member';
     return this.jwt.signAsync(payload);
   }
 
   /** Short-lived ticket for the WebSocket handshake; the session token itself never goes there. */
-  async issueWsTicket(userId: string): Promise<{ ticket: string; url: string }> {
-    const user = await this.users.findById(userId);
+  async issueWsTicket(session: AuthUser): Promise<{ ticket: string; url: string }> {
+    const user = await this.users.findById(session.id);
     if (!user) throw new UnauthorizedException();
     const payload: JwtPayload = { sub: user.id, role: user.role, pv: passwordVersion(user.passwordHash), typ: 'ws' };
+    if (isMemberSession(session, user)) payload.as = 'member';
     return {
       ticket: await this.jwt.signAsync(payload, { expiresIn: 60 }),
       url: this.config.get('PUBLIC_API_URL', { infer: true }),
@@ -224,7 +230,8 @@ export class AuthService {
     if (passwordVersion(user.passwordHash) !== payload.pv) return null;
     // A role change (member ↔ staff) ends old sessions too.
     if (payload.role !== user.role) return null;
-    return { user, authUser: this.users.toAuthUser(user) };
+    if (payload.as !== undefined && payload.as !== 'member') return null;
+    return { user, authUser: this.users.toAuthUser(user, payload.as === 'member') };
   }
 
   async confirmAdult(userId: string): Promise<AuthUser> {
@@ -232,11 +239,11 @@ export class AuthService {
     return this.users.toAuthUser(user);
   }
 
-  async me(userId: string): Promise<AuthUser & { avatarUrl: string | null; commissionsOpen: boolean; canChangeUsername: boolean }> {
-    const user = await this.users.findById(userId);
+  async me(session: AuthUser): Promise<AuthUser & { avatarUrl: string | null; commissionsOpen: boolean; canChangeUsername: boolean }> {
+    const user = await this.users.findById(session.id);
     if (!user) throw new UnauthorizedException();
     return {
-      ...this.users.toAuthUser(user),
+      ...this.users.toAuthUser(user, isMemberSession(session, user)),
       avatarUrl: user.avatarUrl,
       commissionsOpen: user.commissionsOpen,
       canChangeUsername: user.role === 'USER' && Date.now() - user.createdAt.getTime() < FINISH_SIGNUP_WINDOW_MS,

@@ -19,7 +19,7 @@ function messageFrom(body: unknown, status: number): string {
   return 'Something went wrong. Please try again.';
 }
 
-export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   const isForm = typeof FormData !== 'undefined' && init.body instanceof FormData;
   const res = await fetch(`/api${path}`, {
     method: init.method ?? 'GET',
@@ -28,6 +28,7 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
       // Required by the API for cookie-authenticated writes (CSRF protection).
       'X-Requested-With': 'fetch',
       ...(init.body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
+      ...init.headers,
     },
     body: init.body === undefined ? undefined : isForm ? (init.body as FormData) : JSON.stringify(init.body),
   });

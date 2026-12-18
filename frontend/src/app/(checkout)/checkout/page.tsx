@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useAdultGate } from '@/components/actions';
 import { Empty, ErrorBox, Field, PageLoader } from '@/components/ui';
-import { ApiError, post } from '@/lib/api';
+import { ApiError, api, post } from '@/lib/api';
 import { useMe } from '@/lib/auth';
 import { money } from '@/lib/format';
 import type { ListingType } from '@/lib/types';
@@ -70,13 +70,20 @@ function Checkout() {
     if (codeError) setCodeMsg(codeError);
   }, [codeError]);
 
+  // One key per visit to this page: a double-click or a retry after a dropped connection
+  // reuses it, so the server answers with the first payment instead of charging twice.
+  const [payKey] = useState(() => crypto.randomUUID());
   const pay = useMutation({
     mutationFn: () =>
-      post<{ orders: { id: string; number: number }[] }>('/checkout', {
-        items,
-        discountCode: applied,
-        contactEmail: email,
-        shipping: quote.data?.needsShipping ? ship : undefined,
+      api<{ orders: { id: string; number: number }[] }>('/checkout', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': payKey },
+        body: {
+          items,
+          discountCode: applied,
+          contactEmail: email,
+          shipping: quote.data?.needsShipping ? ship : undefined,
+        },
       }),
     onSuccess: (r) => {
       // Buying from the cart empties it: update the header badge now rather than after a refetch.

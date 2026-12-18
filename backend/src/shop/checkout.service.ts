@@ -40,6 +40,15 @@ interface Line {
   quantity: number;
 }
 
+export interface CheckoutResult {
+  checkoutId: string;
+  paymentMode: string;
+  totalCents: number;
+  orders: { id: string; number: number; status: string; totalCents: number }[];
+  /** True when this answer is a repeat of an earlier, already-paid checkout. */
+  replayed?: boolean;
+}
+
 @Injectable()
 export class CheckoutService {
   private readonly logger = new Logger(CheckoutService.name);
@@ -127,7 +136,37 @@ export class CheckoutService {
     return this.price(lines, discount);
   }
 
-  async checkout(user: AuthUser, dto: CheckoutDto) {
+  /** Checkouts in progress, by idempotency key: a retry arriving mid-flight waits for the first. */
+  private readonly inFlight = new Map<string, Promise<CheckoutResult>>();
+
+  /**
+   * Pays for the given items. With an `Idempotency-Key` (a UUID the browser makes per attempt),
+   * repeating the request (double-click, network retry) returns the first result instead of
+   * charging again. The key becomes the checkout ID stored on the orders.
+   */
+  async checkout(user: AuthUser, dto: CheckoutDto, idempotencyKey?: string): Promise<CheckoutResult> {
+    if (!idempotencyKey) return this.runCheckout(user, dto, randomUUID());
+    const key = `${user.id}:${idempotencyKey}`;
+    const running = this.inFlight.get(key);
+    if (running) return running;
+    const done = await this.previousCheckout(user.id, idempotencyKey);
+    if (done) return done;
+    const p = this.runCheckout(user, dto, idempotencyKey).finally(() => this.inFlight.delete(key));
+    this.inFlight.set(key, p);
+    return p;
+  }
+
+  private async previousCheckout(buyerId: string, checkoutId: string): Promise<CheckoutResult | null> {
+    const orders = await this.prisma.order.findMany({
+      where: { checkoutId, buyerId },
+      orderBy: { number: 'asc' },
+      select: { id: true, number: true, status: true, totalCents: true },
+    });
+    if (!orders.length) return null;
+    return { checkoutId, paymentMode: this.payments.mode, totalCents: orders.reduce((n, o) => n + o.totalCents, 0), orders, replayed: true };
+  }
+
+  private async runCheckout(user: AuthUser, dto: CheckoutDto, checkoutId: string): Promise<CheckoutResult> {
     if (!user.adultConfirmed) throw new ForbiddenException('Confirm you are 18 or older to buy on Rongtuli');
     const lines = await this.resolveLines(user, dto.items);
     const needsShipping = lines.some((l) => l.listing.type !== 'DIGITAL');
@@ -145,7 +184,6 @@ export class CheckoutService {
       buyerId: user.id,
     });
 
-    const checkoutId = randomUUID();
     let orders;
     try {
       orders = await this.prisma.$transaction(async (tx) => {

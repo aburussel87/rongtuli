@@ -49,7 +49,7 @@ The password needs 12+ characters with three of: lowercase, uppercase, digits, s
 ### Signing in
 
 - **Members (website):** Continue with Google, or enter an email and type the one-time code. The first sign-in creates the account and asks for a name and username. There are no member passwords.
-- **Staff (admin panel):** username and password only. Staff accounts can't use Google or email codes, and members can't sign in to the panel.
+- **Staff (admin panel):** username and password only; members can't sign in to the panel. Staff can also sign in on the website with Google or an email code, like any member: that session has member rights only, and staff powers still need the panel password.
 - **For now every email code is `12345`** (`OTP_FIXED_CODE` in the backend env) and no email is sent. Remove that line once Resend is set up (`MAIL_DRIVER=resend`), and real codes are emailed.
 - Google sign-in needs a Google OAuth client: see *Google sign-in* in [backend/docs/DEPLOYMENT.md](backend/docs/DEPLOYMENT.md).
 

@@ -116,6 +116,20 @@ export class EnvironmentVariables {
   @IsString()
   MAIL_FROM = 'Rongtuli <no-reply@example.com>';
 
+  /** Database connections per API instance (Prisma pool). */
+  @Transform(({ value }) => (value === undefined || value === '' ? 10 : Number(value)))
+  @IsInt()
+  @Min(2)
+  @Max(50)
+  DB_POOL_SIZE = 10;
+
+  /** Seconds a request waits for a free database connection before failing. */
+  @Transform(({ value }) => (value === undefined || value === '' ? 20 : Number(value)))
+  @IsInt()
+  @Min(5)
+  @Max(60)
+  DB_POOL_TIMEOUT_SEC = 20;
+
   /** Admin panel URL, used in the welcome email sent to new staff. */
   @IsUrl({ require_tld: false, require_protocol: true })
   ADMIN_PANEL_URL = 'http://localhost:3001';

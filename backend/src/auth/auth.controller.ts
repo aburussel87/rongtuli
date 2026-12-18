@@ -155,7 +155,7 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.auth.changePassword(user.id, dto);
+    const result = await this.auth.changePassword(user, dto);
     this.setCookie(res, result.token);
     return { user: result.user };
   }
@@ -173,7 +173,7 @@ export class AuthController {
   @AllowPendingPassword()
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
-    return this.auth.me(user.id);
+    return this.auth.me(user);
   }
 
   @Post('confirm-adult')
@@ -186,7 +186,7 @@ export class AuthController {
   @Post('ws-ticket')
   @HttpCode(200)
   wsTicket(@CurrentUser() user: AuthUser) {
-    return this.auth.issueWsTicket(user.id);
+    return this.auth.issueWsTicket(user);
   }
 
   private siteUrl(): string {

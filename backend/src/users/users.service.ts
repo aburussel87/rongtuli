@@ -20,7 +20,11 @@ export class UsersService {
       : this.prisma.user.findUnique({ where: { username: value } });
   }
 
-  toAuthUser(user: User): AuthUser {
+  /** `asMember`: a staff account signed in on the member site gets a plain member's rights. */
+  toAuthUser(user: User, asMember = false): AuthUser {
+    if (asMember) {
+      return { ...this.toAuthUser(user), role: 'USER', permissions: [], mustChangePassword: false };
+    }
     return {
       id: user.id,
       username: user.username,
