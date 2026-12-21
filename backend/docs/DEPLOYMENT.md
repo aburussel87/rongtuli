@@ -148,7 +148,31 @@ Members can sign in with Google. The API does the OAuth flow; the browser only s
 
 When you move to your own domain, add its origin and callback URI to the same client (steps 12–13), add the domain under Branding, and update `PUBLIC_SITE_URL`.
 
-## 7. Before launch
+## 7. Push notifications (Firebase Cloud Messaging)
+
+Members can get phone and browser notifications for messages, orders and commissions, and comments, reviews and followers, each with a switch in **Settings → Notifications**. Moderation notices are never pushed. Until this is set up, the Notifications section is hidden and nothing is sent.
+
+1. [console.firebase.google.com](https://console.firebase.google.com) → **Create a project** (`Tulio`; Analytics not needed).
+2. Project home → **Web** (`</>`) → nickname `Tulio website` → **Register app** (no Firebase Hosting). Copy the `firebaseConfig` values.
+3. ⚙️ **Project settings → Cloud Messaging**: check *Firebase Cloud Messaging API (V1)* is enabled. Under **Web Push certificates** → **Generate key pair** and copy the key.
+4. ⚙️ **Project settings → Service accounts → Generate new private key**. Keep the downloaded JSON secret.
+5. **Vercel → website project → Environment Variables** (then redeploy, since these are built in):
+
+   | Variable | From |
+   | --- | --- |
+   | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` | `firebaseConfig` (step 2) |
+   | `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | Web Push key (step 3) |
+
+6. **Render → API → Environment**: `FIREBASE_SERVICE_ACCOUNT` = the whole JSON file from step 4 (paste it as is, or base64 of it). The API logs `Push notifications on (Firebase project …)` at start.
+
+How it behaves:
+
+- A push goes to every device the member turned on. On a device where a Tulio tab is visible, the push stays quiet: the page already shows a pop-up.
+- Several messages from one chat replace each other as one notification: "Name (3 new messages)". The count restarts once they open the chat.
+- Signing out stops pushes to that browser. Dead devices are removed automatically; each member keeps at most 10.
+- iPhone and iPad: only after adding Tulio to the Home Screen (iOS 16.4+); Safari tabs can't receive pushes there.
+
+## 8. Before launch
 
 - Connect a real payment provider in `src/payments/payments.service.ts` (the current one is a test stub) and handle its webhooks.
 - Fill in the highlighted placeholders on the policy pages (`frontend/src/lib/legal.tsx`): legal name, jurisdiction, contact emails, sales tax.

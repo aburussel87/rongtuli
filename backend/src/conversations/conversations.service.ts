@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
+import { PushService } from '../push/push.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { isStaff, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { plainText } from '../common/utils/sanitize';
@@ -15,6 +16,7 @@ export class ConversationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeService,
+    private readonly push: PushService,
   ) {}
 
   /** Every commission has a private thread between buyer and artist. */
@@ -130,6 +132,7 @@ export class ConversationsService {
       data: { lastReadAt: at },
     });
     this.realtime.read(participantIds, { conversationId, userId, at: at.toISOString() });
+    this.push.chatRead(userId, conversationId);
   }
 
   async send(user: AuthUser, conversationId: string, body: string) {
@@ -164,6 +167,7 @@ export class ConversationsService {
       topic: 'messages',
       ...(message.sender ? { from: message.sender, preview: truncate(text, 120) } : {}),
     });
+    this.push.chat(others, { conversationId, senderName: user.displayName, senderAvatar: message.sender?.avatarUrl ?? null, preview: truncate(text, 120), link });
     return message;
   }
 

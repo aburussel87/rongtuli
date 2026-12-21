@@ -1,4 +1,5 @@
 'use client';
+import { PushPrompt } from './push-settings';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { get } from '@/lib/api';
@@ -26,6 +27,9 @@ export function Conversations({ activeId }: { activeId?: string }) {
   return (
     <div>
       <h1 className={`h1 mb-5 ${activeId ? 'hidden lg:block' : ''}`}>Messages</h1>
+      <div className={activeId ? 'hidden lg:block' : ''}>
+        <PushPrompt />
+      </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         <aside className={`min-w-0 ${activeId ? 'hidden lg:block' : ''}`}>
           <PeopleSearch />

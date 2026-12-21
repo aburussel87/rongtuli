@@ -201,6 +201,7 @@ export class OrdersService {
     await this.realtime.notify(order.sellerId, {
       text: `${user.displayName} left a ${dto.rating}★ review on order #${order.number}`,
       link: `/studio`,
+      push: 'social',
     }, user.id);
     return review;
   }

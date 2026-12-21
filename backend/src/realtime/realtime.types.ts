@@ -1,3 +1,4 @@
+import type { PushKind } from '../push/push.types';
 /**
  * Topics tell open panels which data to re-fetch through the normal API. Apart from chat
  * messages (pushed only to the people in that conversation, who could read them over HTTP
@@ -25,6 +26,11 @@ export interface NoticePayload {
   /** Chat messages only: who sent it and the message preview, for a message-style pop-up. */
   from?: { id: string; username: string; displayName: string; avatarUrl: string | null };
   preview?: string;
+  /**
+   * Which push switch this belongs to, or false for never (moderation). Unset: worked out from
+   * the link (orders, commissions, cases → orders; artworks and profiles → social).
+   */
+  push?: PushKind | false;
 }
 
 /** "Someone is typing in a conversation you're part of." Sent only to the other participants. */

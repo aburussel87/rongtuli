@@ -170,6 +170,11 @@ model User {
   commissionSlots     Int     @default(3) @map("commission_slots")
   commissionReplyDays Int     @default(2) @map("commission_reply_days")
 
+  // Phone and browser push notifications, by kind. Moderation notices are never pushed.
+  pushMessages Boolean @default(true) @map("push_messages")
+  pushOrders   Boolean @default(true) @map("push_orders")
+  pushSocial   Boolean @default(true) @map("push_social")
+
   suspendedUntil DateTime? @map("suspended_until") @db.Timestamptz(3)
   lastLoginAt    DateTime? @map("last_login_at") @db.Timestamptz(3)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -202,11 +207,27 @@ model User {
   profileViews        ProfileViewDaily[]
   moderationActions   ModerationAction[]   @relation("moderationTarget")
   moderationTaken     ModerationAction[]   @relation("moderationActor")
+  pushDevices         PushDevice[]
 
   @@index([role])
   @@index([commissionsOpen])
   @@index([createdAt(sort: Desc)])
   @@map("users")
+}
+
+/// A browser or phone that gets push notifications (a Firebase Cloud Messaging token).
+model PushDevice {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  token      String   @unique
+  userAgent  String?  @map("user_agent") @db.VarChar(300)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_devices")
 }
 
 model PasswordResetToken {

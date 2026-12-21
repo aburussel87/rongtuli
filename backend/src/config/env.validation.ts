@@ -122,6 +122,15 @@ export class EnvironmentVariables {
   @IsString()
   MAIL_REPLY_TO?: string;
 
+  /**
+   * Firebase service account (Project settings → Service accounts → Generate new private key):
+   * the JSON file's contents, or base64 of them. Unset: push notifications are off.
+   */
+  @Transform(emptyToUndefined)
+  @IsOptional()
+  @IsString()
+  FIREBASE_SERVICE_ACCOUNT?: string;
+
   /** Database connections per API instance (Prisma pool). */
   @Transform(({ value }) => (value === undefined || value === '' ? 10 : Number(value)))
   @IsInt()

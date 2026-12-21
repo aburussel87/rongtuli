@@ -1,4 +1,5 @@
 'use client';
+import { PushSettingsSection } from '@/components/push-settings';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -171,6 +172,8 @@ function SettingsInner() {
           )}
         </div>
       </Section>
+
+      <PushSettingsSection />
 
       <Section title="Signing in" id="sign-in">
         <p className="text-sm text-ink-2">

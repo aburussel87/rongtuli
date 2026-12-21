@@ -8,6 +8,7 @@ import { useMe } from './auth';
 import { clearTyping, setPresence, setTyping, type Presence } from './presence';
 import { useToast, type ToastSender } from './toast';
 import { addMessageToCache, markReadInCache } from './chat-cache';
+import { syncPush } from './push';
 import type { Message, Thread } from './types';
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? 'http://localhost:4000';
@@ -46,6 +47,11 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const path = useRef(pathname);
   path.current = pathname;
+
+  // Keep this browser's push registration pointed at whoever is signed in.
+  useEffect(() => {
+    if (me?.id) void syncPush();
+  }, [me?.id]);
 
   useEffect(() => {
     if (!me) return;

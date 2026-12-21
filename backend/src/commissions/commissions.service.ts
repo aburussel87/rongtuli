@@ -587,7 +587,7 @@ export class CommissionsService {
     const review = await this.prisma.review.create({
       data: { authorId: user.id, artistId: c.artistId, commissionId: id, rating, body: plainText(body), kind: 'Commission' },
     });
-    await this.notifyOther(user, c, `${user.displayName} left a ${rating}★ review for ${c.title}`);
+    await this.notifyOther(user, c, `${user.displayName} left a ${rating}★ review for ${c.title}`, 'social');
     return review;
   }
 
@@ -668,9 +668,9 @@ export class CommissionsService {
     });
   }
 
-  private async notifyOther(actor: AuthUser, c: Commission, text: string) {
+  private async notifyOther(actor: AuthUser, c: Commission, text: string, push?: 'social') {
     const other = actor.id === c.buyerId ? c.artistId : c.buyerId;
-    await this.realtime.notify(other, { text, link: `/commissions/${c.id}`, topic: 'commissions' }, actor.id);
+    await this.realtime.notify(other, { text, link: `/commissions/${c.id}`, topic: 'commissions', push }, actor.id);
     this.realtime.usersChanged([c.buyerId, c.artistId], 'commissions');
     this.realtime.usersChanged([c.buyerId, c.artistId], 'messages');
   }

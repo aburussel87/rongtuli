@@ -1,5 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
+import { PushService } from '../push/push.service';
+import type { PushKind } from '../push/push.types';
 import { RealtimeGateway } from './realtime.gateway';
 import { MessagePayload, NoticePayload, ReadPayload, STAFF_ROOM, Topic, userRoom } from './realtime.types';
 
@@ -14,6 +16,7 @@ export class RealtimeService {
   constructor(
     private readonly gateway: RealtimeGateway,
     private readonly prisma: PrismaService,
+    private readonly push: PushService,
   ) {}
 
   /** Tell staff panels to refresh a topic. */
@@ -37,6 +40,8 @@ export class RealtimeService {
       await this.prisma.notification.create({ data: { userId, text: notice.text, link: notice.link } });
       this.gateway.server?.to(userRoom(userId)).emit('notice', notice);
       this.gateway.server?.to(userRoom(userId)).emit('changed', { topic: 'notifications' });
+      const kind = notice.push === false ? null : (notice.push ?? pushKindFor(notice.link));
+      if (kind) void this.push.send(userId, kind, { title: 'Tulio', body: notice.text, link: notice.link });
     } catch (err) {
       // Notifications are a side effect; they must never fail the business action.
       this.logger.error(`notify failed: ${(err as Error).message}`);
@@ -76,4 +81,12 @@ export class RealtimeService {
   disconnectUser(userId: string): Promise<void> {
     return this.gateway.disconnectUser(userId);
   }
+}
+
+/** Which push switch a notification falls under, from where it links. Null: don't push. */
+function pushKindFor(link: string | undefined): PushKind | null {
+  if (!link) return null;
+  if (/^\/(orders|commissions|disputes|studio)(\/|$)/.test(link)) return 'orders';
+  if (link.startsWith('/art/') || link.startsWith('/@')) return 'social';
+  return null;
 }

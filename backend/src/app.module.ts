@@ -19,6 +19,7 @@ import { SettingsModule } from './settings/settings.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PayoutsModule } from './payouts/payouts.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { PushModule } from './push/push.module';
 import { ConversationsModule } from './conversations/conversations.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { ArtworksModule } from './artworks/artworks.module';
@@ -48,6 +49,7 @@ import { SitemapController } from './sitemap.controller';
     MailModule,
     StorageModule,
     AuthModule,
+    PushModule,
     RealtimeModule,
     AuditModule,
     SettingsModule,

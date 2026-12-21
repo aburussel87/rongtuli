@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import { ApiError, get, post } from './api';
+import { forgetPushDevice } from './push';
 import type { Me } from './types';
 
 /** The signed-in member, or null. One shared query so every component agrees. */
@@ -26,6 +27,7 @@ export function useLogout() {
   const qc = useQueryClient();
   const router = useRouter();
   return useCallback(async () => {
+    await forgetPushDevice();
     await post('/auth/logout');
     qc.clear();
     qc.setQueryData(['me'], null);
