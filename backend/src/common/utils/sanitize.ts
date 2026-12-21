@@ -1,7 +1,7 @@
 import sanitizeHtml from 'sanitize-html';
 
 /**
- * Strips every tag. Rongtuli accepts plain text only (descriptions, comments, messages), so
+ * Strips every tag. Tulio accepts plain text only (descriptions, comments, messages), so
  * anything that looks like markup is removed rather than escaped twice by the clients.
  */
 export function plainText(input: string): string {

@@ -21,7 +21,7 @@ A typical setup is the API on Render (or any Node host), the website and admin p
 
 ## 2. Images (Cloudflare R2)
 
-1. In Cloudflare → **R2**, create a bucket (for example `rongtuli`). Under **Settings → Public access**, connect a custom domain (recommended) or enable the `r2.dev` URL. That URL is `S3_PUBLIC_URL`.
+1. In Cloudflare → **R2**, create a bucket (for example `tulio`). Under **Settings → Public access**, connect a custom domain (recommended) or enable the `r2.dev` URL. That URL is `S3_PUBLIC_URL`.
 2. Under **R2 → Manage API tokens**, create a token with *Object Read & Write* on the bucket. Copy the access key ID, the secret, and the S3 endpoint `https://<account-id>.r2.cloudflarestorage.com`.
 3. Recommended: create a second bucket **without** public access and set `S3_PRIVATE_BUCKET_NAME`, so paid originals and commission files are never reachable by URL. Otherwise, block `/private/*` on the public domain with a WAF rule.
 
@@ -58,7 +58,7 @@ Environment (see `.env.example` for every key):
 | `DATABASE_URL`, `DIRECT_URL` | From step 1 |
 | `JWT_SECRET` | 32+ random characters: `openssl rand -hex 32`. Changing it signs everyone out |
 | `TRUST_PROXY` | `true` when behind exactly one proxy (Render, Cloudflare). Needed for correct client IPs in rate limits and logs |
-| `CORS_ORIGINS` | Exact origins of the website and admin panel, comma separated, e.g. `https://rongtuli.app,https://admin.rongtuli.app` |
+| `CORS_ORIGINS` | Exact origins of the website and admin panel, comma separated, e.g. `https://tulio.bd,https://admin.tulio.bd` |
 | `PUBLIC_SITE_URL` | Website URL. Google sign-in returns here, so it must match the redirect URI registered with Google |
 | `ADMIN_PANEL_URL` | Admin panel URL, used in the email new staff receive |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in for members (see below). Empty = no Google button |
@@ -100,19 +100,19 @@ Members can sign in with Google. The API does the OAuth flow; the browser only s
 **A. Create a project**
 
 1. Open <https://console.cloud.google.com> and sign in with the Google account that should own the app.
-2. Click the project picker at the top → **New project**. Name it `Rongtuli` → **Create**, then select it.
+2. Click the project picker at the top → **New project**. Name it `Tulio` → **Create**, then select it.
 
 **B. Set up the consent screen** (what people see when they click *Continue with Google*)
 
 3. Menu → **APIs & Services** → **OAuth consent screen** (it opens *Google Auth Platform*) → **Get started**.
-4. *App information*: App name `Rongtuli`, User support email: your Gmail. **Next**.
+4. *App information*: App name `Tulio`, User support email: your Gmail. **Next**.
 5. *Audience*: **External**. **Next**.
 6. *Contact information*: your email. **Next** → tick the policy agreement → **Create**.
 7. **Branding** (left menu):
-   - App home page: your website URL, e.g. `https://rongtuli-nu.vercel.app`
-   - Privacy policy: `https://rongtuli-nu.vercel.app/legal/privacy`
-   - Terms of service: `https://rongtuli-nu.vercel.app/legal/terms`
-   - Authorized domains: your site's domain (e.g. `rongtuli-nu.vercel.app`, or `rongtuli.com` once you have one).
+   - App home page: your website URL, e.g. `https://tulio.bd`
+   - Privacy policy: `https://tulio.bd/legal/privacy`
+   - Terms of service: `https://tulio.bd/legal/terms`
+   - Authorized domains: `tulio.bd`.
    - Skip the logo for now: uploading one sends the app to Google's brand review, which can take days.
    - **Save**.
 8. **Data access** → **Add or remove scopes** → tick `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile` → **Update** → **Save**. These are basic scopes, so no Google review is needed.
@@ -121,19 +121,19 @@ Members can sign in with Google. The API does the OAuth flow; the browser only s
 **C. Create the OAuth client**
 
 10. **Clients** → **Create client**.
-11. Application type: **Web application**. Name: `Rongtuli website`.
+11. Application type: **Web application**. Name: `Tulio website`.
 12. *Authorized JavaScript origins* → **Add URI** for each:
     - `http://localhost:3000`
-    - `https://rongtuli-nu.vercel.app` (your real website URL)
+    - `https://tulio.bd` (your real website URL)
 13. *Authorized redirect URIs* → **Add URI** for each (this is the important one):
     - `http://localhost:3000/api/auth/google/callback`
-    - `https://rongtuli-nu.vercel.app/api/auth/google/callback`
+    - `https://tulio.bd/api/auth/google/callback`
 14. **Create**. Copy the **Client ID** and the **Client secret** right away (download the JSON too). Newer consoles show the secret only once.
 
 **D. Give the keys to the API**
 
 15. Local: in `backend/.env` set `GOOGLE_CLIENT_ID=` and `GOOGLE_CLIENT_SECRET=` to the copied values. Render: add the same two keys under the service's **Environment**.
-16. Check `PUBLIC_SITE_URL` is exactly the website origin you registered (`http://localhost:3000` locally, `https://rongtuli-nu.vercel.app` on Render), with no trailing slash. The callback address is built from it.
+16. Check `PUBLIC_SITE_URL` is exactly the website origin you registered (`http://localhost:3000` locally, `https://tulio.bd` on Render), with no trailing slash. The callback address is built from it.
 17. Restart the API. The website's sign-in page now shows **Continue with Google**.
 
 **Fixing problems**

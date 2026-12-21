@@ -47,7 +47,7 @@ function Showcase() {
 
       <Link href="/" className="relative z-10 flex items-center gap-2.5 p-9 text-xl font-extrabold tracking-tight">
         <BrandMark size={34} />
-        rongtuli
+        tulio
       </Link>
 
       <div className="relative z-10 mx-9 min-h-[340px] flex-1" aria-hidden>
@@ -108,7 +108,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             <div className="pointer-events-none absolute -bottom-20 left-10 h-40 w-40 rounded-full bg-[#e2698d] opacity-50 blur-2xl" />
             <Link href="/" className="relative flex items-center gap-2.5 text-lg font-extrabold tracking-tight">
               <BrandMark size={30} />
-              rongtuli
+              tulio
             </Link>
             <p className="relative mt-3 text-sm text-white/75">A home for independent artists.</p>
           </div>
@@ -129,7 +129,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             </Link>
             <span className="mx-2">·</span>
             <Link href="/" className="hover:text-ink">
-              Back to Rongtuli
+              Back to Tulio
             </Link>
           </p>
         </div>

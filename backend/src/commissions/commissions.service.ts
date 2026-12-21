@@ -581,7 +581,7 @@ export class CommissionsService {
     const c = await this.load(id);
     this.requireRole(user, c, 'buyer');
     this.requireStatus(c, ['COMPLETED']);
-    if (!c.artistId) throw new BadRequestException('This artist is no longer on Rongtuli');
+    if (!c.artistId) throw new BadRequestException('This artist is no longer on Tulio');
     const exists = await this.prisma.review.findUnique({ where: { commissionId: id } });
     if (exists) throw new ConflictException('You already reviewed this commission');
     const review = await this.prisma.review.create({

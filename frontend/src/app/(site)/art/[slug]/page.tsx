@@ -158,7 +158,7 @@ export default function ArtworkPage() {
 
   useEffect(() => {
     if (art && !listingId) setListingId(art.listings.find((l) => l.available)?.id ?? null);
-    if (art) document.title = `${art.title} by ${art.artist.displayName} · Rongtuli`;
+    if (art) document.title = `${art.title} by ${art.artist.displayName} · Tulio`;
   }, [art, listingId]);
 
   const addToCart = useMutation({

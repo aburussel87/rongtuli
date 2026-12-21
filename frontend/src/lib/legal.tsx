@@ -39,11 +39,11 @@ const Table = ({ head, rows }: { head: string[]; rows: ReactNode[][] }) => (
 export const LEGAL: Record<string, { title: string; summary: string; body: ReactNode }> = {
   terms: {
     title: 'Terms of use',
-    summary: 'The basic rules for using Rongtuli.',
+    summary: 'The basic rules for using Tulio.',
     body: (
       <>
         <p>
-          By creating an account you agree to these terms. Rongtuli is a venue: artists and buyers make their own sales and commission agreements with each other, and we provide the
+          By creating an account you agree to these terms. Tulio is a venue: artists and buyers make their own sales and commission agreements with each other, and we provide the
           tools, payment handling and dispute process around them.
         </p>
         <ul>
@@ -79,7 +79,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
     body: (
       <>
         <p>Artists keep the copyright in everything they upload. Posting or selling work here never transfers ownership.</p>
-        <h2>What you give Rongtuli</h2>
+        <h2>What you give Tulio</h2>
         <p>
           A non-exclusive, worldwide, royalty-free licence to host, resize, display and promote your work inside the app. It lasts while the work is posted, plus a short period for backups.
           We do not use uploaded art to train generative AI models, and we do not license it to others for that purpose.
@@ -110,11 +110,11 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
             must be honest.
           </li>
           <li id="fees">
-            <b>Fees:</b> posting, following and browsing are free. When something sells, Rongtuli charges a platform fee of 10% of the item price (8% on commissions), plus the payment
+            <b>Fees:</b> posting, following and browsing are free. When something sells, Tulio charges a platform fee of 10% of the item price (8% on commissions), plus the payment
             provider's processing fee. The fee is shown to the seller on every order.
           </li>
           <li>
-            <b>Payment:</b> buyers pay at checkout through our payment provider. Rongtuli never stores full card numbers. <i>This demo runs in test mode and takes no real payments.</i>
+            <b>Payment:</b> buyers pay at checkout through our payment provider. Tulio never stores full card numbers. <i>This demo runs in test mode and takes no real payments.</i>
           </li>
           <li>
             <b>Payouts:</b> the seller is paid 3 days after delivery is confirmed (digital downloads count as delivered at purchase). Payouts are held while a dispute is open.
@@ -127,7 +127,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
             <b>Digital downloads:</b> the full-size file is released only after payment. Public previews are smaller and watermarked.
           </li>
           <li>
-            <b>Taxes:</b> sellers are responsible for their own taxes. <TBC>[Confirm whether Rongtuli collects sales tax in your launch country.]</TBC>
+            <b>Taxes:</b> sellers are responsible for their own taxes. <TBC>[Confirm whether Tulio collects sales tax in your launch country.]</TBC>
           </li>
           <li>
             <b>Not allowed:</b> counterfeit or stolen work, weapons, illegal goods, and anything that breaks the community guidelines.
@@ -146,12 +146,12 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
           <li>The buyer sends a request with a brief, references, intended use and an optional budget.</li>
           <li>The artist accepts or declines within 3 days and sends a final quote. Unanswered requests expire after 3 days.</li>
           <li>
-            The buyer accepts the quote and pays a 50% deposit. Rongtuli pays the artist's share of it (minus the platform fee) when the sketch is delivered.
+            The buyer accepts the quote and pays a 50% deposit. Tulio pays the artist's share of it (minus the platform fee) when the sketch is delivered.
           </li>
           <li>The artist shares a sketch. The buyer approves it or asks for changes (two rounds are included; extra rounds are at the artist's rate).</li>
           <li>When the piece is finished, the artist uploads a watermarked preview. The buyer pays the remaining 50% within 14 days.</li>
-          <li>Once the balance is paid, Rongtuli releases the full-resolution file.</li>
-          <li>Rongtuli pays the artist the balance, minus the platform fee.</li>
+          <li>Once the balance is paid, Tulio releases the full-resolution file.</li>
+          <li>Tulio pays the artist the balance, minus the platform fee.</li>
         </ol>
         <h2>Cancellations and delays</h2>
         <Table
@@ -167,7 +167,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
         />
         <p>
           Changes to scope after sketch approval, such as a new subject or size, may be charged at the artist's rate and must be agreed in the project messages. Both payments are made
-          inside Rongtuli; paying an artist directly to skip a stage is not allowed.
+          inside Tulio; paying an artist directly to skip a stage is not allowed.
         </p>
       </>
     ),
@@ -199,7 +199,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
         <ol>
           <li>Message each other first, through the order or commission page.</li>
           <li>Either side can open a case within 30 days of delivery.</li>
-          <li>Both sides add photos, messages and tracking. Rongtuli reviews within 5 business days.</li>
+          <li>Both sides add photos, messages and tracking. Tulio reviews within 5 business days.</li>
           <li>We decide: full refund, partial refund, or release of payout. This does not affect your legal rights.</li>
         </ol>
         <p>Buyers who file a chargeback with their bank before using this process may have their account limited.</p>
@@ -208,11 +208,11 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
   },
   ai: {
     title: 'No AI-generated art',
-    summary: 'Rongtuli only allows art made by people.',
+    summary: 'Tulio only allows art made by people.',
     body: (
       <>
         <p>
-          Rongtuli only allows art made by people. Work made wholly or partly by generative AI (image generators and similar tools) may not be posted, listed or sold, and may not be
+          Tulio only allows art made by people. Work made wholly or partly by generative AI (image generators and similar tools) may not be posted, listed or sold, and may not be
           delivered as a commission.
         </p>
         <ul>
@@ -224,7 +224,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
             Reported work is reviewed within 48 hours. A first offence means removal and a warning, and any sale payout for that work is held. Repeated or deliberate offences mean a
             permanent ban.
           </li>
-          <li>Nobody may scrape Rongtuli art to train AI models, and Rongtuli does not do so either.</li>
+          <li>Nobody may scrape Tulio art to train AI models, and Tulio does not do so either.</li>
         </ul>
       </>
     ),
@@ -234,7 +234,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
     summary: 'Be kind, be honest, and credit people.',
     body: (
       <>
-        <p>Rongtuli is a place to share and sell art. Be kind, be honest, and credit people.</p>
+        <p>Tulio is a place to share and sell art. Be kind, be honest, and credit people.</p>
         <ul>
           <li>
             <b>No harassment or hate:</b> no threats, bullying, or attacks on people for who they are.
@@ -332,7 +332,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
           <b>Cookies.</b> We use one essential cookie to keep you signed in. We do not use analytics or marketing cookies.
         </p>
         <p>
-          <b>Children.</b> Rongtuli is not for people under 13. We delete accounts we find belong to younger children.
+          <b>Children.</b> Tulio is not for people under 13. We delete accounts we find belong to younger children.
         </p>
         <p>
           <b>Security.</b> Data is encrypted in transit, sign-in codes expire after 10 minutes, and staff passwords are hashed. If a breach affects you, we tell you and the regulator within 72 hours where required.

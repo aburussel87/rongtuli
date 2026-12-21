@@ -142,7 +142,7 @@ export default function FeedPage() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href="/signup" className="btn btn-primary">
-                Join Rongtuli
+                Join Tulio
               </Link>
               <Link href="/explore" className="btn bg-white/10 text-white hover:bg-white/20">
                 Explore art
@@ -153,7 +153,7 @@ export default function FeedPage() {
         <OpenForCommissions />
         {me && personalised === false && posts.length > 0 && (
           <p className="rounded-2xl bg-primary-soft px-4 py-3 text-sm text-ink-2">
-            You're not following anyone yet, so here's the newest work on Rongtuli. Follow artists to fill your feed.
+            You're not following anyone yet, so here's the newest work on Tulio. Follow artists to fill your feed.
           </p>
         )}
         {feed.isLoading && (

@@ -118,7 +118,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
     <div className="mb-6 flex items-center justify-between px-3">
       <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-white">
         <BrandMark size={28} />
-        rongtuli <span className="text-xs font-semibold text-white/50">admin</span>
+        tulio <span className="text-xs font-semibold text-white/50">admin</span>
       </Link>
     </div>
   );
@@ -167,7 +167,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         </button>
         <Link href="/" className="flex items-center gap-2 font-extrabold tracking-tight">
           <BrandMark size={24} />
-          rongtuli <span className="text-xs font-semibold text-white/50">admin</span>
+          tulio <span className="text-xs font-semibold text-white/50">admin</span>
         </Link>
         <span className={`h-2.5 w-2.5 rounded-full ${live ? 'bg-[#4ade80]' : 'bg-white/30'}`} aria-label={live ? 'Live' : 'Offline'} />
       </header>

@@ -23,9 +23,9 @@ export function useCounts() {
 }
 
 export const Logo = ({ className = '' }: { className?: string }) => (
-  <Link href="/" className={`flex items-center gap-2 text-xl font-extrabold tracking-tight text-ink ${className}`} aria-label="Rongtuli home">
+  <Link href="/" className={`flex items-center gap-2 text-xl font-extrabold tracking-tight text-ink ${className}`} aria-label="Tulio home">
     <BrandMark size={30} />
-    rongtuli
+    tulio
   </Link>
 );
 

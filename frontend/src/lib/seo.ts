@@ -1,6 +1,6 @@
 // Server-side helpers for metadata, sitemap and link previews. Not for client components.
 
-export const SITE_NAME = 'Rongtuli';
+export const SITE_NAME = 'Tulio';
 export const SITE_TAGLINE = 'A home for independent artists';
 export const SITE_DESCRIPTION =
   'Share your work, sell originals and prints, and take commissions from people who love what you make. Human-made art only.';

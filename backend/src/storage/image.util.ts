@@ -38,7 +38,7 @@ export interface ProcessedImage {
 
 function watermarkSvg(width: number, height: number): Buffer {
   const fontSize = Math.max(16, Math.round(Math.min(width, height) / 18));
-  const text = 'rongtuli · preview';
+  const text = 'tulio · preview';
   const rows: string[] = [];
   const stepY = fontSize * 4;
   const stepX = fontSize * 12;

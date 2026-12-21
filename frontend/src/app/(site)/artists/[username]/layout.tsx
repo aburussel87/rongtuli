@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
   if (!p) return { title: 'Artist', robots: { index: false } };
 
   const title = `${p.displayName} (@${p.username})`;
-  const description = clip(p.bio) ?? `See artwork by ${p.displayName} on Rongtuli, and buy prints or request a commission.`;
+  const description = clip(p.bio) ?? `See artwork by ${p.displayName} on Tulio, and buy prints or request a commission.`;
   const url = `${SITE_URL}/@${p.username}`;
   const pic = p.bannerUrl ?? p.avatarUrl;
   const images = pic ? [{ url: pic, alt: p.displayName }] : undefined;

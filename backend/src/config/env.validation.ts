@@ -89,7 +89,7 @@ export class EnvironmentVariables {
   @IsString()
   S3_REGION = 'auto';
 
-  /** Public base URL of the bucket: an r2.dev URL or a custom domain such as https://images.rongtuli.com */
+  /** Public base URL of the bucket: an r2.dev URL or a custom domain such as https://images.tulio.com */
   @IsUrl({ require_tld: false })
   S3_PUBLIC_URL!: string;
 
@@ -114,7 +114,7 @@ export class EnvironmentVariables {
   RESEND_API_KEY?: string;
 
   @IsString()
-  MAIL_FROM = 'Rongtuli <no-reply@example.com>';
+  MAIL_FROM = 'Tulio <no-reply@example.com>';
 
   /** Database connections per API instance (Prisma pool). */
   @Transform(({ value }) => (value === undefined || value === '' ? 10 : Number(value)))

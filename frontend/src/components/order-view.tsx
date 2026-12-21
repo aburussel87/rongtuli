@@ -200,7 +200,7 @@ export function OrderView({ id, as }: { id: string; as: 'buyer' | 'seller' }) {
               ) : (
                 <>
                   <div className="flex justify-between">
-                    <dt className="text-muted">Rongtuli fee</dt>
+                    <dt className="text-muted">Tulio fee</dt>
                     <dd className="font-semibold">−{money(o.platformFeeCents ?? 0)}</dd>
                   </div>
                   <div className="flex justify-between border-t border-line pt-2 text-base">

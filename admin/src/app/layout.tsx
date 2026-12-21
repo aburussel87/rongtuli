@@ -7,7 +7,7 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'Rongtuli admin', template: '%s · Rongtuli admin' },
+  title: { default: 'Tulio admin', template: '%s · Tulio admin' },
   robots: { index: false, follow: false },
 };
 

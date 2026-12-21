@@ -139,7 +139,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       {step === 'email' && (
         <div key="email" className="animate-[rise_0.3s_ease-out]">
           <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-[32px]">
-            {joining ? 'Join Rongtuli' : 'Welcome back'}
+            {joining ? 'Join Tulio' : 'Welcome back'}
           </h1>
           <p className="mt-2 text-[15px] text-muted">
             {joining ? 'Share your work, sell prints and take commissions. No password needed.' : 'Sign in or create an account in seconds. No password needed.'}

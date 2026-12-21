@@ -186,7 +186,7 @@ export class OrdersService {
     if (!order || order.buyerId !== user.id) throw new NotFoundException('Order not found');
     if (!['DELIVERED', 'COMPLETED'].includes(order.status)) throw new BadRequestException('You can review an order once it is delivered');
     if (order.reviews.length > 0) throw new ConflictException('You already reviewed this order');
-    if (!order.sellerId) throw new BadRequestException('This seller is no longer on Rongtuli');
+    if (!order.sellerId) throw new BadRequestException('This seller is no longer on Tulio');
     const type = order.items[0]?.type ?? 'ORIGINAL';
     const review = await this.prisma.review.create({
       data: {
@@ -219,11 +219,11 @@ export class OrdersService {
     const status = order.shippedAt ? 'REFUNDED' : 'CANCELLED';
     await this.refundOrder(order, order.totalCents, status, reason);
     await this.realtime.notify(order.buyerId, {
-      text: `Order #${order.number} was refunded by Rongtuli support.`,
+      text: `Order #${order.number} was refunded by Tulio support.`,
       link: `/orders/${order.id}`,
     });
     await this.realtime.notify(order.sellerId, {
-      text: `Order #${order.number} was refunded by Rongtuli support.`,
+      text: `Order #${order.number} was refunded by Tulio support.`,
       link: `/studio/orders/${order.id}`,
     });
     return this.get(user, id);

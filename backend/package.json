@@ -1,8 +1,8 @@
 {
-  "name": "rongtuli-backend",
+  "name": "tulio-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Rongtuli API: indie art marketplace (NestJS + Prisma + PostgreSQL)",
+  "description": "Tulio API: indie art marketplace (NestJS + Prisma + PostgreSQL)",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=20.12"

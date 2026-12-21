@@ -1,4 +1,4 @@
-// Rongtuli data model.
+// Tulio data model.
 // Conventions: UUID ids, camelCase fields mapped to snake_case columns, plural snake_case tables,
 // money stored as integer cents (USD), timestamps as timestamptz(3).
 

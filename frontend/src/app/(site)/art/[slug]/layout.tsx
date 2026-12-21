@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const title = `${art.title} by ${art.artist.displayName}`;
   const description =
-    clip(art.description) ?? `${art.title}, an original artwork by ${art.artist.displayName} (@${art.artist.username}) on Rongtuli.`;
+    clip(art.description) ?? `${art.title}, an original artwork by ${art.artist.displayName} (@${art.artist.username}) on Tulio.`;
   const image = art.images[0];
   const images = image
     ? [{ url: image.url, alt: art.title, ...(image.width && image.height ? { width: image.width, height: image.height } : {}) }]

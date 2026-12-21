@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   title: { default: `${SITE_NAME}: ${SITE_TAGLINE.toLowerCase()}`, template: `%s · ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
-  keywords: ['art', 'artists', 'commissions', 'prints', 'original art', 'illustration', 'buy art', 'Rongtuli'],
+  keywords: ['art', 'artists', 'commissions', 'prints', 'original art', 'illustration', 'buy art', 'Tulio'],
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
@@ -21,13 +21,13 @@ export const metadata: Metadata = {
     url: '/',
     title: `${SITE_NAME}: ${SITE_TAGLINE.toLowerCase()}`,
     description: SITE_DESCRIPTION,
-    images: [{ url: '/rongtuli-og.jpg?v=2', width: 1200, height: 630, alt: 'Rongtuli: a real artist painting on a canvas in a modern studio' }],
+    images: [{ url: '/tulio-og.jpg?v=2', width: 1200, height: 630, alt: 'Tulio: a real artist painting on a canvas in a modern studio' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: `${SITE_NAME}: ${SITE_TAGLINE.toLowerCase()}`,
     description: SITE_DESCRIPTION,
-    images: [{ url: '/rongtuli-og.jpg?v=2', width: 1200, height: 630, alt: 'Rongtuli: a real artist painting on a canvas in a modern studio' }],
+    images: [{ url: '/tulio-og.jpg?v=2', width: 1200, height: 630, alt: 'Tulio: a real artist painting on a canvas in a modern studio' }],
   },
   // Paste the token from Google Search Console (HTML tag method) into this env var to verify the site.
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),

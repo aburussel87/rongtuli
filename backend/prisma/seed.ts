@@ -318,7 +318,7 @@ async function renderArt(key: ArtKey, watermark = false) {
   if (watermark) {
     const { data, info } = await img.png().toBuffer({ resolveWithObject: true });
     const mark = Buffer.from(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}"><text x="50%" y="50%" text-anchor="middle" font-family="Helvetica" font-size="${Math.round(info.width / 14)}" font-weight="700" fill="#fff" fill-opacity=".35" transform="rotate(-30 ${info.width / 2} ${info.height / 2})">rongtuli · preview</text></svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${info.width}" height="${info.height}"><text x="50%" y="50%" text-anchor="middle" font-family="Helvetica" font-size="${Math.round(info.width / 14)}" font-weight="700" fill="#fff" fill-opacity=".35" transform="rotate(-30 ${info.width / 2} ${info.height / 2})">tulio · preview</text></svg>`,
     );
     img = sharp(data).composite([{ input: mark }]);
   }

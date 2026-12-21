@@ -72,9 +72,9 @@ export class EmailCodeService implements OnModuleInit {
     if (this.fixedCode) return;
     await this.mail.send({
       to: email,
-      subject: `${code} is your Rongtuli sign-in code`,
+      subject: `${code} is your Tulio sign-in code`,
       text:
-        `Your Rongtuli sign-in code is ${code}\n\n` +
+        `Your Tulio sign-in code is ${code}\n\n` +
         `It works for 10 minutes. If you didn't try to sign in, you can ignore this email.`,
     });
   }

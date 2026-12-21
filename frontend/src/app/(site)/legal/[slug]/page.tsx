@@ -35,7 +35,7 @@ export default async function LegalPage({ params }: { params: Promise<{ slug: st
         </ul>
       </nav>
       <article className="card min-w-0 p-5 sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-primary">Rongtuli policy</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-primary">Tulio policy</p>
         <h1 className="h1 mt-1">{page.title}</h1>
         <p className="mt-2 text-muted">{page.summary}</p>
         <div className="prose-doc mt-6">{page.body}</div>

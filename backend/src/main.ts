@@ -78,7 +78,7 @@ async function bootstrap() {
   // 9. API docs outside production.
   if (!isProd) {
     const doc = new DocumentBuilder()
-      .setTitle('Rongtuli API')
+      .setTitle('Tulio API')
       .setDescription('Indie art marketplace: artworks, shop, commissions, moderation.')
       .setVersion('0.1.0')
       .addBearerAuth()

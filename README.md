@@ -1,4 +1,4 @@
-# Rongtuli (rongtuli)
+# Tulio
 
 A marketplace and community for independent artists. Members share work, sell originals, prints and digital downloads, and take commissions. Only human-made art is allowed.
 

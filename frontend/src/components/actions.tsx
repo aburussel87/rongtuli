@@ -200,7 +200,7 @@ export function useAdultGate() {
   const dialog = (
     <Modal open={pending !== null} onClose={() => setPending(null)} title="Are you 18 or older?">
       <p className="text-sm text-ink-2">
-        Buying, selling and commissioning on Rongtuli are for people aged 18 and over. We only ask once.
+        Buying, selling and commissioning on Tulio are for people aged 18 and over. We only ask once.
       </p>
       <ErrorBox error={m.error} />
       <div className="mt-5 flex flex-wrap justify-end gap-2">

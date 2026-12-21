@@ -174,7 +174,7 @@ function SettingsInner() {
 
       <Section title="Signing in" id="sign-in">
         <p className="text-sm text-ink-2">
-          Rongtuli doesn&apos;t use passwords. You sign in with Google or with a one-time code sent to{' '}
+          Tulio doesn&apos;t use passwords. You sign in with Google or with a one-time code sent to{' '}
           <b className="break-all">{p.data?.email ?? 'your email'}</b>.
         </p>
       </Section>

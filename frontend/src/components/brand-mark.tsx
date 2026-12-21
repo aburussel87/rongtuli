@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-/** Rongtuli (রংতুলি, "colour and brush"): a brush laying down a stroke of colour. */
+/** Tulio brush mark. */
 export function BrandMark({ size = 28, className = '' }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, '');
   return (

@@ -150,7 +150,7 @@ function Checkout() {
           <h2 className="h2">Payment</h2>
           <div className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
             <p className="font-bold">Test mode: no card needed</p>
-            <p className="mt-0.5">This demo store doesn't take real payments. Pressing Pay places the order as if the payment succeeded. Rongtuli never stores card details.</p>
+            <p className="mt-0.5">This demo store doesn't take real payments. Pressing Pay places the order as if the payment succeeded. Tulio never stores card details.</p>
           </div>
         </section>
       </div>

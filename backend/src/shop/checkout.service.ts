@@ -167,7 +167,7 @@ export class CheckoutService {
   }
 
   private async runCheckout(user: AuthUser, dto: CheckoutDto, checkoutId: string): Promise<CheckoutResult> {
-    if (!user.adultConfirmed) throw new ForbiddenException('Confirm you are 18 or older to buy on Rongtuli');
+    if (!user.adultConfirmed) throw new ForbiddenException('Confirm you are 18 or older to buy on Tulio');
     const lines = await this.resolveLines(user, dto.items);
     const needsShipping = lines.some((l) => l.listing.type !== 'DIGITAL');
     if (needsShipping && !dto.shipping) throw new BadRequestException('A shipping address is required for physical items');

@@ -41,7 +41,7 @@ export class ModerationService {
 
     if (type === 'SUSPENSION' || type === 'BAN') await this.realtime.disconnectUser(userId);
     if (type === 'WARNING') {
-      await this.realtime.notify(userId, { text: `Warning from Rongtuli moderators: ${reason}`, link: '/settings' }, actor.id);
+      await this.realtime.notify(userId, { text: `Warning from Tulio moderators: ${reason}`, link: '/settings' }, actor.id);
     }
     return { id: userId, username: target.username, action: type };
   }

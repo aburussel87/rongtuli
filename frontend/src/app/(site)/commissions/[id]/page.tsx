@@ -356,7 +356,7 @@ export default function CommissionPage() {
           <Field label="Note to the buyer (optional)">
             <textarea className="field" rows={3} maxLength={1000} value={quote.note} onChange={(e) => setQuote({ ...quote, note: e.target.value })} placeholder="What's included, sizes, file formats…" />
           </Field>
-          <p className="hint">The buyer pays 50% to start and 50% when the final is ready. Rongtuli's commission fee is taken from your payout.</p>
+          <p className="hint">The buyer pays 50% to start and 50% when the final is ready. Tulio's commission fee is taken from your payout.</p>
           <button className="btn btn-primary w-full" disabled={busy}>
             Send quote
           </button>

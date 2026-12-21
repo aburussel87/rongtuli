@@ -172,7 +172,7 @@ export class AdminUsersService {
   /** There must always be at least one active super admin. */
   private async assertAnotherSuperAdmin(exceptId: string) {
     const others = await this.prisma.user.count({ where: { role: 'SUPER_ADMIN', isActive: true, id: { not: exceptId } } });
-    if (others === 0) throw new ForbiddenException('Rongtuli needs at least one active super admin');
+    if (others === 0) throw new ForbiddenException('Tulio needs at least one active super admin');
   }
 
   /**
@@ -189,11 +189,11 @@ export class AdminUsersService {
     const panel = this.config.get('ADMIN_PANEL_URL', { infer: true }).replace(/\/+$/, '');
     const intro =
       kind === 'welcome'
-        ? `You've been added to the Rongtuli team. Here are your admin panel sign-in details:`
-        : `A super admin reset your Rongtuli admin panel password. Your new sign-in details:`;
+        ? `You've been added to the Tulio team. Here are your admin panel sign-in details:`
+        : `A super admin reset your Tulio admin panel password. Your new sign-in details:`;
     await this.mail.send({
       to: user.email,
-      subject: kind === 'welcome' ? 'Your Rongtuli staff account' : 'Your new Rongtuli staff password',
+      subject: kind === 'welcome' ? 'Your Tulio staff account' : 'Your new Tulio staff password',
       text:
         `Hi ${user.displayName},\n\n${intro}\n\n` +
         `  Sign in at: ${panel}/login\n  Username:   ${user.username}\n  Temporary password: ${password}\n\n` +

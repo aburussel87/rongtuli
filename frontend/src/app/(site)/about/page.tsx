@@ -14,7 +14,7 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <section className="card overflow-hidden p-6 sm:p-10">
-        <p className="text-xs font-bold uppercase tracking-widest text-primary">About Rongtuli</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-primary">About Tulio</p>
         <h1 className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">A home for independent artists.</h1>
         <p className="mt-4 max-w-2xl text-lg text-ink-2">
           Share your work with people who love it, sell originals, prints and downloads, and take commissions, all in one place.

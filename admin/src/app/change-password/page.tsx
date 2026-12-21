@@ -54,7 +54,7 @@ function ChangePassword() {
       <div className="card w-full max-w-sm p-6 sm:p-8">
         <p className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
           <BrandMark size={32} />
-          rongtuli <span className="text-sm font-semibold text-muted">admin</span>
+          tulio <span className="text-sm font-semibold text-muted">admin</span>
         </p>
         <h1 className="h2 mt-6">{forced ? 'Choose your password' : 'Change password'}</h1>
         <p className="mt-1 text-sm text-muted">

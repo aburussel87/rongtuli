@@ -75,7 +75,7 @@ export class DisputesService {
       await this.payouts.hold(dto.orderId ? { orderId: dto.orderId } : { commissionId: dto.commissionId }, tx);
       if (dto.commissionId) {
         await tx.commission.update({ where: { id: dto.commissionId }, data: { status: 'DISPUTED' } });
-        await this.conversations.systemMessage(dto.commissionId, `${user.displayName} opened a case with Rongtuli support.`, tx);
+        await this.conversations.systemMessage(dto.commissionId, `${user.displayName} opened a case with Tulio support.`, tx);
       }
       return d;
     });
@@ -171,7 +171,7 @@ export class DisputesService {
             data: { status: c.balancePaidAt ? 'COMPLETED' : 'FINAL_PREVIEW', ...(refund ? { refundCents: refund } : {}) },
           });
         }
-        await this.conversations.systemMessage(c.id, `Rongtuli support decided the case: ${this.outcomeText(dto.outcome, refund)}.`, tx);
+        await this.conversations.systemMessage(c.id, `Tulio support decided the case: ${this.outcomeText(dto.outcome, refund)}.`, tx);
       });
     }
 

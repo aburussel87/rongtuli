@@ -93,7 +93,7 @@ export default function ArtistPage() {
     onSuccess: (c) => router.push(`/messages/${c.id}`),
   });
   useEffect(() => {
-    if (profile.data) document.title = `${profile.data.displayName} (@${profile.data.username}) · Rongtuli`;
+    if (profile.data) document.title = `${profile.data.displayName} (@${profile.data.username}) · Tulio`;
   }, [profile.data]);
 
   if (profile.isLoading) return <PageLoader />;
