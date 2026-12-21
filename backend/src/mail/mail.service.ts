@@ -31,6 +31,7 @@ export class MailService {
       this.logger.log(`[mail:log] to=${message.to} subject="${message.subject}"\n${message.text}`);
       return;
     }
+    const replyTo = this.config.get('MAIL_REPLY_TO', { infer: true });
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       try {
         const res = await fetch('https://api.resend.com/emails', {
@@ -45,6 +46,7 @@ export class MailService {
             subject: message.subject,
             text: message.text,
             ...(message.html ? { html: message.html } : {}),
+            ...(replyTo ? { reply_to: replyTo } : {}),
           }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });

@@ -67,6 +67,7 @@ Environment (see `.env.example` for every key):
 | `COOKIE_DOMAIN` | Leave empty. Each panel proxies `/api`, so cookies stay on the panel's own host |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_ENDPOINT`, `S3_BUCKET_NAME`, `S3_PUBLIC_URL` (+ optional `S3_PRIVATE_BUCKET_NAME`) | From step 2 |
 | `MAIL_DRIVER=resend`, `RESEND_API_KEY`, `MAIL_FROM` | Sign-in codes, staff welcome and password-reset emails |
+| `MAIL_REPLY_TO` | Where replies to our emails go: `support@tulio.bd` |
 
 Run one instance, or several: timed jobs take a Postgres advisory lock so only one instance runs them. With several instances, socket.io needs sticky sessions or a Redis adapter for live updates to reach every panel. Without either, panels fall back to polling every 60 seconds.
 

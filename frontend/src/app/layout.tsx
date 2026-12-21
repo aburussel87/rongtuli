@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, SOCIAL_PROFILES, jsonLd } from '@/lib/seo';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, jsonLd } from '@/lib/seo';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -43,6 +43,8 @@ const BRAND_DATA = {
       url: `${SITE_URL}/`,
       logo: `${SITE_URL}/icon-512.png`,
       description: SITE_DESCRIPTION,
+      email: SUPPORT_EMAIL,
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: SUPPORT_EMAIL },
       ...(SOCIAL_PROFILES.length ? { sameAs: SOCIAL_PROFILES } : {}),
     },
     {

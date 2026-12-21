@@ -116,6 +116,12 @@ export class EnvironmentVariables {
   @IsString()
   MAIL_FROM = 'Tulio <no-reply@example.com>';
 
+  /** Where replies to our emails go, e.g. support@tulio.bd. Unset: replies go to MAIL_FROM. */
+  @Transform(emptyToUndefined)
+  @IsOptional()
+  @IsString()
+  MAIL_REPLY_TO?: string;
+
   /** Database connections per API instance (Prisma pool). */
   @Transform(({ value }) => (value === undefined || value === '' ? 10 : Number(value)))
   @IsInt()

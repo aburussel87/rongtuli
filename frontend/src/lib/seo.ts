@@ -5,6 +5,9 @@ export const SITE_TAGLINE = 'A home for independent artists';
 export const SITE_DESCRIPTION =
   'Tulio is a marketplace for independent artists, based in Bangladesh. Share your work, sell originals, prints and downloads, and take commissions. Human-made art only.';
 
+/** Where members, buyers and press can reach a person. */
+export const SUPPORT_EMAIL = 'support@tulio.bd';
+
 /** Tulio's official social profiles (full URLs). Google uses them to tie the brand to this site. */
 export const SOCIAL_PROFILES: string[] = [];
 

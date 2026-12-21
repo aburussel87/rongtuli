@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { jsonLd } from '@/lib/seo';
+import { SUPPORT_EMAIL, jsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Help',
@@ -67,6 +67,11 @@ const FAQ: { q: string; a: React.ReactNode; text: string }[] = [
     text: 'No passwords. On the sign-in page, choose Continue with Google, or enter your email and we send you a one-time code. The first time, this creates your account.',
   },
   {
+    q: 'How do I contact Tulio support?',
+    a: <>Email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. A person reads every message. For a problem with an order, message the artist first from the order page.</>,
+    text: `Email ${SUPPORT_EMAIL}. A person reads every message. For a problem with an order, message the artist first from the order page.`,
+  },
+  {
     q: 'How do I close my account?',
     a: <>Go to <Link href="/settings">Settings</Link> and choose Close account.</>,
     text: 'Go to Settings and choose Close account.',
@@ -84,7 +89,13 @@ export default function HelpPage() {
     <div className="mx-auto max-w-3xl">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(FAQ_DATA) }} />
       <h1 className="h1">Help</h1>
-      <p className="mt-1 text-muted">Quick answers to common questions.</p>
+      <p className="mt-1 text-muted">
+        Quick answers to common questions. Still stuck? Email{' '}
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-primary">
+          {SUPPORT_EMAIL}
+        </a>
+        .
+      </p>
       <div className="mt-6 space-y-3">
         {FAQ.map((f) => (
           <details key={f.q} className="card group p-5 [&_a]:font-semibold [&_a]:text-primary">

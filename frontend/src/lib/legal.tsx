@@ -275,7 +275,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
         <p>Only post work you made or have the right to post. Art theft is the biggest trust risk on a platform like this, so we act quickly on reports.</p>
         <h2>Reporting</h2>
         <p>
-          If your work is posted without permission, send a takedown notice to <TBC>[copyright@yourdomain]</TBC>. It must include:
+          If your work is posted without permission, send a takedown notice to <a href="mailto:support@tulio.bd">support@tulio.bd</a>. It must include:
         </p>
         <ol>
           <li>A description of your work and where the original is (a link).</li>
@@ -302,7 +302,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
     body: (
       <>
         <p>
-          We collect what we need to run the service and we do not sell personal data. Questions or requests: <TBC>[privacy@yourdomain]</TBC>.
+          We collect what we need to run the service and we do not sell personal data. Questions or requests: <a href="mailto:support@tulio.bd">support@tulio.bd</a>.
         </p>
         <Table
           head={['Data', 'Why we collect it', 'Who sees it']}
@@ -326,7 +326,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
         </p>
         <p>
           <b>Your rights.</b> You can access, correct, export or delete your data, and object to some uses. Where GDPR, UK GDPR or California law applies, you also have the rights they
-          give, and you can complain to your regulator. Email us and we reply within 30 days.
+          give, and you can complain to your regulator. Email us at <a href="mailto:support@tulio.bd">support@tulio.bd</a> and we reply within 30 days.
         </p>
         <p>
           <b>Cookies.</b> We use one essential cookie to keep you signed in. We do not use analytics or marketing cookies.
