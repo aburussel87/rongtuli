@@ -187,7 +187,7 @@ export class AdminUsersService {
    * the password is returned once, so the super admin can pass it on another way.
    */
   private async sendCredentials(
-    user: { email: string; username: string; displayName: string },
+    user: { email: string; username: string; displayName: string; role: string },
     password: string,
     kind: 'welcome' | 'reset',
   ): Promise<{ emailed: boolean; tempPassword?: string }> {
@@ -195,57 +195,46 @@ export class AdminUsersService {
     if (this.config.get('MAIL_DRIVER', { infer: true }) === 'log') return { emailed: false, tempPassword: password };
     const panel = this.config.get('ADMIN_PANEL_URL', { infer: true }).replace(/\/+$/, '');
     const site = this.config.get('PUBLIC_SITE_URL', { infer: true }).replace(/\/+$/, '');
+    const roleName = user.role === 'SUPER_ADMIN' ? 'super admin' : 'staff member';
     const heading =
       kind === 'welcome'
         ? `Welcome to the team, ${user.displayName}`
         : `Your password has been reset, ${user.displayName}`;
     const intro =
       kind === 'welcome'
-        ? 'A Tulio team account has been created for you.'
-        : 'A super admin reset your Tulio staff password.';
+        ? `A Tulio team account has been created for you as a ${roleName}.`
+        : `A super admin reset your Tulio ${roleName} password.`;
     const changePassword =
-      "Your temporary password is below. Sign in with it, then choose your own password. You'll be asked to do this right away.";
+      "Your temporary password is below. Sign in with it, then choose your own password: you'll be asked to do that right away.";
     await this.mail.send({
       to: user.email,
       subject: kind === 'welcome' ? 'Your Tulio staff account' : 'Your new Tulio staff password',
       text:
         `${heading}\n\n${intro}\n\n` +
-        `Username: ${user.username}\n\n${changePassword}\n\n` +
-        `Temporary password: ${password}\n\nSign in to the admin panel: ${panel}/login\n\n` +
-        `Never share your password. Nobody from Tulio will ask for it. If you didn't expect this email, contact your super admin.`,
+        `Username: ${user.username}\n\n${changePassword}\n\nTemporary password: ${password}\n\n` +
+        `Sign in to the admin panel: ${panel}/login\n\n` +
+        `Questions? Reply to this email or contact your super admin. Never share your password; nobody from Tulio will ask for it.`,
       html: `<!doctype html>
-<html lang="en">
-  <body style="margin:0;background:#f2f3f5;color:#151c2b;font-family:Arial,Helvetica,sans-serif;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f2f3f5;padding:20px 12px 36px;">
-      <tr><td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:700px;">
-          <tr><td style="padding:0 12px 24px;">
-            <table role="presentation" cellspacing="0" cellpadding="0"><tr>
-              <td><img src="${escapeHtml(site)}/icon-192.png" width="48" height="48" alt="Tulio" style="display:block;border-radius:12px;"></td>
-              <td style="padding-left:12px;font-size:28px;font-weight:700;letter-spacing:-.5px;color:#5044e8;">Tulio</td>
-            </tr></table>
-          </td></tr>
-          <tr><td style="padding:38px 40px 40px;background:#fff;border-radius:24px;">
-            <h1 style="margin:0 0 24px;font-size:34px;line-height:1.2;letter-spacing:-.5px;color:#151c2b;">${escapeHtml(heading)}</h1>
-            <p style="margin:0 0 26px;font-size:20px;line-height:1.55;">${escapeHtml(intro)}</p>
-            <p style="margin:0 0 26px;font-size:20px;line-height:1.55;">Username: <strong>${escapeHtml(user.username)}</strong></p>
-            <p style="margin:0 0 26px;font-size:20px;line-height:1.55;">${escapeHtml(changePassword)}</p>
-            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 28px;background:#f3f2ff;border-radius:16px;">
-              <tr><td align="center" style="padding:22px 20px;font-family:Menlo,Consolas,monospace;font-size:34px;font-weight:700;line-height:1.35;letter-spacing:2px;overflow-wrap:anywhere;word-break:break-word;color:#151c2b;">${escapeHtml(password)}</td></tr>
-            </table>
-            <table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="background:#5044e8;border-radius:12px;">
-              <a href="${escapeHtml(panel)}/login" style="display:inline-block;padding:16px 28px;color:#fff;text-decoration:none;font-size:19px;font-weight:700;">Sign in to the admin panel</a>
-            </td></tr></table>
-          </td></tr>
-          <tr><td style="padding:28px 12px 0;font-size:15px;line-height:1.6;color:#687183;">
-            <p style="margin:0 0 12px;"><strong style="color:#151c2b;">Tulio</strong> · Staff account access</p>
-            <p style="margin:0;">Never share your password. Nobody from Tulio will ask for it. If you didn't expect this email, contact your super admin.</p>
-          </td></tr>
-        </table>
-      </td></tr>
-    </table>
-  </body>
-</html>`,
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escapeHtml(kind === 'welcome' ? 'Your Tulio team account' : 'Your Tulio staff password')}</title></head>
+<body style="margin:0;padding:0;background:#f3f4f6;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<div style="display:none;max-height:0;overflow:hidden">${escapeHtml(intro)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+<tr><td style="padding:0 4px 16px"><a href="${escapeHtml(site)}" style="text-decoration:none;color:#4f46e5;font-size:20px;font-weight:700"><img src="${escapeHtml(site)}/icon-192.png" width="42" height="42" alt="Tulio" style="display:inline-block;vertical-align:middle;border:0;width:42px;height:42px;border-radius:10px"><span style="vertical-align:middle;padding-left:9px">Tulio</span></a></td></tr>
+<tr><td style="background:#fff;border-radius:14px;padding:28px 26px">
+<h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#111827">${escapeHtml(heading)}</h1>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#111827">${escapeHtml(intro)}</p>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#111827">Username: ${escapeHtml(user.username)}</p>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#111827">${escapeHtml(changePassword)}</p>
+<div style="margin:6px 0 18px;padding:16px;background:#f5f5ff;border-radius:10px;text-align:center;font-size:24px;font-weight:700;letter-spacing:2px;color:#111827;font-family:Menlo,Consolas,monospace;overflow-wrap:anywhere;word-break:break-word">${escapeHtml(password)}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 4px"><tr><td style="border-radius:8px;background:#4f46e5"><a href="${escapeHtml(panel)}/login" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:#fff;text-decoration:none;border-radius:8px">Sign in to the admin panel</a></td></tr></table>
+</td></tr>
+<tr><td style="padding:20px 8px 0;font-size:13px;line-height:1.6;color:#6b7280">
+<p style="margin:0 0 10px">Questions? Reply to this email or contact your super admin.</p>
+<p style="margin:0 0 10px"><a href="${escapeHtml(site)}" style="color:#4f46e5;text-decoration:none">Tulio</a> · Staff account access</p>
+<p style="margin:0">Never share your password: nobody from Tulio will ask for it. If you didn't expect this email, let your super admin know.</p>
+</td></tr></table></td></tr></table>
+</body></html>`,
     });
     return { emailed: true };
   }
