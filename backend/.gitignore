@@ -11,3 +11,6 @@ coverage/
 
 # Google OAuth client downloads (contain the client secret)
 client_secret_*.json
+
+# Firebase service account keys (private)
+*firebase-adminsdk*.json
