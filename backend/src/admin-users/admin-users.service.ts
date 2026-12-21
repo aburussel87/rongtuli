@@ -224,9 +224,12 @@ export class AdminUsersService {
 <tr><td style="background:#fff;border-radius:14px;padding:28px 26px">
 <h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#111827">${escapeHtml(heading)}</h1>
 <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#111827">${escapeHtml(intro)}</p>
-<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#111827">Username: ${escapeHtml(user.username)}</p>
-<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#111827">${escapeHtml(changePassword)}</p>
-<div style="margin:6px 0 18px;padding:16px;background:#f5f5ff;border-radius:10px;text-align:center;font-size:24px;font-weight:700;letter-spacing:2px;color:#111827;font-family:Menlo,Consolas,monospace;overflow-wrap:anywhere;word-break:break-word">${escapeHtml(password)}</div>
+<p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#111827">${escapeHtml(changePassword)}</p>
+<p style="margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#6b7280">Username</p>
+<div style="margin:0 0 16px;padding:14px 16px;background:#f5f5ff;border:1px solid #e0e0fb;border-radius:10px;text-align:center;font-size:20px;font-weight:700;letter-spacing:0.5px;color:#111827;font-family:Menlo,Consolas,monospace;overflow-wrap:anywhere;word-break:break-word;cursor:text;-webkit-user-select:all;-moz-user-select:all;user-select:all"><span style="-webkit-user-select:all;-moz-user-select:all;user-select:all">${escapeHtml(user.username)}</span></div>
+<p style="margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#6b7280">Temporary password</p>
+<div style="margin:0 0 16px;padding:14px 16px;background:#f5f5ff;border:1px solid #e0e0fb;border-radius:10px;text-align:center;font-size:24px;font-weight:700;letter-spacing:2px;color:#111827;font-family:Menlo,Consolas,monospace;overflow-wrap:anywhere;word-break:break-word;cursor:text;-webkit-user-select:all;-moz-user-select:all;user-select:all"><span style="-webkit-user-select:all;-moz-user-select:all;user-select:all">${escapeHtml(password)}</span></div>
+<p style="margin:-6px 0 18px;font-size:13px;line-height:1.5;color:#6b7280;text-align:center">Tap or click the username or password once to select all of it, then copy.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 4px"><tr><td style="border-radius:8px;background:#4f46e5"><a href="${escapeHtml(panel)}/login" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:#fff;text-decoration:none;border-radius:8px">Sign in to the admin panel</a></td></tr></table>
 </td></tr>
 <tr><td style="padding:20px 8px 0;font-size:13px;line-height:1.6;color:#6b7280">

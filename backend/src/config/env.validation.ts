@@ -89,7 +89,7 @@ export class EnvironmentVariables {
   @IsString()
   S3_REGION = 'auto';
 
-  /** Public base URL of the bucket: an r2.dev URL or a custom domain such as https://images.tulio.com */
+  /** Public base URL of the bucket: an r2.dev URL or a custom domain such as https://images.tulio.bd */
   @IsUrl({ require_tld: false })
   S3_PUBLIC_URL!: string;
 

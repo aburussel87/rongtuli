@@ -3,7 +3,15 @@
 export const SITE_NAME = 'Tulio';
 export const SITE_TAGLINE = 'A home for independent artists';
 export const SITE_DESCRIPTION =
-  'Share your work, sell originals and prints, and take commissions from people who love what you make. Human-made art only.';
+  'Tulio is a marketplace for independent artists, based in Bangladesh. Share your work, sell originals, prints and downloads, and take commissions. Human-made art only.';
+
+/** Tulio's official social profiles (full URLs). Google uses them to tie the brand to this site. */
+export const SOCIAL_PROFILES: string[] = [];
+
+/** Serialise structured data for a <script type="application/ld+json"> tag, safe against "</script>". */
+export function jsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
 
 /** Public origin of this site, used for absolute URLs in link previews and the sitemap. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');

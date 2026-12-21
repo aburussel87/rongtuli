@@ -76,7 +76,34 @@ export class EmailCodeService implements OnModuleInit {
       text:
         `Your Tulio sign-in code is ${code}\n\n` +
         `It works for 10 minutes. If you didn't try to sign in, you can ignore this email.`,
+      html: this.codeHtml(code),
     });
+  }
+
+  /** The code is digits only and the site URL comes from config, so nothing here needs escaping. */
+  private codeHtml(code: string): string {
+    const site = this.config.get('PUBLIC_SITE_URL', { infer: true }).replace(/\/+$/, '');
+    const select = '-webkit-user-select:all;-moz-user-select:all;user-select:all';
+    return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Your Tulio sign-in code</title></head>
+<body style="margin:0;padding:0;background:#f3f4f6;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<div style="display:none;max-height:0;overflow:hidden">Your sign-in code is ${code}. It works for 10 minutes.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+<tr><td style="padding:0 4px 16px"><a href="${site}" style="text-decoration:none;color:#4f46e5;font-size:20px;font-weight:700"><img src="${site}/icon-192.png" width="42" height="42" alt="Tulio" style="display:inline-block;vertical-align:middle;border:0;width:42px;height:42px;border-radius:10px"><span style="vertical-align:middle;padding-left:9px">Tulio</span></a></td></tr>
+<tr><td style="background:#fff;border-radius:14px;padding:28px 26px">
+<h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#111827">Your sign-in code</h1>
+<p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#111827">Enter this code on Tulio to finish signing in.</p>
+<div style="margin:0 0 16px;padding:18px 16px;background:#f5f5ff;border:1px solid #e0e0fb;border-radius:10px;text-align:center;font-size:34px;font-weight:700;letter-spacing:8px;color:#111827;font-family:Menlo,Consolas,monospace;cursor:text;${select}"><span style="${select}">${code}</span></div>
+<p style="margin:-6px 0 18px;font-size:13px;line-height:1.5;color:#6b7280;text-align:center">Tap or click the code once to select it, then copy.</p>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#111827">It works for 10 minutes.</p>
+</td></tr>
+<tr><td style="padding:20px 8px 0;font-size:13px;line-height:1.6;color:#6b7280">
+<p style="margin:0 0 10px">If you didn't try to sign in, you can ignore this email. Someone may have typed your address by mistake.</p>
+<p style="margin:0 0 10px"><a href="${site}" style="color:#4f46e5;text-decoration:none">Tulio</a> · Member sign-in</p>
+<p style="margin:0">Never share this code: nobody from Tulio will ask for it.</p>
+</td></tr></table></td></tr></table>
+</body></html>`;
   }
 
   /** True once per sent code. Wrong guesses count; after five the code stops working. */

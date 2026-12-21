@@ -1,7 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-export const metadata: Metadata = { title: 'About' };
+export const metadata: Metadata = {
+  title: 'About',
+  description:
+    'Tulio is an online marketplace and community for independent artists, based in Bangladesh. Artists share their work, sell originals, prints and digital downloads, and take commissions. Only human-made art is allowed.',
+  alternates: { canonical: '/about' },
+};
 
 const POINTS = [
   { t: 'Made by people', b: 'Every piece is made by the artist who posts it. No AI-generated art, ever.' },
@@ -17,7 +22,12 @@ export default function AboutPage() {
         <p className="text-xs font-bold uppercase tracking-widest text-primary">About Tulio</p>
         <h1 className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">A home for independent artists.</h1>
         <p className="mt-4 max-w-2xl text-lg text-ink-2">
-          Share your work with people who love it, sell originals, prints and downloads, and take commissions, all in one place.
+          Tulio is an online marketplace and community for independent artists, based in Bangladesh and open to artists and art lovers
+          everywhere.
+        </p>
+        <p className="mt-3 max-w-2xl text-ink-2">
+          Artists share their work with people who love it, sell originals, prints and digital downloads, and take commissions, all in one
+          place. Only human-made art is allowed.
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           <Link href="/signup" className="btn btn-primary">
