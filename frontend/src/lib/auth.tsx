@@ -29,8 +29,10 @@ export function useLogout() {
   return useCallback(async () => {
     await forgetPushDevice();
     await post('/auth/logout');
-    qc.clear();
+    // Say "signed out" first, then drop everything else. Clearing the whole cache would also drop
+    // the query the header is watching, leaving it blank (no avatar, no "Log in") until a reload.
     qc.setQueryData(['me'], null);
+    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
     router.push('/');
   }, [qc, router]);
 }

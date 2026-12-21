@@ -9,6 +9,7 @@ import { useLive } from '@/lib/live';
 import { Avatar } from './ui';
 import { Bell, Brush, Cart, Compass, Home, Search, Studio, Upload } from './icons';
 import { BrandMark } from './brand-mark';
+import { NotifyMeButton } from './push-settings';
 
 export function useCounts() {
   const { me } = useMe();
@@ -150,6 +151,7 @@ export function Header() {
           <Link href="/explore" className="rounded-full p-2 text-ink hover:bg-surface-2 md:hidden" aria-label="Search">
             <Search />
           </Link>
+          <NotifyMeButton />
           {me && (
             <>
               <Link href="/notifications" className="relative rounded-full p-2 text-ink hover:bg-surface-2" aria-label="Notifications">

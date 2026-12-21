@@ -163,6 +163,7 @@ Members can get phone and browser notifications for messages, orders and commiss
    | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` | `firebaseConfig` (step 2) |
    | `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | Web Push key (step 3) |
 
+   Add the same seven variables to the **admin panel** project too, for staff alerts.
 6. **Render → API → Environment**: `FIREBASE_SERVICE_ACCOUNT` = the whole JSON file from step 4 (paste it as is, or base64 of it). The API logs `Push notifications on (Firebase project …)` at start.
 
 How it behaves:
@@ -171,6 +172,8 @@ How it behaves:
 - Several messages from one chat replace each other as one notification: "Name (3 new messages)". The count restarts once they open the chat.
 - Signing out stops pushes to that browser. Dead devices are removed automatically; each member keeps at most 10.
 - iPhone and iPad: only after adding Tulio to the Home Screen (iOS 16.4+); Safari tabs can't receive pushes there.
+- Staff: super admins and staff with the Reports or Disputes permission can turn on alerts for new reports and new cases in the admin sidebar ("Notify me of new reports & cases"). Bursts become one alert ("4 new reports"). They open the admin panel (`ADMIN_PANEL_URL`).
+- If the Firebase browser API key is restricted to websites (Google Cloud → Credentials), list both `https://tulio.bd/*` and `https://admin.tulio.bd/*`.
 
 ## 8. Before launch
 

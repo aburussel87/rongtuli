@@ -5,6 +5,7 @@ import { io, type Socket } from 'socket.io-client';
 import { post } from './api';
 import { useStaff } from './auth';
 import { useToast } from './toast';
+import { syncPush } from './push';
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? 'http://localhost:4000';
 
@@ -34,6 +35,11 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const pending = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const meKey = me ? `${me.id}:${me.role}` : null;
+
+  // Keep this browser's alert registration pointed at whoever is signed in.
+  useEffect(() => {
+    if (meKey) void syncPush();
+  }, [meKey]);
 
   useEffect(() => {
     if (!meKey) return;

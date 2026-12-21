@@ -26,6 +26,8 @@ const KIND_COLUMN = { messages: 'pushMessages', orders: 'pushOrders', social: 'p
 export class PushService {
   private readonly logger = new Logger(PushService.name);
   private readonly site: string;
+  private readonly adminPanel: string;
+  private readonly staffBursts = new Map<string, { count: number; at: number }>();
   private app: App | null = null;
   private messaging: Messaging | null = null;
   private readonly chatBursts = new Map<string, { count: number; at: number }>();
@@ -35,6 +37,7 @@ export class PushService {
     config: ConfigService<EnvironmentVariables, true>,
   ) {
     this.site = config.get('PUBLIC_SITE_URL', { infer: true }).replace(/\/+$/, '');
+    this.adminPanel = config.get('ADMIN_PANEL_URL', { infer: true }).replace(/\/+$/, '');
     const raw = config.get('FIREBASE_SERVICE_ACCOUNT', { infer: true });
     if (!raw) return;
     try {
@@ -129,44 +132,85 @@ export class PushService {
     this.chatBursts.delete(`${userId}:${conversationId}`);
   }
 
+  /**
+   * A new report or case, for the staff who handle it: super admins and staff with that permission.
+   * Several within a few minutes become one notification ("4 new reports"). Opens the admin panel.
+   */
+  staff(kind: 'reports' | 'disputes', notice: { text: string; link?: string }, actorId?: string) {
+    if (!this.enabled) return;
+    const now = Date.now();
+    const prev = this.staffBursts.get(kind);
+    const count = prev && now - prev.at < CHAT_BURST_MS ? prev.count + 1 : 1;
+    this.staffBursts.set(kind, { count, at: now });
+    const noun = kind === 'reports' ? 'report' : 'case';
+    const content: PushContent = {
+      title: count > 1 ? `${count} new ${noun}s` : `New ${noun}`,
+      body: notice.text,
+      // A burst opens the list; a single one opens the item.
+      link: count > 1 ? `/${kind}` : notice.link,
+      tag: `staff-${kind}`,
+    };
+    void (async () => {
+      try {
+        const staff = await this.prisma.user.findMany({
+          where: {
+            isActive: true,
+            id: actorId ? { not: actorId } : undefined,
+            pushDevices: { some: {} },
+            OR: [{ role: 'SUPER_ADMIN' }, { role: 'STAFF', permissions: { has: kind } }],
+          },
+          select: { id: true },
+        });
+        await Promise.all(staff.map((s) => this.deliver(s.id, content, this.adminPanel)));
+      } catch (err) {
+        this.logger.error(`Staff push failed: ${(err as Error).message}`);
+      }
+    })();
+  }
+
   /** Sends to all of a member's devices, if they want this kind. Never throws. */
   async send(userId: string, kind: PushKind, content: PushContent): Promise<void> {
-    const messaging = this.messaging;
-    if (!messaging) return;
+    if (!this.messaging) return;
     try {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
-        select: { isActive: true, pushMessages: true, pushOrders: true, pushSocial: true, pushDevices: { select: { token: true } } },
+        select: { isActive: true, pushMessages: true, pushOrders: true, pushSocial: true },
       });
-      const wants = user?.isActive && user[KIND_COLUMN[kind]];
-      const tokens = wants && user ? user.pushDevices.map((d) => d.token) : [];
-      if (!tokens.length) return;
-
-      const link = `${this.site}${content.link ?? '/notifications'}`;
-      const res = await messaging.sendEachForMulticast({
-        tokens,
-        webpush: {
-          notification: {
-            title: content.title,
-            body: content.body,
-            icon: content.image || `${this.site}/icon-192.png`,
-            badge: `${this.site}/icon-192.png`,
-            ...(content.tag ? { tag: content.tag, renotify: true } : {}),
-          },
-          fcmOptions: { link },
-        },
-        data: { link },
-      });
-
-      const dead = res.responses.flatMap((r, i) => (!r.success && r.error && DEAD_TOKEN.has(r.error.code) ? [tokens[i]] : []));
-      if (dead.length) await this.prisma.pushDevice.deleteMany({ where: { token: { in: dead } } });
-      const failed = res.failureCount - dead.length;
-      if (failed > 0) {
-        const first = res.responses.find((r) => !r.success && r.error && !DEAD_TOKEN.has(r.error.code));
-        this.logger.warn(`Push to ${failed} device(s) failed: ${first?.error?.code} ${first?.error?.message}`);
-      }
+      const wants = !!user?.isActive && user[KIND_COLUMN[kind]];
+      if (!wants) return;
+      await this.deliver(userId, content, this.site);
     } catch (err) {
       this.logger.error(`Push failed: ${(err as Error).message}`);
+    }
+  }
+
+  /** Sends to every device of one account; links open on `origin` (the site or the admin panel). */
+  private async deliver(userId: string, content: PushContent, origin: string): Promise<void> {
+    const messaging = this.messaging;
+    if (!messaging) return;
+    const tokens = (await this.prisma.pushDevice.findMany({ where: { userId }, select: { token: true } })).map((d) => d.token);
+    if (!tokens.length) return;
+    const link = `${origin}${content.link ?? '/'}`;
+    const res = await messaging.sendEachForMulticast({
+      tokens,
+      webpush: {
+        notification: {
+          title: content.title,
+          body: content.body,
+          icon: content.image || `${this.site}/icon-192.png`,
+          badge: `${this.site}/icon-192.png`,
+          ...(content.tag ? { tag: content.tag, renotify: true } : {}),
+        },
+        fcmOptions: { link },
+      },
+      data: { link },
+    });
+    const dead = res.responses.flatMap((r, i) => (!r.success && r.error && DEAD_TOKEN.has(r.error.code) ? [tokens[i]] : []));
+    if (dead.length) await this.prisma.pushDevice.deleteMany({ where: { token: { in: dead } } });
+    const failed = res.failureCount - dead.length;
+    if (failed > 0) {
+      const first = res.responses.find((r) => !r.success && r.error && !DEAD_TOKEN.has(r.error.code));
+      this.logger.warn(`Push to ${failed} device(s) failed: ${first?.error?.code} ${first?.error?.message}`);
     }
   }
 }

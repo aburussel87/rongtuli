@@ -60,6 +60,7 @@ export class RealtimeService {
     if (!server) return;
     const room = actorId ? server.to(STAFF_ROOM).except(userRoom(actorId)) : server.to(STAFF_ROOM);
     room.emit('notice', notice);
+    if (notice.topic === 'reports' || notice.topic === 'disputes') this.push.staff(notice.topic, notice, actorId);
   }
 
   /** Delivers a new chat message straight into the participants' open threads. */

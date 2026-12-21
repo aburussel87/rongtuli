@@ -10,6 +10,7 @@ import { get } from '@/lib/api';
 import { can, isSuperAdmin, ROLE_LABEL, useLogout, useStaff, type Permission, type Staff } from '@/lib/auth';
 import { SITE_URL } from '@/lib/format';
 import { useLive } from '@/lib/live';
+import { NotifyMe } from '@/components/notify-me';
 
 interface NavItem {
   href: string;
@@ -145,6 +146,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
           </button>
         </span>
       </div>
+      <NotifyMe me={me} />
       <a href={SITE_URL} target="_blank" rel="noreferrer" className="mt-2 block text-xs text-white/60 hover:text-white">
         Open public site ↗
       </a>

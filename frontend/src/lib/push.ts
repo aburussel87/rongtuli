@@ -14,6 +14,8 @@ export type PushState =
 /** Where push stands on this browser. */
 export async function pushState(): Promise<PushState> {
   if (!PUSH_CONFIGURED) return 'off';
+  // iPhone/iPad allow push only in the Home Screen app, whatever a browser tab appears to support.
+  if (isIosBrowserTab()) return 'unsupported';
   if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
   const { isSupported } = await import('firebase/messaging');
   if (!(await isSupported().catch(() => false))) return 'unsupported';
@@ -22,12 +24,21 @@ export async function pushState(): Promise<PushState> {
   return 'ask';
 }
 
-/** iPhone/iPad Safari: push only works once Tulio is added to the Home Screen. */
-export function isIosBrowserTab(): boolean {
+/** iPhone or iPad (iPadOS reports itself as a Mac, so touch support tells them apart). */
+export function isIosDevice(): boolean {
   if (typeof window === 'undefined') return false;
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return ios && !standalone;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+/** Opened from the Home Screen icon (full screen, no browser bar). */
+export function isHomeScreenApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
+/** iPhone/iPad in Safari or Chrome: push only works once Tulio is added to the Home Screen. */
+export function isIosBrowserTab(): boolean {
+  return isIosDevice() && !isHomeScreenApp();
 }
 
 async function currentToken(): Promise<string> {

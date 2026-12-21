@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import { ApiError, get, post } from './api';
+import { forgetPushDevice } from './push';
 
 export type Role = 'USER' | 'STAFF' | 'SUPER_ADMIN';
 
@@ -63,9 +64,12 @@ export function useLogout() {
   const qc = useQueryClient();
   const router = useRouter();
   return useCallback(async () => {
+    await forgetPushDevice();
     await post('/auth/logout').catch(() => undefined);
-    qc.clear();
+    // Say "signed out" first, then drop the rest; clearing everything would detach the screens
+    // watching the signed-in staff member until a reload.
     qc.setQueryData(['me'], null);
+    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
     router.replace('/login');
   }, [qc, router]);
 }
