@@ -27,6 +27,13 @@ const staffSelect = {
 
 type StaffRow = Prisma.UserGetPayload<{ select: typeof staffSelect }>;
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => {
+    const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return entities[char];
+  });
+}
+
 /** Super admins add and manage staff accounts and other super admins. */
 @Injectable()
 export class AdminUsersService {
@@ -187,6 +194,7 @@ export class AdminUsersService {
     // Without a mail provider, don't print the password into the server logs: hand it back instead.
     if (this.config.get('MAIL_DRIVER', { infer: true }) === 'log') return { emailed: false, tempPassword: password };
     const panel = this.config.get('ADMIN_PANEL_URL', { infer: true }).replace(/\/+$/, '');
+    const site = this.config.get('PUBLIC_SITE_URL', { infer: true }).replace(/\/+$/, '');
     const intro =
       kind === 'welcome'
         ? `You've been added to the Tulio team. Here are your admin panel sign-in details:`
@@ -198,6 +206,35 @@ export class AdminUsersService {
         `Hi ${user.displayName},\n\n${intro}\n\n` +
         `  Sign in at: ${panel}/login\n  Username:   ${user.username}\n  Temporary password: ${password}\n\n` +
         `You'll be asked to choose your own password when you sign in. Don't share these details with anyone.`,
+      html: `<!doctype html>
+<html lang="en">
+  <body style="margin:0;background:#f5f4fb;color:#24213b;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f5f4fb;padding:32px 16px;">
+      <tr><td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border:1px solid #e7e4f2;border-radius:16px;overflow:hidden;">
+          <tr><td style="padding:28px 32px 12px;">
+            <table role="presentation" cellspacing="0" cellpadding="0"><tr>
+              <td><img src="${escapeHtml(site)}/icon-192.png" width="40" height="40" alt="Tulio" style="display:block;border-radius:10px;"></td>
+              <td style="padding-left:12px;font-size:22px;font-weight:700;color:#302a80;">Tulio</td>
+            </tr></table>
+            <h1 style="margin:24px 0 12px;font-size:24px;line-height:1.3;">Your staff sign-in details</h1>
+            <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi ${escapeHtml(user.displayName)},</p>
+            <p style="margin:0 0 24px;font-size:15px;line-height:1.6;">${escapeHtml(intro)}</p>
+            <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">
+              <a href="${escapeHtml(panel)}/login" style="color:#4d43d4;font-weight:700;">Open the admin panel</a>
+            </p>
+            <p style="margin:0 0 8px;font-size:13px;color:#69677a;">Username</p>
+            <p style="margin:0 0 18px;font-size:16px;font-weight:600;">${escapeHtml(user.username)}</p>
+            <p style="margin:0 0 8px;font-size:13px;color:#69677a;">Temporary password</p>
+            <p style="margin:0;padding:16px;background:#f1efff;border:1px solid #dedaff;border-radius:10px;font-family:Menlo,Consolas,monospace;font-size:18px;font-weight:700;line-height:1.5;letter-spacing:.3px;overflow-wrap:anywhere;user-select:text;">${escapeHtml(password)}</p>
+            <p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:#565367;">You'll be asked to choose your own password when you sign in. Don't share these details with anyone.</p>
+          </td></tr>
+          <tr><td style="padding:18px 32px;background:#faf9fd;border-top:1px solid #eeeaf6;font-size:12px;color:#777487;">If you weren't expecting this email, contact your super admin.</td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>`,
     });
     return { emailed: true };
   }

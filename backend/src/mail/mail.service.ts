@@ -12,6 +12,7 @@ export interface MailMessage {
   to: string;
   subject: string;
   text: string;
+  html?: string;
 }
 
 /**
@@ -43,6 +44,7 @@ export class MailService {
             to: [message.to],
             subject: message.subject,
             text: message.text,
+            ...(message.html ? { html: message.html } : {}),
           }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
