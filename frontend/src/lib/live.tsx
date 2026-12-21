@@ -1,11 +1,12 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { post } from './api';
 import { useMe } from './auth';
 import { clearTyping, setPresence, setTyping, type Presence } from './presence';
-import { useToast } from './toast';
+import { useToast, type ToastSender } from './toast';
 import { addMessageToCache, markReadInCache } from './chat-cache';
 import type { Message, Thread } from './types';
 
@@ -41,6 +42,10 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const [connected, setConnected] = useState<Socket | null>(null);
   const pending = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Read inside socket handlers, so a page change doesn't reconnect the socket.
+  const pathname = usePathname();
+  const path = useRef(pathname);
+  path.current = pathname;
 
   useEffect(() => {
     if (!me) return;
@@ -95,7 +100,16 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       // Coalesce bursts: refresh each topic at most every ~0.5 s.
       if (!timer.current) timer.current = setTimeout(flush, 500);
     });
-    socket.on('notice', (n: { text: string; link?: string }) => toast(n.text, { link: n.link }));
+    socket.on('notice', (n: { text: string; link?: string; topic?: string; from?: ToastSender; preview?: string }) => {
+      if (n.topic === 'messages') {
+        // Already in Messages, or looking at this chat (a commission's chat lives on its page): the
+        // conversation updates in place, so no pop-up.
+        const here = path.current ?? '';
+        if (here === '/messages' || here.startsWith('/messages/') || (n.link && here === n.link)) return;
+        if (n.from) return toast(n.preview ?? n.text, { link: n.link, from: n.from });
+      }
+      toast(n.text, { link: n.link });
+    });
 
     // Chat extras: these carry only IDs, flags and timestamps.
     socket.on('typing', (t: { conversationId: string; userId: string; typing: boolean }) => setTyping(t.conversationId, t.userId, t.typing));

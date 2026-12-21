@@ -22,6 +22,9 @@ export interface NoticePayload {
   text: string;
   link?: string;
   topic?: Topic;
+  /** Chat messages only: who sent it and the message preview, for a message-style pop-up. */
+  from?: { id: string; username: string; displayName: string; avatarUrl: string | null };
+  preview?: string;
 }
 
 /** "Someone is typing in a conversation you're part of." Sent only to the other participants. */

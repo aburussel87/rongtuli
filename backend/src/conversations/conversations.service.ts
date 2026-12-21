@@ -158,7 +158,12 @@ export class ConversationsService {
     // The message itself goes to every participant's open tabs (the sender's too, for their other
     // tabs). Messages get a toast but not a stored notification; the Messages badge tracks them.
     this.realtime.message([...others, user.id], { conversationId, message });
-    this.realtime.toast(others, { text: `${user.displayName}: ${truncate(text, 80)}`, link, topic: 'messages' });
+    this.realtime.toast(others, {
+      text: `${user.displayName}: ${truncate(text, 80)}`,
+      link,
+      topic: 'messages',
+      ...(message.sender ? { from: message.sender, preview: truncate(text, 120) } : {}),
+    });
     return message;
   }
 
