@@ -1,7 +1,7 @@
 'use client';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Empty, ErrorBox, PageLoader } from '@/components/ui';
+import { Empty, ErrorBox, LoadMore, PageLoader } from '@/components/ui';
 import { get, qs } from '@/lib/api';
 import { BUYER_ORDER_STATUS, date, money } from '@/lib/format';
 import { nextPage } from '@/lib/pagination';
@@ -50,13 +50,7 @@ export function OrderList() {
           </li>
         ))}
       </ul>
-      {q.hasNextPage && (
-        <div className="mt-6 text-center">
-          <button className="btn btn-soft" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
-            Show more
-          </button>
-        </div>
-      )}
+      <LoadMore query={q} />
     </div>
   );
 }

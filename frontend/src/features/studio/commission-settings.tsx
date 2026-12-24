@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field } from '@/components/ui';
+import { Busy, ErrorBox, Field, SectionLoader } from '@/components/ui';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
 import { get, patch } from '@/lib/api';
 import { useToast } from '@/lib/toast';
@@ -33,6 +33,7 @@ export function CommissionSettings() {
       void qc.invalidateQueries({ queryKey: ['me'] });
     },
   });
+  if (profile.isLoading) return <SectionLoader />;
   if (!profile.data) return <ErrorBox error={profile.error} />;
   return (
     <form
@@ -58,7 +59,9 @@ export function CommissionSettings() {
       </div>
       <ErrorBox error={save.error} />
       <button className="btn btn-primary w-full" disabled={save.isPending}>
-        Save
+        <Busy on={save.isPending}>
+          Save
+        </Busy>
       </button>
       <p className="text-center text-xs text-muted">
         Buyers see your page at{' '}

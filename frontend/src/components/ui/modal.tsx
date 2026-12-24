@@ -3,6 +3,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Close } from '@/components/icons';
 
+/** Open dialogs, topmost last: Escape closes only the top one. */
+const stack: symbol[] = [];
+
 export function Modal({
   open,
   onClose,
@@ -27,12 +30,16 @@ export function Modal({
   useEffect(() => setMounted(true), []);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && latestOnClose.current();
+    const self = Symbol();
+    stack.push(self);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && stack.at(-1) === self && latestOnClose.current();
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     ref.current?.querySelector<HTMLElement>('input,textarea,select,button')?.focus();
     return () => {
+      // After this key press has reached every dialog, or the one below would close as well.
+      setTimeout(() => stack.splice(stack.indexOf(self), 1));
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };

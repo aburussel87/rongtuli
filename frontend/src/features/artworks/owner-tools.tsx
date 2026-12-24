@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Modal } from '@/components/ui';
+import { Busy, Modal } from '@/components/ui';
 import { del, post } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import type { ArtworkDetail } from '@/lib/types';
@@ -35,7 +35,9 @@ export function OwnerTools({ art }: { art: ArtworkDetail }) {
       </Link>
       {art.status !== 'REMOVED' && (
         <button className="btn btn-soft btn-sm" onClick={() => toggle.mutate()} disabled={toggle.isPending}>
-          {art.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
+          <Busy on={toggle.isPending}>
+            {art.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
+          </Busy>
         </button>
       )}
       <button className="btn btn-ghost btn-sm text-bad" onClick={() => setConfirm(true)}>
@@ -48,7 +50,9 @@ export function OwnerTools({ art }: { art: ArtworkDetail }) {
             Keep it
           </button>
           <button className="btn btn-danger" onClick={() => remove.mutate()} disabled={remove.isPending}>
-            Delete
+            <Busy on={remove.isPending}>
+              Delete
+            </Busy>
           </button>
         </div>
       </Modal>

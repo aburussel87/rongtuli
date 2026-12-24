@@ -20,6 +20,9 @@ export interface AuthUser {
 export const STAFF_ROLES: Role[] = ['STAFF', 'SUPER_ADMIN'];
 export const isStaff = (role: Role | undefined): boolean => !!role && STAFF_ROLES.includes(role);
 
+/** Accounts the website shows. Staff accounts exist only in the admin panel. */
+export const PUBLIC_MEMBER = { role: 'USER', isActive: true } as const;
+
 /** True when the user is staff holding this permission (super admins hold all of them). */
 export const can = (user: Pick<AuthUser, 'role' | 'permissions'> | undefined | null, permission: Permission): boolean =>
   !!user && isStaff(user.role) && (user.role === 'SUPER_ADMIN' || user.permissions.includes(permission));

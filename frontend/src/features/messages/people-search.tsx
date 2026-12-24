@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Avatar } from '@/components/ui';
+import { Avatar, Spinner } from '@/components/ui';
 import { get, post, qs } from '@/lib/api';
 import { seedPresence } from '@/lib/presence';
 import { useDebounced } from '@/lib/use-debounced';
@@ -127,7 +127,11 @@ export function PeopleSearch() {
             <p className="px-4 pb-4 pt-1 text-sm text-bad">{(people.error as Error).message}</p>
           ) : !results.length ? (
             <p className="px-4 pb-4 pt-1 text-sm text-muted">
-              {people.isFetching || typing ? 'Searching…' : q ? `No one found for “${q}”.` : 'Search by name or @username.'}
+              {people.isFetching || typing ? (
+                <>
+                  <Spinner /> Searching…
+                </>
+              ) : q ? `No one found for “${q}”.` : 'Search by name or @username.'}
             </p>
           ) : (
             <ul id={listId} role="listbox" className={`max-h-80 overflow-y-auto pb-2 transition-opacity ${typing || people.isFetching ? 'opacity-70' : ''}`}>
@@ -152,7 +156,7 @@ export function PeopleSearch() {
                       {p.reason && ` · ${REASON[p.reason]}`}
                     </span>
                   </span>
-                  {start.isPending && start.variables === p.username && <span className="text-xs text-muted">Opening…</span>}
+                  {start.isPending && start.variables === p.username && <Spinner className="text-primary" />}
                 </li>
               ))}
             </ul>

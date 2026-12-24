@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ErrorBox, Modal, RatingPicker } from '@/components/ui';
+import { Busy, ErrorBox, Modal, RatingPicker } from '@/components/ui';
 import type { CommissionDetail } from '@/lib/types';
 import { QuoteForm } from './quote-form';
 import type { CommissionState } from './use-commission';
@@ -49,7 +49,9 @@ export function CommissionDialogs({ c, commission }: { c: CommissionDetail; comm
               Back
             </button>
             <button className={`btn ${modal === 'cancel' || modal === 'decline' ? 'btn-danger' : 'btn-primary'}`} disabled={busy}>
-              {modal === 'decline' ? 'Decline' : modal === 'changes' ? 'Send' : modal === 'cancel' ? 'Cancel commission' : 'Open case'}
+              <Busy on={busy}>
+                {modal === 'decline' ? 'Decline' : modal === 'changes' ? 'Send' : modal === 'cancel' ? 'Cancel commission' : 'Open case'}
+              </Busy>
             </button>
           </div>
         </form>
@@ -66,7 +68,9 @@ export function CommissionDialogs({ c, commission }: { c: CommissionDetail; comm
           <RatingPicker value={rating} onChange={setRating} />
           <textarea className="field" rows={4} required minLength={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="What was it like working with this artist?" />
           <button className="btn btn-primary w-full" disabled={busy}>
-            Post review
+            <Busy on={busy}>
+              Post review
+            </Busy>
           </button>
         </form>
       </Modal>

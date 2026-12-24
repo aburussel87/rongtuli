@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Avatar, ErrorBox } from '@/components/ui';
+import { Avatar, Busy, ErrorBox } from '@/components/ui';
 import { date, money } from '@/lib/format';
 import type { CommissionPackage } from '@/lib/types';
 import type { CommissionInfo } from './types';
@@ -50,7 +50,9 @@ export function RequestSummary({ a, pkg, neededBy, error, sending }: { a: Commis
         </ol>
         <ErrorBox error={error} />
         <button className="btn btn-primary mt-4 h-12 w-full text-base" disabled={!pkg || sending}>
-          {sending ? 'Sending…' : 'Send request'}
+          <Busy on={sending} label="Sending…">
+            Send request
+          </Busy>
         </button>
         <p className="mt-3 text-center text-xs text-muted">
           See the{' '}

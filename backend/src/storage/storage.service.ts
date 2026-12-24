@@ -11,6 +11,7 @@ import type { EnvironmentVariables } from '../config/env.validation';
 export const PUBLIC_FOLDERS = ['artworks', 'avatars', 'banners'] as const;
 export const PRIVATE_FOLDERS = [
   'downloads',
+  'messages',
   'commissions/references',
   'commissions/sketches',
   'commissions/previews',

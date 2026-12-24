@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { BrandMark } from '@/components/brand-mark';
-import { ErrorBox, Field, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field, PageLoader } from '@/components/ui';
 import { post } from '@/lib/api';
 import { useLogout, useStaff, type Staff } from '@/lib/auth';
 
@@ -82,7 +82,9 @@ function ChangePassword() {
           </Field>
           <ErrorBox error={m.error} />
           <button className="btn btn-primary w-full" disabled={m.isPending}>
-            {m.isPending ? 'Saving…' : 'Save password'}
+            <Busy on={m.isPending} label="Saving…">
+              Save password
+            </Busy>
           </button>
         </form>
         <p className="mt-5 text-center text-sm">

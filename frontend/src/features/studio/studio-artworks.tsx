@@ -2,7 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Empty, ErrorBox, Modal, PageLoader, Pagination, Tabs } from '@/components/ui';
+import { Busy, Empty, ErrorBox, Modal, PageLoader, Pagination, Tabs } from '@/components/ui';
 import { del, get, post, qs } from '@/lib/api';
 import { date, money } from '@/lib/format';
 import { useToast } from '@/lib/toast';
@@ -93,12 +93,16 @@ export function StudioArtworks() {
                   )}
                   {a.status === 'DRAFT' && (
                     <button className="btn btn-primary btn-sm" disabled={act.isPending} onClick={() => act.mutate({ id: a.id, action: 'publish' })}>
-                      Publish
+                      <Busy on={act.isPending && act.variables.id === a.id}>
+                        Publish
+                      </Busy>
                     </button>
                   )}
                   {a.status === 'PUBLISHED' && (
                     <button className="btn btn-ghost btn-sm" disabled={act.isPending} onClick={() => act.mutate({ id: a.id, action: 'unpublish' })}>
-                      Unpublish
+                      <Busy on={act.isPending && act.variables.id === a.id}>
+                        Unpublish
+                      </Busy>
                     </button>
                   )}
                   <button className="btn btn-ghost btn-sm text-bad" onClick={() => setDeleting(a)}>
@@ -120,7 +124,9 @@ export function StudioArtworks() {
             Keep it
           </button>
           <button className="btn btn-danger" disabled={act.isPending} onClick={() => deleting && act.mutate({ id: deleting.id, action: 'delete' })}>
-            Delete
+            <Busy on={act.isPending}>
+              Delete
+            </Busy>
           </button>
         </div>
       </Modal>

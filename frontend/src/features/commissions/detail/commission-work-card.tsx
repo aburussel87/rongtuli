@@ -5,6 +5,7 @@ import type { CommissionDetail } from '@/lib/types';
 import { FilePicker } from './file-picker';
 import { nextStepMessage } from './next-step';
 import type { CommissionState } from './use-commission';
+import { Busy } from '@/components/ui';
 
 /** What happens next, the latest sketch or final, and the buttons for this step. */
 export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; commission: CommissionState }) {
@@ -16,6 +17,8 @@ export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; com
   const final = c.assets.find((a) => a.kind === 'FINAL');
   const showcase = final ?? preview ?? sketch;
   const busy = act.isPending;
+  /** The buttons share one action: only the pressed one shows it is working. */
+  const doing = (path: string) => busy && act.variables?.path === path;
 
   return (
     <section className="card p-4 sm:p-5">
@@ -34,7 +37,9 @@ export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; com
       <div className="mt-4 flex flex-wrap gap-2">
         {A.accept && (
           <button className="btn btn-primary" disabled={busy} onClick={() => act.mutate({ path: 'accept' })}>
-            Accept and pay {money(c.depositCents)} deposit
+            <Busy on={doing('accept')}>
+              Accept and pay {money(c.depositCents)} deposit
+            </Busy>
           </button>
         )}
         {A.quote && (
@@ -42,10 +47,12 @@ export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; com
             {c.status === 'QUOTED' ? 'Change quote' : 'Send quote'}
           </button>
         )}
-        {A.uploadSketch && <FilePicker label={sketch ? 'Upload a new sketch' : 'Upload sketch'} busy={busy} onPick={(file) => act.mutate({ path: 'sketch', file })} />}
+        {A.uploadSketch && <FilePicker label={sketch ? 'Upload a new sketch' : 'Upload sketch'} busy={doing('sketch')} disabled={busy} onPick={(file) => act.mutate({ path: 'sketch', file })} />}
         {A.reviewSketch && (
           <button className="btn btn-good" disabled={busy} onClick={() => act.mutate({ path: 'approve-sketch' })}>
-            <Check size={16} /> Approve sketch
+            <Busy on={doing('approve-sketch')}>
+              <Check size={16} /> Approve sketch
+            </Busy>
           </button>
         )}
         {A.requestChanges && (
@@ -53,10 +60,12 @@ export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; com
             Ask for changes
           </button>
         )}
-        {A.uploadPreview && <FilePicker label="Upload final" busy={busy} onPick={(file) => act.mutate({ path: 'preview', file })} />}
+        {A.uploadPreview && <FilePicker label="Upload final" busy={doing('preview')} disabled={busy} onPick={(file) => act.mutate({ path: 'preview', file })} />}
         {A.payBalance && (
           <button className="btn btn-primary" disabled={busy} onClick={() => act.mutate({ path: 'pay-balance' })}>
-            Pay {money(c.balanceCents)} and download
+            <Busy on={doing('pay-balance')}>
+              Pay {money(c.balanceCents)} and download
+            </Busy>
           </button>
         )}
         {final && (isBuyer || c.role === 'artist') && c.status === 'COMPLETED' && (

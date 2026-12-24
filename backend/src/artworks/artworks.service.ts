@@ -15,6 +15,7 @@ import { plainText } from '../common/utils/sanitize';
 import { slugify, uniqueSlug } from '../common/utils/slugify';
 import { RealtimeService } from '../realtime/realtime.service';
 import { SearchService, type SearchScores } from '../search/search.service';
+import { LikeNoticesService } from './like-notices.service';
 import {
   artistSummarySelect,
   artworkCardInclude,
@@ -42,6 +43,7 @@ export class ArtworksService {
     private readonly storage: StorageService,
     private readonly realtime: RealtimeService,
     private readonly search: SearchService,
+    private readonly likeNotices: LikeNoticesService,
   ) {}
 
   /** Visibility rule for anything shown publicly. */
@@ -488,16 +490,12 @@ export class ArtworksService {
   // ───────────── Likes & saves ─────────────
 
   async setLike(user: AuthUser, id: string, on: boolean) {
-    await this.visibleArtwork(id, user);
-    if (on) {
-      await this.prisma.like.upsert({
-        where: { userId_artworkId: { userId: user.id, artworkId: id } },
-        update: {},
-        create: { userId: user.id, artworkId: id },
-      });
-    } else {
-      await this.prisma.like.deleteMany({ where: { userId: user.id, artworkId: id } });
-    }
+    const artwork = await this.visibleArtwork(id, user);
+    const like = { userId: user.id, artworkId: id };
+    const { count: changed } = on
+      ? await this.prisma.like.createMany({ data: [like], skipDuplicates: true })
+      : await this.prisma.like.deleteMany({ where: like });
+    if (changed) await this.likeNotices.changed(user, artwork, on);
     const likeCount = await this.prisma.like.count({ where: { artworkId: id } });
     return { liked: on, likeCount };
   }

@@ -1,16 +1,16 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { PushService } from '../push/push.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { SearchService } from '../search/search.service';
-import { isStaff, type AuthUser } from '../common/interfaces/auth-user.interface';
+import { PUBLIC_MEMBER, isStaff, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { plainText } from '../common/utils/sanitize';
 import { truncate } from '../common/utils/string';
 import { TtlCache } from '../common/utils/ttl-cache';
+import { MessageFilesService } from './message-files.service';
+import { messageSelect, personSelect, previewSelect, previewText, toMessage } from './message-view';
 import { rank, tokens, type Candidate, type Ties } from './people-search';
-
-const person = { select: { id: true, username: true, displayName: true, avatarUrl: true } } as const;
 
 @Injectable()
 export class ConversationsService {
@@ -19,6 +19,7 @@ export class ConversationsService {
     private readonly realtime: RealtimeService,
     private readonly push: PushService,
     private readonly search: SearchService,
+    private readonly files: MessageFilesService,
   ) {}
 
   /** Every commission has a private thread between buyer and artist. */
@@ -48,8 +49,8 @@ export class ConversationsService {
             id: true,
             lastMessageAt: true,
             commission: { select: { id: true, number: true, title: true } },
-            participants: { where: { userId: { not: user.id } }, select: { user: person } },
-            messages: { orderBy: { createdAt: 'desc' }, take: 1, select: { body: true, isSystem: true, senderId: true, createdAt: true } },
+            participants: { where: { userId: { not: user.id } }, select: { user: personSelect } },
+            messages: { orderBy: { createdAt: 'desc' }, take: 1, select: { ...previewSelect, isSystem: true, senderId: true, createdAt: true } },
           },
         },
       },
@@ -59,7 +60,7 @@ export class ConversationsService {
       lastMessageAt: c.lastMessageAt,
       commission: c.commission,
       with: c.participants.map((p) => ({ ...p.user, ...this.realtime.presence(p.user.id) })),
-      lastMessage: c.messages[0] ? { ...c.messages[0], body: truncate(c.messages[0].body, 140) } : null,
+      lastMessage: c.messages[0] ? toLastMessage(c.messages[0]) : null,
       unread: !lastReadAt || c.lastMessageAt > lastReadAt,
     }));
   }
@@ -84,14 +85,14 @@ export class ConversationsService {
         id: true,
         lastMessageAt: true,
         commission: { select: { id: true, number: true, title: true } },
-        participants: { select: { lastReadAt: true, user: person } },
+        participants: { select: { lastReadAt: true, user: personSelect } },
       },
     });
     const rows = await this.prisma.message.findMany({
       where: { conversationId, ...(before ? { createdAt: { lt: new Date(before) } } : {}) },
       orderBy: { createdAt: 'desc' },
       take: 50,
-      select: { id: true, body: true, isSystem: true, createdAt: true, sender: person },
+      select: messageSelect,
     });
     if (part && markRead && !before && (!part.lastReadAt || part.lastReadAt < conv.lastMessageAt)) {
       await this.recordRead(user.id, conversationId, conv.participants.map((p) => p.user.id));
@@ -105,7 +106,7 @@ export class ConversationsService {
         ...p.user,
         ...(part ? { lastReadAt: p.lastReadAt, ...this.realtime.presence(p.user.id) } : {}),
       })),
-      messages: rows.reverse(),
+      messages: rows.reverse().map(toMessage),
       hasMore: rows.length === 50,
     };
   }
@@ -137,40 +138,111 @@ export class ConversationsService {
     this.push.chatRead(userId, conversationId);
   }
 
-  async send(user: AuthUser, conversationId: string, body: string) {
+  async send(user: AuthUser, conversationId: string, dto: { body?: string; replyToId?: string }, files: Express.Multer.File[] = []) {
     await this.assertParticipant(user, conversationId);
-    const text = plainText(body);
-    if (!text) throw new BadRequestException('Message cannot be empty');
-    const message = await this.prisma.$transaction(async (tx) => {
-      const m = await tx.message.create({
-        data: { conversationId, senderId: user.id, body: text },
-        select: { id: true, body: true, isSystem: true, createdAt: true, sender: person },
+    const text = plainText(dto.body ?? '');
+    if (!text && !files.length) throw new BadRequestException('Message cannot be empty');
+    if (dto.replyToId) await this.assertMessage(conversationId, dto.replyToId);
+    const attachments = await this.files.store(files);
+    const message = await this.prisma
+      .$transaction(async (tx) => {
+        const m = await tx.message.create({
+          data: {
+            conversationId,
+            senderId: user.id,
+            body: text,
+            replyToId: dto.replyToId,
+            attachments: { create: attachments.map((a, position) => ({ ...a, position })) },
+          },
+          select: messageSelect,
+        });
+        await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: m.createdAt } });
+        await tx.conversationParticipant.update({
+          where: { conversationId_userId: { conversationId, userId: user.id } },
+          data: { lastReadAt: m.createdAt },
+        });
+        return toMessage(m);
+      })
+      .catch(async (err) => {
+        await this.files.discard(attachments);
+        throw err;
       });
-      await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: m.createdAt } });
-      await tx.conversationParticipant.update({
-        where: { conversationId_userId: { conversationId, userId: user.id } },
-        data: { lastReadAt: m.createdAt },
-      });
-      return m;
-    });
 
-    const conv = await this.prisma.conversation.findUniqueOrThrow({
-      where: { id: conversationId },
-      select: { commissionId: true, participants: { select: { userId: true } } },
-    });
-    const others = conv.participants.map((p) => p.userId).filter((id) => id !== user.id);
-    const link = conv.commissionId ? `/commissions/${conv.commissionId}` : `/messages/${conversationId}`;
+    const { others, link } = await this.audience(user.id, conversationId);
+    const preview = truncate(previewText({ ...message, deletedAt: null }), 120);
     // The message itself goes to every participant's open tabs (the sender's too, for their other
     // tabs). Messages get a toast but not a stored notification; the Messages badge tracks them.
     this.realtime.message([...others, user.id], { conversationId, message });
     this.realtime.toast(others, {
-      text: `${user.displayName}: ${truncate(text, 80)}`,
+      text: `${user.displayName}: ${truncate(preview, 80)}`,
       link,
       topic: 'messages',
-      ...(message.sender ? { from: message.sender, preview: truncate(text, 120) } : {}),
+      ...(message.sender ? { from: message.sender, preview } : {}),
     });
-    this.push.chat(others, { conversationId, senderName: user.displayName, senderAvatar: message.sender?.avatarUrl ?? null, preview: truncate(text, 120), link });
+    this.push.chat(others, { conversationId, senderName: user.displayName, senderAvatar: message.sender?.avatarUrl ?? null, preview, link });
     return message;
+  }
+
+  /** Sets, changes or (null) takes back my reaction. Shown live; the message's author also gets a pop-up. */
+  async react(user: AuthUser, conversationId: string, messageId: string, emoji: string | null) {
+    await this.assertParticipant(user, conversationId);
+    const { senderId } = await this.assertMessage(conversationId, messageId);
+    const key = { messageId, userId: user.id };
+    let isNew = false;
+    if (emoji) {
+      isNew = (await this.prisma.messageReaction.createMany({ data: [{ ...key, emoji }], skipDuplicates: true })).count > 0;
+      if (!isNew) await this.prisma.messageReaction.updateMany({ where: key, data: { emoji } });
+    } else {
+      await this.prisma.messageReaction.deleteMany({ where: key });
+    }
+    const { others, link } = await this.audience(user.id, conversationId);
+    this.realtime.reaction([...others, user.id], { conversationId, messageId, userId: user.id, emoji });
+    if (isNew && senderId && others.includes(senderId)) {
+      const from = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, ...personSelect });
+      const preview = `Reacted ${emoji} to your message`;
+      this.realtime.toast([senderId], { text: `${user.displayName}: ${preview}`, link, topic: 'messages', from, preview });
+    }
+    return { messageId, emoji };
+  }
+
+  /** Deletes my message for everyone, with its files and reactions. */
+  async remove(user: AuthUser, conversationId: string, messageId: string) {
+    await this.assertParticipant(user, conversationId);
+    const { senderId } = await this.assertMessage(conversationId, messageId);
+    if (senderId !== user.id) throw new ForbiddenException('You can only delete your own messages');
+    await this.prisma.message.update({ where: { id: messageId }, data: { deletedAt: new Date() } });
+    // While a report is open the moderators still need the content; it's erased when they close it.
+    const reported = await this.prisma.report.count({ where: { targetType: 'MESSAGE', targetId: messageId, status: 'OPEN' } });
+    if (!reported) await this.files.erase(messageId);
+    const { others } = await this.audience(user.id, conversationId);
+    this.realtime.messageDeleted([...others, user.id], { conversationId, messageId });
+    return { messageId, deleted: true };
+  }
+
+  /** A photo or file from a chat this person can see. */
+  async attachment(user: AuthUser, conversationId: string, id: string) {
+    const part = await this.assertParticipant(user, conversationId, true);
+    // Staff handling a report may still open what was deleted since.
+    return this.files.open(conversationId, id, !part);
+  }
+
+  /** A message people can reply or react to: in this conversation, and written by a person. */
+  private async assertMessage(conversationId: string, id: string) {
+    const m = await this.prisma.message.findFirst({ where: { id, conversationId, isSystem: false, deletedAt: null }, select: { senderId: true } });
+    if (!m) throw new NotFoundException('Message not found');
+    return m;
+  }
+
+  /** The other people in a conversation, and the page it lives on. */
+  private async audience(userId: string, conversationId: string) {
+    const conv = await this.prisma.conversation.findUniqueOrThrow({
+      where: { id: conversationId },
+      select: { commissionId: true, participants: { select: { userId: true } } },
+    });
+    return {
+      others: conv.participants.map((p) => p.userId).filter((id) => id !== userId),
+      link: conv.commissionId ? `/commissions/${conv.commissionId}` : `/messages/${conversationId}`,
+    };
   }
 
   /** Opens (or reuses) a direct thread with another member, from the profile's Message button. */
@@ -195,7 +267,7 @@ export class ConversationsService {
     } as const;
     const available: Prisma.UserWhereInput = {
       id: { not: user.id },
-      isActive: true,
+      ...PUBLIC_MEMBER,
       OR: [{ suspendedUntil: null }, { suspendedUntil: { lt: new Date() } }],
     };
     const toCandidate = (u: Prisma.UserGetPayload<{ select: typeof select }>): Candidate => ({ ...u, followers: u._count.followers });
@@ -271,7 +343,7 @@ export class ConversationsService {
   }
 
   async startDirect(user: AuthUser, username: string) {
-    const other = await this.prisma.user.findFirst({ where: { username: username.toLowerCase(), isActive: true } });
+    const other = await this.prisma.user.findFirst({ where: { username: username.toLowerCase(), ...PUBLIC_MEMBER } });
     if (!other) throw new NotFoundException('User not found');
     if (other.id === user.id) throw new BadRequestException("You can't message yourself");
     const existing = await this.prisma.conversation.findFirst({
@@ -288,3 +360,6 @@ export class ConversationsService {
     });
   }
 }
+
+type LastMessage = Parameters<typeof previewText>[0] & { isSystem: boolean; senderId: string | null; createdAt: Date };
+const toLastMessage = ({ attachments, deletedAt, ...m }: LastMessage) => ({ ...m, body: truncate(previewText({ body: m.body, deletedAt, attachments }), 140) });

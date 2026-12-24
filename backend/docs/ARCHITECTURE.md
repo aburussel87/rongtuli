@@ -41,7 +41,7 @@ Every request passes, in order:
 
 1. `helmet`, cookie parsing, JSON body limit 1 MB. Signed-in requests and writes get `Cache-Control: no-store`; anonymous reads may be cached and revalidated.
 2. `ClientIpThrottlerGuard`: 120 requests per minute per IP, with tighter limits on sign-in codes (5 per minute), staff login (5 per minute), checkout, uploads, comments, messages and reports.
-3. `JwtAuthGuard`: reads the `rt_session` cookie or a Bearer token, reloads the session and its user from the database, and rejects signed-out devices, closed or suspended accounts and tokens issued before a password or role change. Staff on a temporary password can only call `@AllowPendingPassword()` routes. Routes marked `@Public()` allow anonymous access but still recognise a signed-in user.
+3. `JwtAuthGuard`: reads the session cookie (`rt_session`, or `rt_session_staff` from the admin panel) or a Bearer token, reloads the session and its user from the database, and rejects signed-out devices, closed or suspended accounts and tokens issued before a password or role change. Staff on a temporary password can only call `@AllowPendingPassword()` routes. Routes marked `@Public()` allow anonymous access but still recognise a signed-in user.
 4. `RolesGuard`: `@Staff()`, `@SuperAdmin()` and `@RequirePermission(...)` checks. Roles are `USER`, `STAFF` and `SUPER_ADMIN`; staff hold a list of permissions and `SUPER_ADMIN` passes every check.
 5. `ValidationPipe` with whitelisting: unknown fields are rejected.
 6. `AuditInterceptor`: for handlers marked `@Audit(...)`, writes an activity log row and tells staff panels to refresh.
@@ -61,7 +61,9 @@ Every request passes, in order:
 
 - Each sign-in creates a `sessions` row, and the cookie's token carries its id. Deleting the row signs that device out at once: requests are refused, its live connection closes and its push notifications stop.
 - A sign-in lasts `JWT_EXPIRES_IN` (7 days), or `TRUSTED_DEVICE_EXPIRES_IN` (30 days) with "Trust this device" ticked. The device asking can switch this later (`PATCH /api/auth/sessions/current`).
-- Members see their devices in Settings, staff at `/profile` in the panel. Staff signed in on the website see only their website devices there.
+- Members see their devices in Settings, staff at `/profile` in the panel.
+- **Members and staff are separate accounts.** The same email or username can exist once in each (`@@unique([email, role])`), with its own profile, devices and history. Google and email codes only ever open the member account; username and password only the staff account. Staff accounts never appear on the website.
+- They also use separate cookies, `rt_session` and `rt_session_staff`, so on localhost one browser can be signed in to both. `appOf()` in `auth/auth-cookie.ts` tells which app a request came through.
 - Signing in again in the same browser replaces its row. An account keeps at most 20; expired rows are removed by the timed jobs.
 
 ### Search
@@ -102,6 +104,9 @@ Panels re-fetch through the normal API when told something changed, and refresh 
 
 Chat extras (these carry only IDs, flags and timestamps, and go only to the other people in the conversation):
 
+- **Likes** (`artworks/like-notices.service.ts`): one bell entry per artwork ("Rafi and 4 others liked …") plus at most one pop-up a minute, never a push. Liking again within a day doesn't notify again.
+- **Comments:** an open artwork page sends `watch-artwork` and joins that artwork's room. The room gets `comment`, `comment-removed` and `comment-typing`. Signed-in visitors only.
+- **Chat extras** (`conversations/message-view.ts`, `message-files.service.ts`): `reaction` and `message-deleted` events. Deleting erases the text, files and reactions; if a report is open, that waits until staff close it.
 - **Typing:** the browser sends `typing {conversationId, typing}` while the member types (repeated every ~2.5 s, plus a stop). The gateway checks the sender is a participant, allows one signal per 2 s per conversation, and relays it. A socket sending more than 40 events in 10 s is disconnected. Browsers hide the indicator after 6 s without a refresh.
 - **Read receipts:** opening a thread (`GET /api/conversations/:id`) moves the reader's `lastReadAt` and sends `read {conversationId, userId, at}`. A background tab asks with `?markRead=false`, so "Seen" only appears once the thread is on screen. Thread responses include each participant's `lastReadAt`.
 - **Online status:** the gateway counts each user's open sockets. Going offline waits 8 s, so reloads don't flicker. Changes are sent as `presence {userId, online, lastSeenAt}` only to people who share a conversation, and thread and inbox responses include the same fields.
@@ -112,7 +117,7 @@ Chat extras (these carry only IDs, flags and timestamps, and go only to the othe
 - Public images are re-encoded to WebP with metadata stripped (no EXIF or GPS) and stored in Cloudflare R2, served straight from the bucket's public URL (`S3_PUBLIC_URL`).
 - R2 folder layout (one folder per kind of image, then `yyyy/mm/<uuid>.<ext>`):
   - public: `artworks/`, `avatars/`, `banners/`
-  - private (never linked; streamed by the API after an access check): `private/downloads/`, `private/commissions/references/`, `private/commissions/sketches/`, `private/commissions/previews/`, `private/commissions/finals/`. Set `S3_PRIVATE_BUCKET_NAME` to keep these in a separate, non-public bucket.
+  - private (never linked; streamed by the API after an access check): `private/downloads/`, `private/messages/`, `private/commissions/references/`, `private/commissions/sketches/`, `private/commissions/previews/`, `private/commissions/finals/`. Set `S3_PRIVATE_BUCKET_NAME` to keep these in a separate, non-public bucket.
 - Nothing is written to the API host's disk, so any number of instances can run.
 - `GET /api/sitemap` lists public artwork slugs and artist usernames; the website turns it into `/sitemap.xml`.
 - Images of works with a digital listing are watermarked. The original is kept in private storage and served by `GET /api/artworks/:id/download` only to buyers and the artist.
@@ -130,6 +135,7 @@ The website (`frontend/src`) is organised by feature:
 | `app/` | Routes only: read the URL params, wrap in `RequireLogin` or `Suspense`, render one view from `features/`. Static pages (about, help, legal) keep their content here. |
 | `features/<domain>/` | Everything for one domain (`artworks`, `orders`, `commissions`, `messages`, `upload`…): the view, its parts, and hooks such as `use-order.ts` that hold its data and actions. |
 | `components/ui/` | Generic building blocks, one per file, imported from `@/components/ui`. They know nothing about the domain. |
+| `components/loader/` | Every loading state, for the site **and** the admin panel. `picture.tsx` is the animated picture, `spinner.tsx` the small one for buttons; `index.tsx` has the ready-made uses (`PageLoader`, `SectionLoader`, `Loader`, `Busy`). Edit it only here: the admin panel's `next.config.ts` copies it into `admin/src/components/loader/` on every `dev` and `build`, and the copy is committed. `loading.tsx` files show it while a page opens. See it at `/dev/loader` (development only). |
 | `components/layout/` | Site header, navigation, footer links and the announcement bar. `side-nav.tsx` holds the main links: a fixed left sidebar from 1024 px, and a fold-out drawer (`nav-drawer.tsx`) below that. |
 | `lib/` | API client, session, live updates, formatting, shared types and small helpers. Never imports from `features/`. |
 

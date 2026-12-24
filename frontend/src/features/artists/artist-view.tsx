@@ -2,7 +2,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Empty, PageLoader, Tabs } from '@/components/ui';
+import { Empty, LoadMore, PageLoader, Tabs } from '@/components/ui';
 import { Masonry } from '@/features/artworks/masonry';
 import { ReportButton } from '@/features/reports/report-button';
 import { get, qs } from '@/lib/api';
@@ -77,13 +77,7 @@ export function ArtistView({ username }: { username: string }) {
             ) : (
               <>
                 <Masonry items={items} showArtist={false} priceOnImage />
-                {works.hasNextPage && (
-                  <div className="flex justify-center">
-                    <button className="btn btn-soft" onClick={() => works.fetchNextPage()}>
-                      Load more
-                    </button>
-                  </div>
-                )}
+                <LoadMore query={works} />
               </>
             ))}
           {tab === 'commissions' && <CommissionsTab p={p} />}

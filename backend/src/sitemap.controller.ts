@@ -34,7 +34,7 @@ export class SitemapController {
       this.prisma.user.findMany({
         where: {
           isActive: true,
-          role: { not: 'SUPER_ADMIN' },
+          role: 'USER',
           artworks: { some: { status: 'PUBLISHED', isMature: false } },
         },
         select: { username: true, updatedAt: true },

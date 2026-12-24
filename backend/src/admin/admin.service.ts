@@ -245,9 +245,10 @@ export class AdminService {
   }
 
   async hideComment(id: string) {
-    const comment = await this.prisma.comment.findUnique({ where: { id }, select: { id: true, body: true } });
+    const comment = await this.prisma.comment.findUnique({ where: { id }, select: { id: true, body: true, artworkId: true } });
     if (!comment) throw new NotFoundException('Comment not found');
     await this.prisma.comment.update({ where: { id }, data: { isHidden: true } });
+    this.realtime.commentRemoved(comment.artworkId, id);
     return { id, name: comment.body.slice(0, 60) };
   }
 

@@ -31,12 +31,7 @@ export interface JwtPayload {
   role: string;
   pv: string;
   typ?: 'ws';
-  /** 'member': a staff account signed in on the member site (email code or Google). Member rights only. */
-  as?: 'member';
 }
-
-/** A staff account using a member session (signed in on the site, not the admin panel). */
-const isMemberSession = (session: AuthUser, user: Pick<User, 'role'>) => session.role === 'USER' && user.role !== 'USER';
 
 // A real bcrypt hash of a random string: comparing against it costs the same as a real check,
 // so unknown usernames take as long to reject as wrong passwords.
@@ -68,7 +63,6 @@ export class AuthService {
 
   /** Always looks the same to the caller, so it can't be used to discover registered emails. */
   async sendEmailCode(email: string): Promise<void> {
-    // Staff may get codes too: that signs them in as a member, never with staff rights.
     await this.codes.send(email);
   }
 
@@ -86,10 +80,13 @@ export class AuthService {
     return this.memberSignIn({ email }, device);
   }
 
-  /** Finds or creates the member for a verified email address (from a code or from Google). */
+  /**
+   * Finds or creates the member for a verified email address (from a code or from Google). A staff
+   * account with the same email is a separate account and isn't touched.
+   */
   async memberSignIn(profile: GoogleProfile, device: SignInDevice): Promise<SignInResult> {
     const email = profile.email.toLowerCase();
-    let user = await this.prisma.user.findUnique({ where: { email } });
+    let user = await this.findMember(email);
     let isNew = false;
     if (!user) {
       user = await this.createMember(email, profile.name);
@@ -99,9 +96,11 @@ export class AuthService {
     if (blocked) throw new ForbiddenException(blocked);
 
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-    // Staff signing in here get a member session: staff powers still need the admin panel's password.
-    const asMember = isStaff(user.role);
-    return { user: this.users.toAuthUser(user, asMember), session: await this.startSession(user, device, asMember), isNew };
+    return { user: this.users.toAuthUser(user), session: await this.startSession(user, device), isNew };
+  }
+
+  private findMember(email: string): Promise<User | null> {
+    return this.prisma.user.findUnique({ where: { email_role: { email, role: 'USER' } } });
   }
 
   private async createMember(email: string, name?: string): Promise<User> {
@@ -119,7 +118,7 @@ export class AuthService {
     for (let i = 0; i < 8; i++) {
       const username = i === 0 ? base : `${base.slice(0, 24)}${randomInt(1000, 10000)}`;
       if (!USERNAME_RE.test(username)) continue;
-      const taken = await this.prisma.user.findUnique({ where: { username }, select: { id: true } });
+      const taken = await this.prisma.user.findUnique({ where: { username_role: { username, role: 'USER' } }, select: { id: true } });
       if (taken) continue;
       try {
         return await this.prisma.user.create({
@@ -127,7 +126,7 @@ export class AuthService {
         });
       } catch (err) {
         // Lost a race for the same email or username: use the winner, or try another name.
-        const existing = await this.prisma.user.findUnique({ where: { email } });
+        const existing = await this.findMember(email);
         if (existing) return existing;
         if (i === 7) throw err;
       }
@@ -143,7 +142,7 @@ export class AuthService {
       throw new ForbiddenException('Your username can no longer be changed. Contact support if you need help.');
     }
     if (dto.username !== user.username) {
-      const taken = await this.prisma.user.findUnique({ where: { username: dto.username }, select: { id: true } });
+      const taken = await this.prisma.user.findUnique({ where: { username_role: { username: dto.username, role: 'USER' } }, select: { id: true } });
       if (taken) throw new ConflictException('That username is taken');
     }
     const updated = await this.prisma.user.update({
@@ -161,8 +160,7 @@ export class AuthService {
     if (locked > 0) {
       throw new HttpException(`Too many failed attempts. Try again in ${Math.ceil(locked / 60_000)} minutes.`, HttpStatus.TOO_MANY_REQUESTS);
     }
-    const found = await this.users.findByLogin(dto.login);
-    const user = found && isStaff(found.role) ? found : null;
+    const user = await this.users.findStaff(dto.login);
     const ok = await bcrypt.compare(dto.password, user?.passwordHash.startsWith('$2') ? user.passwordHash : DUMMY_HASH);
     if (!user || !ok) {
       this.attempts.recordFailure(key);
@@ -179,8 +177,6 @@ export class AuthService {
   async changePassword(session: AuthUser, dto: ChangePasswordDto): Promise<{ user: AuthUser; session: SessionToken }> {
     const user = await this.users.findById(session.id);
     if (!user || !isStaff(user.role)) throw new ForbiddenException('Only staff accounts have passwords');
-    // A member session (staff signed in on the site) can't turn itself into a staff session here.
-    if (isMemberSession(session, user)) throw new ForbiddenException('Change your password in the admin panel');
     if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
       throw new BadRequestException('Your current password is incorrect');
     }
@@ -202,20 +198,18 @@ export class AuthService {
 
   // ───────────── Sessions ─────────────
 
-  private async startSession(user: User, device: SignInDevice, asMember = false): Promise<SessionToken> {
-    return this.issueToken(user, await this.sessions.start(user.id, isStaff(user.role) && !asMember, device));
+  private async startSession(user: User, device: SignInDevice): Promise<SessionToken> {
+    return this.issueToken(user, await this.sessions.start(user.id, isStaff(user.role), device));
   }
 
   /** The token for a signed-in device's cookie. It expires together with the session. */
   private async issueToken(user: User, session: Session): Promise<SessionToken> {
     const seconds = Math.max(1, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
-    return { token: await this.jwt.signAsync(this.payload(user, session.id, !session.isStaff), { expiresIn: seconds }), expiresAt: session.expiresAt };
+    return { token: await this.jwt.signAsync(this.payload(user, session.id), { expiresIn: seconds }), expiresAt: session.expiresAt };
   }
 
-  private payload(user: User, sid: string, asMember: boolean): JwtPayload {
-    const payload: JwtPayload = { sub: user.id, sid, role: user.role, pv: passwordVersion(user.passwordHash) };
-    if (asMember && isStaff(user.role)) payload.as = 'member';
-    return payload;
+  private payload(user: User, sid: string): JwtPayload {
+    return { sub: user.id, sid, role: user.role, pv: passwordVersion(user.passwordHash) };
   }
 
   /** Turns "Trust this device" on or off for the device asking, which gets a token with the new lifetime. */
@@ -236,7 +230,7 @@ export class AuthService {
   async issueWsTicket(session: AuthUser): Promise<{ ticket: string; url: string }> {
     const user = await this.users.findById(session.id);
     if (!user || !session.sessionId) throw new UnauthorizedException();
-    const payload: JwtPayload = { ...this.payload(user, session.sessionId, isMemberSession(session, user)), typ: 'ws' };
+    const payload: JwtPayload = { ...this.payload(user, session.sessionId), typ: 'ws' };
     return {
       ticket: await this.jwt.signAsync(payload, { expiresIn: 60 }),
       url: this.config.get('PUBLIC_API_URL', { infer: true }),
@@ -261,10 +255,9 @@ export class AuthService {
     const { user } = session;
     if (this.users.blockReason(user)) return null;
     if (passwordVersion(user.passwordHash) !== payload.pv) return null;
-    // A role change (member ↔ staff) ends old sessions too.
-    if (payload.role !== user.role) return null;
-    if (payload.as !== undefined && payload.as !== 'member') return null;
-    return { user, authUser: { ...this.users.toAuthUser(user, payload.as === 'member'), sessionId: session.id } };
+    // A role change ends old sessions too, and so does a sign-in from before staff and member accounts were separate.
+    if (payload.role !== user.role || session.isStaff !== isStaff(user.role)) return null;
+    return { user, authUser: { ...this.users.toAuthUser(user), sessionId: session.id } };
   }
 
   async confirmAdult(userId: string): Promise<AuthUser> {
@@ -276,7 +269,7 @@ export class AuthService {
     const user = await this.users.findById(session.id);
     if (!user) throw new UnauthorizedException();
     return {
-      ...this.users.toAuthUser(user, isMemberSession(session, user)),
+      ...this.users.toAuthUser(user),
       avatarUrl: user.avatarUrl,
       commissionsOpen: user.commissionsOpen,
       canChangeUsername: user.role === 'USER' && Date.now() - user.createdAt.getTime() < FINISH_SIGNUP_WINDOW_MS,

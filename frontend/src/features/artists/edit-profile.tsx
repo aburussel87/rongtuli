@@ -1,13 +1,13 @@
 'use client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Avatar, ErrorBox, Field, Modal } from '@/components/ui';
+import { Avatar, Busy, ErrorBox, Field, Modal } from '@/components/ui';
 import { patch } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import type { Profile } from '@/lib/types';
 import { ImageButton } from './image-button';
 
-/** Everything people see on a profile, edited on the profile itself. Photos save as soon as they're picked. */
+/** Everything people see on a profile, edited on the profile itself. Photos are positioned first and save on their own. */
 function EditProfileForm({ p, onClose }: { p: Profile; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -63,7 +63,9 @@ function EditProfileForm({ p, onClose }: { p: Profile; onClose: () => void }) {
             Cancel
           </button>
           <button className="btn btn-primary" disabled={save.isPending}>
-            Save profile
+            <Busy on={save.isPending}>
+              Save profile
+            </Busy>
           </button>
         </div>
       </form>

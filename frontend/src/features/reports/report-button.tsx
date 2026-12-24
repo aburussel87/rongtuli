@@ -2,7 +2,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Flag } from '@/components/icons';
-import { ErrorBox, Modal } from '@/components/ui';
+import { Busy, ErrorBox, Modal } from '@/components/ui';
 import { post } from '@/lib/api';
 import { useRequireLogin } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
@@ -65,7 +65,9 @@ export function ReportButton({ targetType, targetId, label = 'Report' }: { targe
               Cancel
             </button>
             <button className="btn btn-danger" disabled={m.isPending}>
-              Send report
+              <Busy on={m.isPending}>
+                Send report
+              </Busy>
             </button>
           </div>
         </form>

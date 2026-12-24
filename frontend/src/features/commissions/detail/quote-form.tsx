@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Field } from '@/components/ui';
+import { Busy, Field } from '@/components/ui';
 import { dollarsToCents } from '@/lib/format';
 import type { CommissionDetail } from '@/lib/types';
 import type { CommissionState } from './use-commission';
@@ -33,7 +33,9 @@ export function QuoteForm({ c, act }: { c: CommissionDetail; act: CommissionStat
       </Field>
       <p className="hint">The buyer pays 50% to start and 50% when the final is ready. Tulio's commission fee is taken from your payout.</p>
       <button className="btn btn-primary w-full" disabled={act.isPending}>
-        Send quote
+        <Busy on={act.isPending}>
+          Send quote
+        </Busy>
       </button>
     </form>
   );

@@ -3,9 +3,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { BrandMark } from '@/components/brand-mark';
-import { ErrorBox, Field, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field, PageLoader } from '@/components/ui';
 import { post } from '@/lib/api';
-import { useLogout, useStaff, type Staff } from '@/lib/auth';
+import { useStaff, type Staff } from '@/lib/auth';
 
 /** Only same-panel paths are allowed as a return target. */
 const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/login') ? n : '/');
@@ -14,8 +14,7 @@ function Login() {
   const router = useRouter();
   const next = safeNext(useSearchParams().get('next'));
   const qc = useQueryClient();
-  const logout = useLogout();
-  const { me, signedInNonStaff } = useStaff();
+  const { me } = useStaff();
   const [form, setForm] = useState({ login: '', password: '', trust: false });
   useEffect(() => {
     if (me) router.replace(me.mustChangePassword ? `/change-password?next=${encodeURIComponent(next)}` : next);
@@ -38,15 +37,6 @@ function Login() {
           tulio <span className="text-sm font-semibold text-muted">admin</span>
         </p>
         <h1 className="h2 mt-6">Staff sign in</h1>
-        {signedInNonStaff && (
-          <p className="mt-3 rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
-            You're signed in with a member account.{' '}
-            <button className="font-semibold underline" onClick={() => void logout()}>
-              Sign out
-            </button>{' '}
-            to use a staff account.
-          </p>
-        )}
         <form
           className="mt-5 space-y-4"
           onSubmit={(e) => {
@@ -69,7 +59,9 @@ function Login() {
           </label>
           <ErrorBox error={m.error} />
           <button className="btn btn-primary w-full" disabled={m.isPending}>
-            {m.isPending ? 'Signing in…' : 'Sign in'}
+            <Busy on={m.isPending} label="Signing in…">
+              Sign in
+            </Busy>
           </button>
         </form>
         <p className="mt-5 text-center text-xs text-muted">

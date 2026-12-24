@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { initials } from '@/lib/format';
 import { Close } from './icons';
 
@@ -40,23 +41,7 @@ export function Avatar({
   );
 }
 
-export function Spinner({ className = '' }: { className?: string }) {
-  return (
-    <span
-      role="status"
-      aria-label="Loading"
-      className={`inline-block h-5 w-5 animate-spin rounded-full border-2 border-primary/25 border-t-primary ${className}`}
-    />
-  );
-}
-
-export function PageLoader() {
-  return (
-    <div className="flex min-h-[40vh] items-center justify-center">
-      <Spinner className="h-8 w-8" />
-    </div>
-  );
-}
+export * from './loader';
 
 export function Empty({ title, body, action }: { title: string; body?: ReactNode; action?: ReactNode }) {
   return (
@@ -93,6 +78,8 @@ export function Modal({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -109,8 +96,9 @@ export function Modal({
       document.body.style.overflow = prev;
     };
   }, [open]);
-  if (!open) return null;
-  return (
+  if (!open || !mounted) return null;
+  // Rendered into <body>: Safari cuts off a dialog opened from inside the scrolling sidebar.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 backdrop-blur-[2px] sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={ref}
@@ -127,7 +115,8 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

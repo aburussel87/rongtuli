@@ -331,7 +331,7 @@ async function upsertArtists() {
   const ids: Record<string, string> = {};
   for (const a of ARTISTS) {
     const user = await prisma.user.upsert({
-      where: { username: a.username },
+      where: { username_role: { username: a.username, role: 'USER' } },
       update: {},
       create: {
         username: a.username,
@@ -357,7 +357,7 @@ async function upsertArtists() {
 
   // A buyer-only account for trying checkout and commissions.
   const buyer = await prisma.user.upsert({
-    where: { username: 'sam.buyer' },
+    where: { username_role: { username: 'sam.buyer', role: 'USER' } },
     update: {},
     create: {
       username: 'sam.buyer',

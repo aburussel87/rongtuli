@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Avatar } from '@/components/ui';
+import { Avatar, Busy } from '@/components/ui';
 import { post } from '@/lib/api';
 import { useRequireLogin } from '@/lib/auth';
 import { compact } from '@/lib/format';
@@ -55,7 +55,9 @@ export function ArtistHeader({ p }: { p: Profile }) {
             <>
               <FollowButton username={p.username} following={p.isFollowing} className="btn btn-dark" onChange={(_f, n) => setFollowers(n)} />
               <button className="btn btn-soft" onClick={() => requireLogin(() => message.mutate())} disabled={message.isPending}>
-                Message
+                <Busy on={message.isPending}>
+                  Message
+                </Busy>
               </button>
               {p.commissions.open && (
                 <Link href={`/commission/${p.username}`} className="btn btn-primary">

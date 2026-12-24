@@ -1,7 +1,7 @@
 'use client';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Empty, PageLoader, Spinner } from '@/components/ui';
+import { Empty, LoadMore, PageLoader } from '@/components/ui';
 import { Masonry } from '@/features/artworks/masonry';
 import { get, qs } from '@/lib/api';
 import { nextPage } from '@/lib/pagination';
@@ -102,13 +102,7 @@ export function ExploreView() {
       ) : (
         <Masonry items={items} />
       )}
-      {list.hasNextPage && (
-        <div className="mt-4 flex justify-center">
-          <button className="btn btn-soft" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-            {list.isFetchingNextPage ? <Spinner /> : 'Load more'}
-          </button>
-        </div>
-      )}
+      <LoadMore query={list} />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { money } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import type { ArtworkDetail, Listing } from '@/lib/types';
 import { SaveButton } from './save-button';
+import { Busy } from '@/components/ui';
 
 /** Pick a format, then buy it, add it to the cart, or save the artwork. */
 export function PurchasePanel({ art, selected, onSelect }: { art: ArtworkDetail; selected: Listing | null; onSelect: (listingId: string) => void }) {
@@ -76,7 +77,9 @@ export function PurchasePanel({ art, selected, onSelect }: { art: ArtworkDetail;
                     disabled={addToCart.isPending}
                     onClick={() => requireLogin(() => addToCart.mutate(selected.id))}
                   >
-                    Add to cart
+                    <Busy on={addToCart.isPending}>
+                      Add to cart
+                    </Busy>
                   </button>
                   <span className="flex items-center rounded-full bg-surface px-1.5 shadow-[var(--shadow-soft)]">
                     <SaveButton id={art.id} saved={art.saved} />

@@ -3,7 +3,7 @@ import { PrismaService } from '../database/prisma.service';
 import { PushService } from '../push/push.service';
 import type { PushKind } from '../push/push.types';
 import { RealtimeGateway } from './realtime.gateway';
-import { MessagePayload, NoticePayload, ReadPayload, STAFF_ROOM, Topic, userRoom } from './realtime.types';
+import { artworkRoom, CommentPayload, MessagePayload, NoticePayload, ReactionPayload, ReadPayload, STAFF_ROOM, Topic, userRoom } from './realtime.types';
 
 /**
  * The one place that pushes events. Staff writes reach it via the audit interceptor; customer and
@@ -67,6 +67,28 @@ export class RealtimeService {
   message(userIds: string[], payload: MessagePayload): void {
     const rooms = [...new Set(userIds)].map(userRoom);
     if (rooms.length) this.gateway.server?.to(rooms).emit('message', payload);
+  }
+
+  /** Updates the reactions under a message in everyone's open chat. */
+  reaction(userIds: string[], payload: ReactionPayload): void {
+    const rooms = [...new Set(userIds)].map(userRoom);
+    if (rooms.length) this.gateway.server?.to(rooms).emit('reaction', payload);
+  }
+
+  /** Blanks a deleted message in everyone's open chat. */
+  messageDeleted(userIds: string[], payload: { conversationId: string; messageId: string }): void {
+    const rooms = [...new Set(userIds)].map(userRoom);
+    if (rooms.length) this.gateway.server?.to(rooms).emit('message-deleted', payload);
+  }
+
+  /** Shows a new comment to everyone who has the artwork open. */
+  commentAdded(payload: CommentPayload): void {
+    this.gateway.server?.to(artworkRoom(payload.artworkId)).emit('comment', payload);
+  }
+
+  /** Takes a deleted or hidden comment off everyone's open page. */
+  commentRemoved(artworkId: string, id: string): void {
+    this.gateway.server?.to(artworkRoom(artworkId)).emit('comment-removed', { artworkId, id });
   }
 
   /** Read receipt: tells the other participants how far this person has read. */

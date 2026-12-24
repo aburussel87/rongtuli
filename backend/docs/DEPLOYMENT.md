@@ -32,6 +32,7 @@ The API writes one folder per kind of image, then `yyyy/mm/<uuid>.<ext>`:
 | `artworks/` | Re-encoded (and watermarked) artwork images | Public URL, cached for a year |
 | `avatars/`, `banners/` | Profile pictures and banners | Public URL |
 | `private/downloads/` | Full-size originals of digital listings | Streamed by the API to buyers only |
+| `private/messages/` | Photos and files sent in chats | Streamed by the API to people in that chat |
 | `private/commissions/references/`, `sketches/`, `previews/`, `finals/` | Commission files | Streamed by the API to the client, artist and staff |
 
 Nothing is written to the API host's disk. To move files from an older local install: `npm run storage:move-to-r2` (dry run), then `npm run storage:move-to-r2 -- --apply`.

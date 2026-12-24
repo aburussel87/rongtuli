@@ -166,7 +166,10 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
           <BrandMark size={24} />
           tulio <span className="text-xs font-semibold text-white/50">admin</span>
         </Link>
-        <span className={`h-2.5 w-2.5 rounded-full ${live ? 'bg-[#4ade80]' : 'bg-white/30'}`} aria-label={live ? 'Live' : 'Offline'} />
+        <span className="flex items-center gap-3">
+          <NotifyMe me={me} compact />
+          <span className={`h-2.5 w-2.5 rounded-full ${live ? 'bg-[#4ade80]' : 'bg-white/30'}`} aria-label={live ? 'Live' : 'Offline'} />
+        </span>
       </header>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">

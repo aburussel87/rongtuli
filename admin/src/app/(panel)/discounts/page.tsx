@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { PageHeader, StatusPill, TableCard } from '@/components/admin';
-import { ErrorBox, Field, Modal, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field, Modal, PageLoader } from '@/components/ui';
 import { del, get, patch, post } from '@/lib/api';
 import { date } from '@/lib/format';
 import { useToast } from '@/lib/toast';
@@ -84,7 +84,9 @@ export default function DiscountsPage() {
                     <td className="actions">
                       <div className="flex gap-1">
                         <button className="btn btn-ghost btn-sm" disabled={toggle.isPending} onClick={() => toggle.mutate(c)}>
-                          {c.isActive ? 'Turn off' : 'Turn on'}
+                          <Busy on={toggle.isPending && toggle.variables.id === c.id}>
+                            {c.isActive ? 'Turn off' : 'Turn on'}
+                          </Busy>
                         </button>
                         <button
                           className="btn btn-soft btn-sm"
@@ -131,13 +133,17 @@ export default function DiscountsPage() {
             <div className="flex flex-wrap justify-between gap-2">
               {form.id ? (
                 <button type="button" className="btn btn-ghost text-bad" disabled={remove.isPending} onClick={() => remove.mutate(form.id!)}>
-                  Delete
+                  <Busy on={remove.isPending}>
+                    Delete
+                  </Busy>
                 </button>
               ) : (
                 <span />
               )}
               <button className="btn btn-primary" disabled={save.isPending}>
-                Save
+                <Busy on={save.isPending}>
+                  Save
+                </Busy>
               </button>
             </div>
           </form>

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ALL_PERMISSIONS, normalizePermissions } from '../common/permissions';
 import type { User } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
-import type { AuthUser } from '../common/interfaces/auth-user.interface';
+import { STAFF_ROLES, type AuthUser } from '../common/interfaces/auth-user.interface';
 
 @Injectable()
 export class UsersService {
@@ -12,19 +12,15 @@ export class UsersService {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
-  /** People sign in with either their email or their username. */
-  findByLogin(login: string): Promise<User | null> {
+  /** Staff sign in with their username or email. A member with the same one is a different account. */
+  findStaff(login: string): Promise<User | null> {
     const value = login.trim().toLowerCase().replace(/^@/, '');
-    return value.includes('@')
-      ? this.prisma.user.findUnique({ where: { email: value } })
-      : this.prisma.user.findUnique({ where: { username: value } });
+    return this.prisma.user.findFirst({
+      where: { role: { in: STAFF_ROLES }, ...(value.includes('@') ? { email: value } : { username: value }) },
+    });
   }
 
-  /** `asMember`: a staff account signed in on the member site gets a plain member's rights. */
-  toAuthUser(user: User, asMember = false): AuthUser {
-    if (asMember) {
-      return { ...this.toAuthUser(user), role: 'USER', permissions: [], mustChangePassword: false };
-    }
+  toAuthUser(user: User): AuthUser {
     return {
       id: user.id,
       username: user.username,

@@ -1,5 +1,5 @@
 'use client';
-import { ErrorBox, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, PageLoader } from '@/components/ui';
 import { DetailFields } from './detail-fields';
 import { ImagePanel } from './image-panel';
 import { PublishOptions } from './publish-options';
@@ -37,7 +37,9 @@ export function UploadForm() {
 
           <div className="flex gap-3 pt-2">
             <button className="btn btn-primary h-12 min-w-0 flex-1 text-base" disabled={!!busy}>
-              {busy ?? (existing.data?.status === 'PUBLISHED' ? 'Save changes' : 'Publish')}
+              <Busy on={!!busy}>
+                {busy ?? (existing.data?.status === 'PUBLISHED' ? 'Save changes' : 'Publish')}
+              </Busy>
             </button>
             {existing.data?.status !== 'PUBLISHED' && (
               <button type="button" className="btn btn-soft h-12" disabled={!!busy} onClick={() => void save(false)}>

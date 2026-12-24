@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { PageHeader, StatusPill, TableCard } from '@/components/admin';
-import { ErrorBox, Field, Modal, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field, Modal, PageLoader } from '@/components/ui';
 import { del, get, patch, post } from '@/lib/api';
 import { ROLE_LABEL, useStaff, type Permission, type Role } from '@/lib/auth';
 import { dateTime } from '@/lib/format';
@@ -350,7 +350,9 @@ export default function StaffPage() {
           {fields()}
           <ErrorBox error={createM.error} />
           <button className="btn btn-primary w-full" disabled={createM.isPending}>
-            {createM.isPending ? 'Creating…' : 'Create account and send sign-in details'}
+            <Busy on={createM.isPending} label="Creating…">
+              Create account and send sign-in details
+            </Busy>
           </button>
         </form>
       </Modal>
@@ -367,7 +369,9 @@ export default function StaffPage() {
             {fields(dialog.row)}
             <ErrorBox error={editM.error} />
             <button className="btn btn-primary w-full" disabled={editM.isPending}>
-              Save
+              <Busy on={editM.isPending}>
+                Save
+              </Busy>
             </button>
           </form>
         )}
@@ -386,7 +390,9 @@ export default function StaffPage() {
                 Cancel
               </button>
               <button className="btn btn-primary" disabled={resetM.isPending} onClick={() => resetM.mutate(dialog.row)}>
-                Reset password
+                <Busy on={resetM.isPending}>
+                  Reset password
+                </Busy>
               </button>
             </div>
           </div>
@@ -433,7 +439,9 @@ export default function StaffPage() {
                 Cancel
               </button>
               <button className="btn btn-danger" disabled={deleteM.isPending} onClick={() => deleteM.mutate(dialog.row)}>
-                Delete
+                <Busy on={deleteM.isPending}>
+                  Delete
+                </Busy>
               </button>
             </div>
           </div>

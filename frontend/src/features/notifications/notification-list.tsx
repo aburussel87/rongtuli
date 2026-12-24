@@ -2,7 +2,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Empty, ErrorBox, PageLoader } from '@/components/ui';
+import { Busy, Empty, ErrorBox, LoadMore, PageLoader } from '@/components/ui';
 import { get, post, qs } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
 import { nextPage } from '@/lib/pagination';
@@ -35,12 +35,14 @@ export function NotificationList() {
         <h1 className="h1">Notifications</h1>
         {items.some((n) => !n.readAt) && (
           <button className="btn btn-soft btn-sm" disabled={readAll.isPending} onClick={() => readAll.mutate()}>
-            Mark all read
+            <Busy on={readAll.isPending}>
+              Mark all read
+            </Busy>
           </button>
         )}
       </div>
       <ErrorBox error={q.error} />
-      {items.length === 0 && <Empty title="You're all caught up" body="Sales, commission updates, follows and comments show up here." action={<Link href="/" className="btn btn-primary">Back to feed</Link>} />}
+      {items.length === 0 && <Empty title="You're all caught up" body="Sales, commission updates, follows, likes and comments show up here." action={<Link href="/" className="btn btn-primary">Back to feed</Link>} />}
       <ul className="card divide-y divide-line overflow-hidden p-0">
         {items.map((n) => (
           <li key={n.id}>
@@ -54,13 +56,7 @@ export function NotificationList() {
           </li>
         ))}
       </ul>
-      {q.hasNextPage && (
-        <div className="mt-5 text-center">
-          <button className="btn btn-soft" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
-            Show older
-          </button>
-        </div>
-      )}
+      <LoadMore query={q} />
     </div>
   );
 }

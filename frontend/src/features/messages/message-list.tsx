@@ -1,14 +1,24 @@
 'use client';
 import { Avatar } from '@/components/ui';
 import type { Message, ThreadPerson } from '@/lib/types';
-import { chatTime, fullTime, gapAfter, sameSender } from './chat-time';
+import { chatTime, gapAfter, sameSender } from './chat-time';
+import { MessageBubble, type MessageActions } from './message-bubble';
 import { TypingBubble } from './typing-bubble';
 
 function TimeLine({ at }: { at: string }) {
   return <p className="mb-2 mt-4 text-center text-[11px] font-semibold text-muted first:mt-0">{chatTime(at)}</p>;
 }
 
-export function MessageList({ msgs, others, typingPeople, myId }: { msgs: Message[]; others: ThreadPerson[]; typingPeople: ThreadPerson[]; myId: string | undefined }) {
+export function MessageList({ conversationId, msgs, others, typingPeople, myId, actions }: {
+  conversationId: string;
+  msgs: Message[];
+  others: ThreadPerson[];
+  typingPeople: ThreadPerson[];
+  myId: string | undefined;
+  actions: MessageActions;
+}) {
+  const names = new Map(others.map((p) => [p.id, p.displayName]));
+  if (myId) names.set(myId, 'You');
   // Read receipt: shown under my latest message.
   const myLast = [...msgs].reverse().find((m) => !m.isSystem && m.sender?.id === myId);
   const lastOverall = [...msgs].reverse().find((m) => !m.isSystem);
@@ -40,7 +50,7 @@ export function MessageList({ msgs, others, typingPeople, myId }: { msgs: Messag
           ? `${sameAsPrev ? 'rounded-tr-md' : ''} ${sameAsNext ? 'rounded-br-md' : ''}`
           : `${sameAsPrev ? 'rounded-tl-md' : ''} ${sameAsNext ? 'rounded-bl-md' : ''}`;
         return (
-          <li key={m.id} className={sameAsPrev ? 'mt-0.5' : 'mt-3 first:mt-0'}>
+          <li key={m.id} id={`message-${m.id}`} className={`rounded-2xl transition-colors duration-500 ${sameAsPrev ? 'mt-0.5' : 'mt-3 first:mt-0'}`}>
             {showTime && <TimeLine at={m.createdAt} />}
             <div className={`flex w-full items-end gap-2 ${mine ? 'justify-end' : 'justify-start'}`}>
               {!mine &&
@@ -51,14 +61,7 @@ export function MessageList({ msgs, others, typingPeople, myId }: { msgs: Messag
                     <Avatar name={m.sender.displayName} username={m.sender.username} url={m.sender.avatarUrl} size={28} />
                   </span>
                 ))}
-              <div
-                title={fullTime(m.createdAt)}
-                className={`w-fit max-w-[78%] whitespace-pre-wrap break-words rounded-[20px] px-3.5 py-2 text-[15px] leading-snug sm:max-w-[65%] ${corners} ${
-                  mine ? 'bg-primary text-white' : 'bg-surface text-ink shadow-[var(--shadow-soft)]'
-                }`}
-              >
-                {m.body}
-              </div>
+              <MessageBubble m={m} conversationId={conversationId} mine={mine} first={i === 0} corners={corners} names={names} myId={myId} actions={actions} />
             </div>
             {m.id === myLast?.id && receipt && (
               <p className={`mt-1 text-right text-[11px] ${seenBy.length ? 'font-semibold text-primary' : 'text-muted'}`}>{receipt}</p>

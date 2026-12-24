@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, RatingPicker } from '@/components/ui';
+import { Busy, ErrorBox, Field, Modal, RatingPicker } from '@/components/ui';
 import type { OrderState } from './use-order';
 
 export function OrderDialogs({ orderId, order }: { orderId: string; order: OrderState }) {
@@ -25,7 +25,9 @@ export function OrderDialogs({ orderId, order }: { orderId: string; order: Order
           </Field>
           <ErrorBox error={act.error} />
           <button className="btn btn-primary w-full" disabled={act.isPending}>
-            Save and tell the buyer
+            <Busy on={act.isPending}>
+              Save and tell the buyer
+            </Busy>
           </button>
         </form>
       </Modal>
@@ -59,7 +61,9 @@ export function OrderDialogs({ orderId, order }: { orderId: string; order: Order
               Back
             </button>
             <button className={`btn ${modal === 'cancel' ? 'btn-danger' : 'btn-primary'}`} disabled={act.isPending}>
-              {modal === 'cancel' ? 'Cancel order' : 'Open case'}
+              <Busy on={act.isPending}>
+                {modal === 'cancel' ? 'Cancel order' : 'Open case'}
+              </Busy>
             </button>
           </div>
         </form>
@@ -76,7 +80,9 @@ export function OrderDialogs({ orderId, order }: { orderId: string; order: Order
           <textarea className="field" rows={4} required minLength={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="How was the piece, packaging and delivery?" />
           <ErrorBox error={act.error} />
           <button className="btn btn-primary w-full" disabled={act.isPending}>
-            Post review
+            <Busy on={act.isPending}>
+              Post review
+            </Busy>
           </button>
         </form>
       </Modal>

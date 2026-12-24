@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { FooterLinks } from '@/components/layout/footer-links';
-import { Avatar } from '@/components/ui';
+import { Avatar, SectionLoader } from '@/components/ui';
 import { FollowButton } from '@/features/artists/follow-button';
 import { get } from '@/lib/api';
 import type { ArtworkCard } from '@/lib/types';
@@ -13,6 +13,7 @@ export function RightRail() {
   const trending = useQuery({ queryKey: ['trending'], queryFn: () => get<ArtworkCard[]>('/artworks/trending') });
   return (
     <aside className="sticky top-24 space-y-4">
+      {(suggestions.isLoading || trending.isLoading) && <SectionLoader label="Loading suggestions" />}
       {!!suggestions.data?.length && (
         <section className="card p-4">
           <h2 className="mb-3 text-sm font-bold">Artists to follow</h2>

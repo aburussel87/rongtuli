@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Filters, PageHeader, Pager, Select, StatusPill, TableCard, useList } from '@/components/admin';
-import { ErrorBox, Modal, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Modal, PageLoader } from '@/components/ui';
 import { post } from '@/lib/api';
 import { date, money } from '@/lib/format';
 import { useToast } from '@/lib/toast';
@@ -96,7 +96,9 @@ export default function PayoutsPage() {
             Cancel
           </button>
           <button className="btn btn-primary" disabled={release.isPending} onClick={() => release.mutate()}>
-            Release
+            <Busy on={release.isPending}>
+              Release
+            </Busy>
           </button>
         </div>
       </Modal>

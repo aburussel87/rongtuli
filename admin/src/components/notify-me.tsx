@@ -1,85 +1,178 @@
 'use client';
-import { useMutation } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Busy, Modal } from './ui';
 import { can, isSuperAdmin, type Staff } from '@/lib/auth';
-import { disablePush, enablePush, isIosBrowserTab, pushState, type PushState } from '@/lib/push';
-import { PUSH_CONFIGURED } from '@/lib/push-config';
+import { disablePush, enablePush, usePush } from '@/lib/push';
 import { useToast } from '@/lib/toast';
 import { Bell } from './icons';
-import { Modal } from './ui';
 
-type Help = 'ios' | 'blocked';
+/** The iOS share icon (a square with an arrow pointing up), as people see it in Safari and Chrome. */
+const ShareIcon = () => (
+  <svg viewBox="0 0 24 24" className="inline h-5 w-5 align-text-bottom text-primary" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-label="Share">
+    <path d="M12 3v12M8 7l4-4 4 4" />
+    <path d="M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1" />
+  </svg>
+);
 
-/** Staff alerts (new reports, new cases) on this device. Only for staff who handle them. */
-export function NotifyMe({ me }: { me: Staff }) {
+export function IosSteps() {
+  return (
+    <div className="space-y-4 text-sm text-ink-2">
+      <p>On iPhone and iPad, notifications only work from the panel&apos;s Home Screen app, not from a browser tab.</p>
+      <ol className="list-decimal space-y-3 pl-5">
+        <li>
+          Tap <b>Share</b> <ShareIcon /> (Safari: in the toolbar; Chrome: in the address bar).
+        </li>
+        <li>
+          Choose <b>Add to Home Screen</b>, then <b>Add</b>.
+        </li>
+        <li>
+          Open the app from the new Home Screen icon, sign in (it has its own sign-in), and tap <b>Notify me</b>.
+        </li>
+      </ol>
+      <p className="text-xs text-muted">Needs iOS / iPadOS 16.4 or newer.</p>
+    </div>
+  );
+}
+
+export function BlockedSteps() {
+  return (
+    <div className="space-y-3 text-sm text-ink-2">
+      <p>Notifications are blocked for this site, so the browser won&apos;t ask again.</p>
+      <ul className="list-disc space-y-2 pl-5">
+        <li>
+          <b>Safari on a Mac:</b> open <b>Safari → Settings → Websites → Notifications</b>, set this site to <b>Allow</b>, then reload this page.
+        </li>
+        <li>
+          <b>Other computers or Android:</b> tap the icon left of the address, open <b>Site settings → Notifications</b>, choose <b>Allow</b>, then reload this page.
+        </li>
+        <li>
+          <b>iPhone / iPad app:</b> open <b>Settings → Notifications</b>, pick the Tulio admin app and turn on <b>Allow Notifications</b>.
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+export type PushHelpKind = 'ios-tab' | 'blocked';
+
+function PushHelp({ kind, onClose }: { kind: PushHelpKind | null; onClose: () => void }) {
+  return (
+    <Modal open={kind !== null} onClose={onClose} title={kind === 'ios-tab' ? 'Get notifications on your iPhone or iPad' : 'Notifications are blocked'}>
+      {kind === 'ios-tab' ? <IosSteps /> : <BlockedSteps />}
+    </Modal>
+  );
+}
+
+/** What every "Notify me" button does: asks the browser, or shows the steps. Render `help` beside it. */
+export function usePushAction() {
+  const state = usePush();
   const toast = useToast();
-  const [state, setState] = useState<PushState | null>(null);
-  const [help, setHelp] = useState<Help | null>(null);
-  useEffect(() => {
-    void pushState().then(setState);
-  }, []);
-  const turnOn = useMutation({
-    mutationFn: enablePush,
-    onSuccess: (next) => {
-      setState(next);
-      if (next === 'on') toast('You’ll get alerts for new reports and cases on this device', { tone: 'good' });
-      if (next === 'blocked') setHelp('blocked');
-    },
-  });
-  const turnOff = useMutation({ mutationFn: disablePush, onSuccess: () => setState('ask') });
+  const [busy, setBusy] = useState(false);
+  const [kind, setKind] = useState<PushHelpKind | null>(null);
+  const turnOn = () => {
+    if (state === 'ios-tab') return setKind('ios-tab');
+    setBusy(true);
+    // Nothing may wait before this call: the question must come straight from the tap. When blocked
+    // it is tried as well, since it may have been allowed in the browser's settings since.
+    enablePush()
+      .then((next) => {
+        if (next === 'on') toast('Notifications are on for this device', { tone: 'good' });
+        else if (next === 'blocked') setKind('blocked');
+        else toast('Your browser didn’t allow notifications. Press the button again and choose Allow.');
+      })
+      .catch((e: Error) => toast(`Notifications could not be turned on: ${e.message}`, { tone: 'bad' }))
+      .finally(() => setBusy(false));
+  };
+  return { state, busy, turnOn, help: <PushHelp kind={kind} onClose={() => setKind(null)} /> };
+}
 
-  const handles = isSuperAdmin(me) || can(me, 'reports') || can(me, 'disputes');
-  if (!PUSH_CONFIGURED || !handles || !state || state === 'off') return null;
-  const helpNeeded: Help | null = state === 'blocked' ? 'blocked' : state === 'unsupported' && isIosBrowserTab() ? 'ios' : null;
-  if (state === 'unsupported' && !helpNeeded) return null;
+/** This device: on or off, or the steps to get there. */
+export function ThisDevice({ why }: { why: string }) {
+  const { state, busy, turnOn, help } = usePushAction();
+  const [turningOff, setTurningOff] = useState(false);
+  if (state === 'hidden') return null;
+  return (
+    <div className="rounded-2xl bg-surface-2/70 p-4 text-sm">
+      {state === 'on' && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 flex-1">
+            <b className="text-good">On</b> for this device.
+          </p>
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            disabled={turningOff}
+            onClick={() => {
+              setTurningOff(true);
+              void disablePush().finally(() => setTurningOff(false));
+            }}
+          >
+            Turn off here
+          </button>
+        </div>
+      )}
+      {state === 'off' && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 flex-1">
+            <b>Off</b> for this device. {why}
+          </p>
+          <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={turnOn}>
+            <Busy on={busy}>Notify me</Busy>
+          </button>
+        </div>
+      )}
+      {state === 'ios-tab' && <IosSteps />}
+      {state === 'blocked' && (
+        <>
+          <BlockedSteps />
+          <button type="button" className="btn btn-soft btn-sm mt-4" disabled={busy} onClick={turnOn}>
+            <Busy on={busy}>I&apos;ve allowed it, try again</Busy>
+          </button>
+        </>
+      )}
+      {help}
+    </div>
+  );
+}
 
+/** Alerts are about new reports and cases, so only for staff who handle them. */
+const getsAlerts = (me: Staff) => isSuperAdmin(me) || can(me, 'reports') || can(me, 'disputes');
+
+/** "Notify me", until this device has alerts on. `compact` is the phone header's version. */
+export function NotifyMe({ me, compact = false }: { me: Staff; compact?: boolean }) {
+  const { state, busy, turnOn, help } = usePushAction();
+  if (state === 'hidden' || !getsAlerts(me)) return null;
+  if (state === 'on') return help;
   return (
     <>
-      {state === 'on' ? (
-        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-white/5 px-2.5 py-2 text-xs text-white/70">
-          <span className="flex items-center gap-1.5">
-            <Bell className="h-3.5 w-3.5" /> Alerts on
-          </span>
-          <button className="font-semibold text-white/80 hover:text-white" disabled={turnOff.isPending} onClick={() => turnOff.mutate()}>
-            Turn off
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          disabled={turnOn.isPending}
-          onClick={() => (state === 'ask' ? turnOn.mutate() : setHelp(helpNeeded))}
-          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white hover:bg-primary-2 disabled:opacity-60"
-        >
-          <Bell className="h-4 w-4" /> Notify me of new reports & cases
-        </button>
-      )}
-      <Modal open={help !== null} onClose={() => setHelp(null)} title={help === 'ios' ? 'Alerts on iPhone and iPad' : 'Notifications are blocked'}>
-        {help === 'ios' ? (
-          <ol className="list-decimal space-y-2 pl-5 text-sm text-ink-2">
-            <li>
-              Tap <b>Share</b> (Safari: in the toolbar; Chrome: in the address bar), then <b>Add to Home Screen</b>.
-            </li>
-            <li>Open the admin panel from that Home Screen icon and sign in.</li>
-            <li>
-              Tap <b>Notify me of new reports &amp; cases</b> and allow notifications.
-            </li>
-          </ol>
-        ) : (
-          <ol className="list-decimal space-y-2 pl-5 text-sm text-ink-2">
-            <li>Tap the icon at the left of the address bar (a lock or sliders), or open the browser’s Site settings for this page.</li>
-            <li>
-              Set <b>Notifications</b> to <b>Allow</b>, reload, and tap <b>Notify me</b> again.
-            </li>
-            <li>On iPhone or iPad: Settings → Notifications → the admin app → Allow Notifications.</li>
-          </ol>
-        )}
-        <div className="mt-5 flex justify-end">
-          <button className="btn btn-soft" onClick={() => setHelp(null)}>
-            Got it
-          </button>
-        </div>
-      </Modal>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={turnOn}
+        title="Alerts for new reports and cases on this device"
+        className={`relative flex items-center justify-center gap-1.5 bg-primary font-bold text-white hover:bg-primary-2 disabled:opacity-60 ${compact ? 'rounded-full px-3 py-1.5 text-xs' : 'mt-3 w-full rounded-xl px-3 py-2 text-sm'}`}
+      >
+        <Busy on={busy}>
+          <Bell className="h-4 w-4" /> Notify me
+        </Busy>
+        <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5" aria-hidden>
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#f3c24a] opacity-75" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#f3c24a]" />
+        </span>
+      </button>
+      {help}
     </>
+  );
+}
+
+/** Profile → Notifications: alerts on or off on this device. */
+export function NotifySettings({ me }: { me: Staff }) {
+  const state = usePush();
+  if (state === 'hidden' || !getsAlerts(me)) return null;
+  return (
+    <section className="card p-5 sm:p-6">
+      <h2 className="h2 mb-4">Notifications</h2>
+      <ThisDevice why="Get alerts for new reports and cases, even with the panel closed." />
+    </section>
   );
 }

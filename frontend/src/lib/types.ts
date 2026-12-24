@@ -261,6 +261,19 @@ export interface Message {
   isSystem: boolean;
   createdAt: string;
   sender: Person | null;
+  deleted?: boolean;
+  // Optional, so the site also works for the moment it is live before a new API version.
+  replyTo?: { id: string; sender: { id: string; displayName: string } | null; preview: string } | null;
+  reactions?: { userId: string; emoji: string }[];
+  attachments?: MessageAttachment[];
+}
+export interface MessageAttachment {
+  id: string;
+  kind: 'IMAGE' | 'FILE';
+  name: string;
+  size: number;
+  width: number | null;
+  height: number | null;
 }
 
 /** A chat participant as seen by another participant: presence and how far they've read. */

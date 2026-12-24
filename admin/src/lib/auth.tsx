@@ -1,7 +1,7 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { ApiError, get, post } from './api';
 import { forgetPushDevice } from './push';
 
@@ -42,7 +42,14 @@ export const can = (me: Pick<Staff, 'role' | 'permissions'> | null | undefined, 
 
 export const ROLE_LABEL: Record<Role, string> = { USER: 'Member', STAFF: 'Staff', SUPER_ADMIN: 'Super admin' };
 
-/** The signed-in staff member, or null (also null for member accounts). */
+const never = () => () => {};
+/**
+ * False on the server and while the browser takes over its HTML. The header can know who is signed
+ * in before a page below it has woken up, and that page must first match what the server sent.
+ */
+const useAwake = () => useSyncExternalStore(never, () => true, () => false);
+
+/** The signed-in staff member, or null. */
 export function useStaff() {
   const q = useQuery({
     queryKey: ['me'],
@@ -56,8 +63,9 @@ export function useStaff() {
     },
     staleTime: 60_000,
   });
+  const awake = useAwake();
   const me = q.data && isStaff(q.data.role) ? q.data : null;
-  return { me, loading: q.isLoading, signedInNonStaff: !!q.data && !me };
+  return { me: awake ? me : null, loading: !awake || q.isLoading };
 }
 
 export function useLogout() {

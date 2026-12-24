@@ -1,6 +1,6 @@
 'use client';
 import { Laptop, Phone } from '@/components/icons';
-import { ErrorBox, PageLoader, Pill } from '@/components/ui';
+import { Busy, ErrorBox, PageLoader, Pill } from '@/components/ui';
 import { date, timeAgo } from '@/lib/format';
 import { useDevices, type Device } from './use-devices';
 
@@ -28,7 +28,9 @@ export function DeviceList() {
         </div>
         {devices.length > 1 && (
           <button className="btn btn-soft btn-sm" disabled={signOutOthers.isPending} onClick={() => signOutOthers.mutate()}>
-            Sign out all others
+            <Busy on={signOutOthers.isPending}>
+              Sign out all others
+            </Busy>
           </button>
         )}
       </div>
@@ -53,7 +55,9 @@ export function DeviceList() {
               </div>
               {d.current ? (
                 <button className="btn btn-ghost btn-sm" disabled={trust.isPending} onClick={() => trust.mutate(!d.trusted)}>
-                  {d.trusted ? 'Stop trusting' : 'Trust this device'}
+                  <Busy on={trust.isPending}>
+                    {d.trusted ? 'Stop trusting' : 'Trust this device'}
+                  </Busy>
                 </button>
               ) : (
                 <button
@@ -62,7 +66,9 @@ export function DeviceList() {
                   disabled={signOut.isPending && signOut.variables === d.id}
                   onClick={() => signOut.mutate(d.id)}
                 >
-                  Sign out
+                  <Busy on={signOut.isPending && signOut.variables === d.id}>
+                    Sign out
+                  </Busy>
                 </button>
               )}
             </li>

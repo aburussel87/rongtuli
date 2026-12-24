@@ -77,7 +77,7 @@ export class SessionsService {
 
   async list(user: AuthUser): Promise<SessionView[]> {
     const rows = await this.prisma.session.findMany({
-      where: { ...this.visibleTo(user), expiresAt: { gt: new Date() } },
+      where: { userId: user.id, expiresAt: { gt: new Date() } },
       orderBy: { lastSeenAt: 'desc' },
     });
     const views = rows.map((s) => ({
@@ -99,14 +99,14 @@ export class SessionsService {
 
   /** Signs out one of the account's devices. */
   async revoke(user: AuthUser, id: string): Promise<void> {
-    const { count } = await this.prisma.session.deleteMany({ where: { AND: [this.visibleTo(user), { id }] } });
+    const { count } = await this.prisma.session.deleteMany({ where: { userId: user.id, id } });
     if (!count) throw new NotFoundException('That device is already signed out');
   }
 
   /** Signs out every device except the one asking. Returns the ids that were signed out. */
   async revokeOthers(user: AuthUser): Promise<string[]> {
     const others = await this.prisma.session.findMany({
-      where: { AND: [this.visibleTo(user), { id: { not: user.sessionId } }] },
+      where: { userId: user.id, id: { not: user.sessionId } },
       select: { id: true },
     });
     const ids = others.map((s) => s.id);
@@ -125,10 +125,5 @@ export class SessionsService {
   async removeExpired(): Promise<number> {
     const { count } = await this.prisma.session.deleteMany({ where: { expiresAt: { lte: new Date() } } });
     return count;
-  }
-
-  /** Staff on the website have member rights only, so there they can't see or end admin panel sign-ins. */
-  private visibleTo(user: AuthUser): Prisma.SessionWhereInput {
-    return { userId: user.id, ...(user.role === 'USER' ? { isStaff: false } : {}) };
   }
 }

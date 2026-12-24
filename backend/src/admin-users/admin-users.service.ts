@@ -8,7 +8,7 @@ import { MailService } from '../mail/mail.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { BCRYPT_COST, temporaryPassword } from '../auth/password.util';
 import { ALL_PERMISSIONS, DEFAULT_STAFF_PERMISSIONS, PERMISSIONS, normalizePermissions } from '../common/permissions';
-import type { AuthUser } from '../common/interfaces/auth-user.interface';
+import { STAFF_ROLES, type AuthUser } from '../common/interfaces/auth-user.interface';
 import type { CreateStaffDto, UpdateStaffDto } from './dto/admin-user.dto';
 
 const staffSelect = {
@@ -54,7 +54,7 @@ export class AdminUsersService {
 
   async list() {
     const rows = await this.prisma.user.findMany({
-      where: { role: { in: ['STAFF', 'SUPER_ADMIN'] } },
+      where: { role: { in: STAFF_ROLES } },
       orderBy: [{ role: 'desc' }, { createdAt: 'asc' }],
       select: staffSelect,
     });
@@ -63,12 +63,13 @@ export class AdminUsersService {
 
   async create(dto: CreateStaffDto) {
     const taken = await this.prisma.user.findFirst({
-      where: { OR: [{ email: dto.email }, { username: dto.username }] },
+      // Only among staff: a member may have the same email or username.
+      where: { role: { in: STAFF_ROLES }, OR: [{ email: dto.email }, { username: dto.username }] },
       select: { email: true },
     });
     if (taken) {
       throw new ConflictException(
-        taken.email === dto.email ? 'That email already has an account. Use a different email for staff.' : 'That username is taken',
+        taken.email === dto.email ? 'That email already has a staff account' : 'That username is taken',
       );
     }
 
@@ -98,8 +99,8 @@ export class AdminUsersService {
     const losesSuper = target.role === 'SUPER_ADMIN' && (dto.role === 'STAFF' || dto.isActive === false);
     if (losesSuper) await this.assertAnotherSuperAdmin(id);
     if (dto.email && dto.email !== target.email) {
-      const taken = await this.prisma.user.findUnique({ where: { email: dto.email }, select: { id: true } });
-      if (taken) throw new ConflictException('That email already has an account');
+      const taken = await this.prisma.user.findFirst({ where: { role: { in: STAFF_ROLES }, email: dto.email }, select: { id: true } });
+      if (taken) throw new ConflictException('That email already has a staff account');
     }
 
     const role = dto.role ?? target.role;

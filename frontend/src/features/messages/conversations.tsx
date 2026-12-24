@@ -1,5 +1,5 @@
 'use client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { Avatar, Empty, ErrorBox, PageLoader } from '@/components/ui';
@@ -18,7 +18,8 @@ import { ThreadView } from './thread-view';
 export function Conversations({ activeId }: { activeId?: string }) {
   const { me } = useMe();
   const list = useQuery({ queryKey: ['conversations'], queryFn: () => get<ConversationSummary[]>('/conversations') });
-  const thread = useQuery({ queryKey: ['thread', activeId], queryFn: () => fetchThread(activeId!), enabled: !!activeId });
+  const qc = useQueryClient();
+  const thread = useQuery({ queryKey: ['thread', activeId], queryFn: () => fetchThread(qc, activeId!), enabled: !!activeId });
   const other = thread.data?.participants.find((p) => p.id !== me?.id);
   useEffect(() => {
     if (list.data) seedPresence(list.data.flatMap((c) => c.with));

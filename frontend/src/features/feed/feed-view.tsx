@@ -1,7 +1,7 @@
 'use client';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Empty, Spinner } from '@/components/ui';
+import { Empty, LoadMore, Loader } from '@/components/ui';
 import { get, qs } from '@/lib/api';
 import { useMe } from '@/lib/auth';
 import { nextPage } from '@/lib/pagination';
@@ -34,7 +34,7 @@ export function FeedView() {
         )}
         {feed.isLoading && (
           <div className="flex justify-center py-16">
-            <Spinner className="h-8 w-8" />
+            <Loader />
           </div>
         )}
         {!feed.isLoading && posts.length === 0 && (
@@ -43,13 +43,7 @@ export function FeedView() {
         {posts.map((a) => (
           <FeedPost key={a.id} art={a} />
         ))}
-        {feed.hasNextPage && (
-          <div className="flex justify-center">
-            <button className="btn btn-soft" onClick={() => feed.fetchNextPage()} disabled={feed.isFetchingNextPage}>
-              {feed.isFetchingNextPage ? 'Loading…' : 'Load more'}
-            </button>
-          </div>
-        )}
+        <LoadMore query={feed} />
       </div>
       <div className="hidden xl:block">
         <RightRail />

@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { assertImage, processPublicImage } from '../storage/image.util';
-import type { AuthUser } from '../common/interfaces/auth-user.interface';
+import { PUBLIC_MEMBER, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -22,8 +22,6 @@ export const ACTIVE_COMMISSION: Prisma.CommissionWhereInput['status'] = {
   in: ['ACCEPTED', 'IN_PROGRESS', 'SKETCH_REVIEW', 'COLOUR_PASS', 'FINAL_PREVIEW', 'DISPUTED'],
 };
 
-const publicArtist = { isActive: true, role: { not: 'SUPER_ADMIN' as const } };
-
 @Injectable()
 export class ProfilesService {
   constructor(
@@ -34,7 +32,7 @@ export class ProfilesService {
   ) {}
 
   private async findArtist(username: string) {
-    const user = await this.prisma.user.findFirst({ where: { username: username.toLowerCase(), ...publicArtist } });
+    const user = await this.prisma.user.findFirst({ where: { username: username.toLowerCase(), ...PUBLIC_MEMBER } });
     if (!user) throw new NotFoundException('Artist not found');
     return user;
   }
@@ -130,7 +128,7 @@ export class ProfilesService {
   /** Artists directory: used by "Open for commissions" and search. */
   async list(q: ArtistsQueryDto, viewer?: AuthUser) {
     const where: Prisma.UserWhereInput = {
-      ...publicArtist,
+      ...PUBLIC_MEMBER,
       artworks: { some: { status: 'PUBLISHED' } },
       ...(q.commissionsOpen ? { commissionsOpen: true } : {}),
       ...(q.q ? { id: { in: [...(await this.search.people(q.q, { withLocation: true })).keys()] } } : {}),
@@ -182,7 +180,7 @@ export class ProfilesService {
       : [];
     return this.prisma.user.findMany({
       where: {
-        ...publicArtist,
+        ...PUBLIC_MEMBER,
         id: { notIn: [...followed, ...(viewer ? [viewer.id] : [])] },
         artworks: { some: { status: 'PUBLISHED' } },
       },
@@ -292,7 +290,7 @@ export class ProfilesService {
    * straight away; order and payment records stay for the retention period in the privacy policy.
    */
   async closeAccount(user: AuthUser) {
-    if (user.role === 'SUPER_ADMIN') throw new ForbiddenException('The super admin account cannot be closed here');
+    if (user.role !== 'USER') throw new ForbiddenException('Staff accounts are managed in the admin panel');
     const open = await this.prisma.order.count({
       where: { OR: [{ sellerId: user.id }, { buyerId: user.id }], status: { in: ['PAID', 'SHIPPED'] } },
     });

@@ -142,8 +142,9 @@ enum ModerationActionType {
 
 model User {
   id           String  @id @default(uuid()) @db.Uuid
-  email        String  @unique @db.VarChar(254)
-  username     String  @unique @db.VarChar(30)
+  /// Members and staff are separate accounts: the same email or username may be used once in each.
+  email        String  @db.VarChar(254)
+  username     String  @db.VarChar(30)
   /// Staff: bcrypt hash. Members: a random value with no password behind it. Changing it signs the account out everywhere.
   passwordHash String  @map("password_hash") @db.VarChar(100)
   displayName  String  @map("display_name") @db.VarChar(60)
@@ -208,8 +209,11 @@ model User {
   moderationActions   ModerationAction[]   @relation("moderationTarget")
   moderationTaken     ModerationAction[]   @relation("moderationActor")
   pushDevices         PushDevice[]
+  messageReactions    MessageReaction[]
   sessions            Session[]
 
+  @@unique([email, role])
+  @@unique([username, role])
   @@index([role])
   @@index([commissionsOpen])
   @@index([createdAt(sort: Desc)])
@@ -700,14 +704,61 @@ model Message {
   body           String   @db.VarChar(4000)
   // System messages narrate commission steps ("Mira sent a quote").
   isSystem       Boolean  @default(false) @map("is_system")
+  replyToId      String?  @map("reply_to_id") @db.Uuid
+  /// Deleted by its sender, for everyone. The content goes too, unless an open report still needs it.
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender       User?        @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User?               @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  replyTo      Message?            @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]           @relation("MessageReplies")
+  reactions    MessageReaction[]
+  attachments  MessageAttachment[]
 
   @@index([conversationId, createdAt])
   @@index([senderId])
+  @@index([replyToId])
   @@map("messages")
+}
+
+/// One emoji per person per message; picking another replaces it.
+model MessageReaction {
+  messageId String   @map("message_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  emoji     String   @db.VarChar(16)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId])
+  @@map("message_reactions")
+}
+
+enum MessageAttachmentKind {
+  IMAGE
+  FILE
+}
+
+/// A photo or file in a chat. Private storage: the API streams it to people in the chat.
+model MessageAttachment {
+  id        String                @id @default(uuid()) @db.Uuid
+  messageId String                @map("message_id") @db.Uuid
+  kind      MessageAttachmentKind
+  position  Int                   @default(0)
+  path      String                @db.VarChar(300)
+  name      String                @db.VarChar(200)
+  size      Int
+  width     Int?
+  height    Int?
+  createdAt DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, position])
+  @@map("message_attachments")
 }
 
 // ───────────────────────────── Trust & safety ─────────────────────────────

@@ -1,10 +1,17 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { ApiError, get, post } from './api';
 import { forgetPushDevice } from './push';
 import type { Me } from './types';
+
+const never = () => () => {};
+/**
+ * False on the server and while the browser takes over its HTML. The header can know who is signed
+ * in before a page below it has woken up, and that page must first match what the server sent.
+ */
+const useAwake = () => useSyncExternalStore(never, () => true, () => false);
 
 /** The signed-in member, or null. One shared query so every component agrees. */
 export function useMe() {
@@ -20,7 +27,8 @@ export function useMe() {
     },
     staleTime: 60_000,
   });
-  return { me: query.data ?? null, loading: query.isLoading };
+  const awake = useAwake();
+  return { me: (awake && query.data) || null, loading: !awake || query.isLoading };
 }
 
 export function useLogout() {

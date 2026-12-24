@@ -5,7 +5,7 @@ import { io, type Socket } from 'socket.io-client';
 import { ApiError, post } from './api';
 import { useStaff } from './auth';
 import { useToast } from './toast';
-import { syncPush } from './push';
+import { initPush } from './push';
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? 'http://localhost:4000';
 
@@ -38,7 +38,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
   // Keep this browser's alert registration pointed at whoever is signed in.
   useEffect(() => {
-    if (meKey) void syncPush();
+    if (meKey) void initPush();
   }, [meKey]);
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 'use client';
 import type { Order } from '@/lib/types';
 import type { OrderSide, OrderState } from './use-order';
+import { Busy } from '@/components/ui';
 
 export function OrderActions({ o, as, order }: { o: Order; as: OrderSide; order: OrderState }) {
   const { act, setModal } = order;
@@ -16,7 +17,9 @@ export function OrderActions({ o, as, order }: { o: Order; as: OrderSide; order:
       )}
       {as === 'buyer' && o.status === 'SHIPPED' && (
         <button className="btn btn-primary" disabled={act.isPending} onClick={() => act.mutate({ path: 'received' })}>
-          I've received it
+          <Busy on={act.isPending}>
+            I've received it
+          </Busy>
         </button>
       )}
       {o.canReview && (

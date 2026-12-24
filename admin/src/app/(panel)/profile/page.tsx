@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { PageHeader } from '@/components/admin';
 import { DeviceList } from '@/components/device-list';
+import { NotifySettings } from '@/components/notify-me';
 import { Avatar } from '@/components/ui';
 import { ROLE_LABEL, useStaff } from '@/lib/auth';
 
@@ -24,6 +25,7 @@ export default function ProfilePage() {
           Change password
         </Link>
       </section>
+      <NotifySettings me={me} />
       <DeviceList />
     </div>
   );

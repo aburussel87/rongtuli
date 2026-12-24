@@ -15,7 +15,7 @@ import { SettingsService } from '../settings/settings.service';
 import { StorageService } from '../storage/storage.service';
 import { assertImage, EXT_FOR, MIME_FOR, processPublicImage } from '../storage/image.util';
 import { ACTIVE_COMMISSION } from '../profiles/profiles.service';
-import { can, type AuthUser } from '../common/interfaces/auth-user.interface';
+import { PUBLIC_MEMBER, can, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { formatUsd, percentOf } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
@@ -85,7 +85,7 @@ export class CommissionsService {
   /** Everything the "Commission <artist>" page needs before a request is sent. */
   async requestInfo(username: string) {
     const artist = await this.prisma.user.findFirst({
-      where: { username: username.toLowerCase(), isActive: true },
+      where: { username: username.toLowerCase(), ...PUBLIC_MEMBER },
       select: {
         id: true,
         username: true,

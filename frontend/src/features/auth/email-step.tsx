@@ -33,7 +33,9 @@ export function EmailStep({ signIn, joining, next, urlError }: { signIn: EmailSi
 
       <div className="mt-4 space-y-3">
         {providers.isLoading ? (
-          <div className="h-12 animate-pulse rounded-2xl bg-surface-2" />
+          <div className="flex h-12 items-center justify-center text-primary">
+            <Spinner />
+          </div>
         ) : (
           providers.data?.google && (
             // A full page navigation: the API redirects to Google and back.

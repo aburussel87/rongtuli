@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/admin';
-import { ErrorBox, Field, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field, PageLoader } from '@/components/ui';
 import { api, get } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 
@@ -74,7 +74,9 @@ export default function SettingsPage() {
         <p className="text-xs text-muted">The policy pages quote a 10% sales fee, 8% commission fee and 3-day payout delay. Update them if you change these.</p>
         <ErrorBox error={save.error} />
         <button className="btn btn-primary" disabled={save.isPending}>
-          Save settings
+          <Busy on={save.isPending}>
+            Save settings
+          </Busy>
         </button>
       </form>
     </div>

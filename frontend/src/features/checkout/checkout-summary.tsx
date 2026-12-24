@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { ErrorBox } from '@/components/ui';
+import { Busy, ErrorBox } from '@/components/ui';
 import { money } from '@/lib/format';
 import type { Quote } from './types';
 import type { CheckoutState } from './use-checkout';
@@ -81,7 +81,9 @@ export function CheckoutSummary({ q, checkout }: { q: Quote; checkout: CheckoutS
         {q.sellers.length > 1 && <p className="hint">You're buying from {q.sellers.length} artists, so you'll get one order from each.</p>}
         <ErrorBox error={pay.error} />
         <button className="btn btn-primary mt-4 h-12 w-full text-base" disabled={pay.isPending}>
-          {pay.isPending ? 'Placing order…' : `Pay ${money(q.totalCents)}`}
+          <Busy on={pay.isPending} label="Placing order…">
+            {`Pay ${money(q.totalCents)}`}
+          </Busy>
         </button>
         <p className="mt-3 text-center text-xs text-muted">
           By paying you agree to the{' '}

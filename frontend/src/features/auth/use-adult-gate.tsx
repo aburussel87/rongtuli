@@ -1,7 +1,7 @@
 'use client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ErrorBox, Modal } from '@/components/ui';
+import { Busy, ErrorBox, Modal } from '@/components/ui';
 import { post } from '@/lib/api';
 import { useMe } from '@/lib/auth';
 import type { Me } from '@/lib/types';
@@ -38,7 +38,9 @@ export function useAdultGate() {
           I'm under 18
         </button>
         <button className="btn btn-primary" disabled={m.isPending} onClick={() => m.mutate()}>
-          Yes, I'm 18 or older
+          <Busy on={m.isPending}>
+            Yes, I'm 18 or older
+          </Busy>
         </button>
       </div>
     </Modal>

@@ -6,6 +6,7 @@ import type { EnvironmentVariables } from '../../config/env.validation';
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator';
 import { ALLOW_PENDING_PASSWORD_KEY } from '../../common/decorators/roles.decorator';
 import type { AuthUser } from '../../common/interfaces/auth-user.interface';
+import { appOf, readAuthCookie } from '../auth-cookie';
 import { AuthService } from '../auth.service';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -59,7 +60,9 @@ export class JwtAuthGuard implements CanActivate {
   private extractToken(req: Request): { token?: string; fromCookie: boolean } {
     const header = req.headers.authorization;
     if (header?.startsWith('Bearer ')) return { token: header.slice(7).trim(), fromCookie: false };
-    const cookie = req.cookies?.[this.config.get('AUTH_COOKIE_NAME', { infer: true })] as string | undefined;
-    return { token: cookie || undefined, fromCookie: Boolean(cookie) };
+    const app = appOf(req, this.config);
+    const staff = app === 'site' ? undefined : readAuthCookie(req, this.config, true);
+    const cookie = staff ?? (app === 'panel' ? undefined : readAuthCookie(req, this.config, false));
+    return { token: cookie, fromCookie: Boolean(cookie) };
   }
 }

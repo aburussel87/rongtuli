@@ -1,16 +1,17 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Avatar } from '@/components/ui';
+import { Avatar, SectionLoader } from '@/components/ui';
 import { get, qs } from '@/lib/api';
 import type { Paginated } from '@/lib/types';
 import type { ArtistRow } from './types';
 
 export function OpenForCommissions() {
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['artists', 'open'],
     queryFn: () => get<Paginated<ArtistRow>>(`/artists${qs({ commissionsOpen: true, limit: 12 })}`),
   });
+  if (isLoading) return <SectionLoader label="Loading artists" />;
   if (!data?.data.length) return null;
   return (
     <section className="card px-4 py-4 sm:px-5">

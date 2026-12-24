@@ -1,14 +1,15 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { Empty, Stars } from '@/components/ui';
+import { Empty, SectionLoader, Stars } from '@/components/ui';
 import { get, qs } from '@/lib/api';
 import type { Paginated, Review } from '@/lib/types';
 
 export function ReviewList({ username, limit, compactView = false }: { username: string; limit: number; compactView?: boolean }) {
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['reviews', username, limit],
     queryFn: () => get<Paginated<Review>>(`/artists/${username}/reviews${qs({ limit })}`),
   });
+  if (isLoading) return <SectionLoader label="Loading reviews" />;
   if (!data) return null;
   if (data.data.length === 0) return compactView ? null : <Empty title="No reviews yet" body="Reviews appear after orders and commissions are completed." />;
   return (

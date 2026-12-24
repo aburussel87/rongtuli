@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { NoteDialog, PageHeader, StatusPill } from '@/components/admin';
-import { BackLink, ErrorBox, Modal, PageLoader } from '@/components/ui';
+import { BackLink, Busy, ErrorBox, Modal, PageLoader } from '@/components/ui';
 import { get, post } from '@/lib/api';
 import { date, dateTime, money } from '@/lib/format';
 import { useToast } from '@/lib/toast';
@@ -181,7 +181,9 @@ export default function AdminOrderPage() {
             Cancel
           </button>
           <button className="btn btn-primary" disabled={deliver.isPending} onClick={() => deliver.mutate()}>
-            Mark delivered
+            <Busy on={deliver.isPending}>
+              Mark delivered
+            </Busy>
           </button>
         </div>
       </Modal>

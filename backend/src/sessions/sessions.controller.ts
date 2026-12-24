@@ -7,7 +7,7 @@ import { setAuthCookie } from '../auth/auth-cookie';
 import { AuthService } from '../auth/auth.service';
 import { SessionsService } from '../auth/sessions.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import type { AuthUser } from '../common/interfaces/auth-user.interface';
+import { isStaff, type AuthUser } from '../common/interfaces/auth-user.interface';
 import type { EnvironmentVariables } from '../config/env.validation';
 import { RealtimeService } from '../realtime/realtime.service';
 
@@ -35,7 +35,7 @@ export class SessionsController {
   /** "Trust this device", for the browser asking. Sends a new cookie with the new lifetime. */
   @Patch('current')
   async trust(@CurrentUser() user: AuthUser, @Body() dto: TrustDeviceDto, @Res({ passthrough: true }) res: Response) {
-    setAuthCookie(res, this.config, await this.auth.trustDevice(user, dto.trusted));
+    setAuthCookie(res, this.config, await this.auth.trustDevice(user, dto.trusted), isStaff(user.role));
     return this.sessions.list(user);
   }
 

@@ -2,7 +2,7 @@
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ErrorBox, Modal } from '@/components/ui';
+import { Busy, ErrorBox, Modal } from '@/components/ui';
 import { post } from '@/lib/api';
 import { useLogout } from '@/lib/auth';
 import { SettingsSection } from './settings-section';
@@ -38,7 +38,9 @@ export function CloseAccountSection() {
             Keep my account
           </button>
           <button className="btn btn-danger" disabled={close.isPending} onClick={() => close.mutate()}>
-            Close account
+            <Busy on={close.isPending}>
+              Close account
+            </Busy>
           </button>
         </div>
       </Modal>

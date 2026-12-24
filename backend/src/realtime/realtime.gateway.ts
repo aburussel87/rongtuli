@@ -12,7 +12,7 @@ import type { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
 import { isStaff } from '../common/interfaces/auth-user.interface';
 import { PrismaService } from '../database/prisma.service';
-import { roleRoom, sessionRoom, STAFF_ROOM, userRoom, type PresencePayload, type TypingPayload } from './realtime.types';
+import { artworkRoom, roleRoom, sessionRoom, STAFF_ROOM, userRoom, type CommentTypingPayload, type PresencePayload, type TypingPayload } from './realtime.types';
 
 const MAX_CONNECTION_MS = 60 * 60_000;
 /** A page reload or the hourly reconnect shouldn't flash "offline" to the other person. */
@@ -31,11 +31,15 @@ interface SocketState {
   conversations: Map<string, { others: string[]; at: number } | null>;
   lastTyping: Map<string, number>;
   events: number[];
+  /** The artwork page this tab shows; `ready` once the server let it into the room. */
+  artwork: { id: string; ready: boolean; canComment: boolean; typingAt: number } | null;
+  /** How this person appears to others while writing a comment. */
+  person: CommentTypingPayload['user'];
 }
 
 /**
  * Mostly push: the server tells tabs what changed. The only things a browser may send are typing
- * signals, which are checked for membership and rate-limited. The gateway also tracks who is
+ * signals and which artwork page is open; both are checked and rate-limited. The gateway also tracks who is
  * online (in memory: fine for one API instance) and tells conversation partners when that changes.
  * CORS, origin checks and buffer limits are configured on the adapter (see realtime.adapter.ts).
  */
@@ -45,6 +49,8 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   private readonly logger = new Logger(RealtimeGateway.name);
   private readonly timers = new Map<string, NodeJS.Timeout>();
   private readonly state = new Map<string, SocketState>();
+  /** Settles once a new socket was let in or refused. */
+  private readonly admitted = new WeakMap<Socket, Promise<void>>();
   /** userId → number of open sockets. */
   private readonly online = new Map<string, number>();
   private readonly lastSeen = new Map<string, Date>();
@@ -55,7 +61,13 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     private readonly prisma: PrismaService,
   ) {}
 
-  async handleConnection(socket: Socket): Promise<void> {
+  handleConnection(socket: Socket): Promise<void> {
+    const admitted = this.admit(socket);
+    this.admitted.set(socket, admitted);
+    return admitted;
+  }
+
+  private async admit(socket: Socket): Promise<void> {
     const ticket = (socket.handshake.auth as { ticket?: unknown } | undefined)?.ticket;
     // Only short-lived "ws" tickets are accepted; a session token is rejected by verifyToken's type check.
     const verified = typeof ticket === 'string' ? await this.auth.verifyToken(ticket, 'ws') : null;
@@ -64,11 +76,18 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       socket.disconnect(true);
       return;
     }
-    const { authUser } = verified;
+    const { authUser, user } = verified;
     socket.data.userId = authUser.id;
     await socket.join([userRoom(authUser.id), roleRoom(authUser.role), ...(authUser.sessionId ? [sessionRoom(authUser.sessionId)] : [])]);
     if (isStaff(authUser.role)) await socket.join(STAFF_ROOM);
-    this.state.set(socket.id, { userId: authUser.id, conversations: new Map(), lastTyping: new Map(), events: [] });
+    this.state.set(socket.id, {
+      userId: authUser.id,
+      conversations: new Map(),
+      lastTyping: new Map(),
+      events: [],
+      artwork: null,
+      person: { id: authUser.id, username: authUser.username, displayName: authUser.displayName, avatarUrl: user.avatarUrl },
+    });
 
     // Rooms are fixed at connect time, so force a periodic reconnect to pick up any changes.
     this.timers.set(socket.id, setTimeout(() => socket.disconnect(true), MAX_CONNECTION_MS));
@@ -87,6 +106,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     for (const [conversationId, entry] of st.conversations) {
       if (entry && st.lastTyping.has(conversationId)) this.emitTyping(entry.others, { conversationId, userId: st.userId, typing: false });
     }
+    this.stopCommentTyping(st);
     this.wentOffline(st.userId);
   }
 
@@ -96,7 +116,11 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   async onTyping(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
     const st = this.state.get(socket.id);
     if (!st || !this.withinRate(socket, st)) return;
-    const { conversationId, typing } = (body ?? {}) as { conversationId?: unknown; typing?: unknown };
+    const { conversationId, artworkId, typing } = (body ?? {}) as { conversationId?: unknown; artworkId?: unknown; typing?: unknown };
+    if (artworkId !== undefined) {
+      if (typeof typing === 'boolean' && st.artwork?.id === artworkId) this.commentTyping(st, typing);
+      return;
+    }
     if (typeof conversationId !== 'string' || !UUID_RE.test(conversationId) || typeof typing !== 'boolean') return;
 
     const now = Date.now();
@@ -111,6 +135,60 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
     const others = await this.othersIn(st, conversationId);
     if (others?.length) this.emitTyping(others, { conversationId, userId: st.userId, typing });
+  }
+
+  // ───────────── Open artwork pages: live comments ─────────────
+
+  /** The tab opened an artwork's page (or left it, with null). One artwork per tab. Answers whether it's let in. */
+  @SubscribeMessage('watch-artwork')
+  async onWatchArtwork(@ConnectedSocket() socket: Socket, @MessageBody() id: unknown): Promise<boolean> {
+    // A page asks as soon as it connects, which can be before the ticket check is done.
+    await this.admitted.get(socket);
+    const st = this.state.get(socket.id);
+    if (!st || !this.withinRate(socket, st)) return false;
+    if (st.artwork) {
+      this.stopCommentTyping(st);
+      await socket.leave(artworkRoom(st.artwork.id));
+      st.artwork = null;
+    }
+    if (typeof id !== 'string' || !UUID_RE.test(id)) return false;
+    const watching = { id, ready: false, canComment: false, typingAt: 0 };
+    st.artwork = watching;
+    const artwork = await this.prisma.artwork.findFirst({
+      where: { id, OR: [{ status: 'PUBLISHED', artist: { isActive: true } }, { artistId: st.userId }] },
+      select: { allowComments: true },
+    });
+    // The tab may have moved on, or closed, meanwhile.
+    if (st.artwork !== watching || !socket.connected) return false;
+    if (!artwork) {
+      st.artwork = null;
+      return false;
+    }
+    await socket.join(artworkRoom(id));
+    watching.canComment = artwork.allowComments;
+    watching.ready = true;
+    return true;
+  }
+
+  private commentTyping(st: SocketState, typing: boolean) {
+    const art = st.artwork;
+    if (!art?.ready || !art.canComment) return;
+    if (!typing) return this.stopCommentTyping(st);
+    const now = Date.now();
+    if (now - art.typingAt < TYPING_MIN_GAP_MS) return;
+    art.typingAt = now;
+    this.emitCommentTyping(art.id, st, true);
+  }
+
+  private stopCommentTyping(st: SocketState) {
+    if (!st.artwork?.typingAt) return;
+    st.artwork.typingAt = 0;
+    this.emitCommentTyping(st.artwork.id, st, false);
+  }
+
+  private emitCommentTyping(artworkId: string, st: SocketState, typing: boolean) {
+    const payload: CommentTypingPayload = { artworkId, user: st.person, typing };
+    this.server?.to(artworkRoom(artworkId)).except(userRoom(st.userId)).emit('comment-typing', payload);
   }
 
   /** Other participants of a conversation the socket's user belongs to, or null if they don't. */

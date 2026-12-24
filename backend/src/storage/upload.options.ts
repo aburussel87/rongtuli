@@ -24,3 +24,12 @@ export const ImageMulterModule = MulterModule.registerAsync({
     },
   }),
 });
+
+export const MAX_MESSAGE_FILES = 5;
+const MAX_MESSAGE_FILE_MB = 15;
+
+/** Photos and files in chat. Which types are allowed is decided from the content and name in MessageFilesService. */
+export const MessageFilesMulterModule = MulterModule.register({
+  storage: memoryStorage(),
+  limits: { fileSize: MAX_MESSAGE_FILE_MB * 1024 * 1024, files: MAX_MESSAGE_FILES, fields: 5 },
+});

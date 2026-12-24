@@ -1,28 +1,33 @@
 'use client';
+import { useSyncExternalStore } from 'react';
 import { api, post } from './api';
 import { FIREBASE_CONFIG, FIREBASE_VAPID_KEY, PUSH_CONFIGURED } from './push-config';
 
 const TOKEN_KEY = 'tulio.pushToken';
 
+/**
+ * Notifications on this device. One shared state for every control (header button, settings), so
+ * turning them on in one place updates the others.
+ */
 export type PushState =
-  | 'off' // not set up on the server side of the site
-  | 'unsupported' // this browser can't (e.g. iPhone Safari outside the Home Screen app)
-  | 'blocked' // the person said no; only browser settings can undo it
-  | 'ask' // can ask
-  | 'on'; // this browser gets notifications
+  | 'hidden' // not set up, not worked out yet, or this browser can't: show nothing
+  | 'ios-tab' // iPhone/iPad browser tab: only the Home Screen app can, so show how
+  | 'off' // can be turned on with a tap
+  | 'blocked' // the person said no: explain how to allow it again
+  | 'on';
 
-/** Where push stands on this browser. */
-export async function pushState(): Promise<PushState> {
-  if (!PUSH_CONFIGURED) return 'off';
-  // iPhone/iPad allow push only in the Home Screen app, whatever a browser tab appears to support.
-  if (isIosBrowserTab()) return 'unsupported';
-  if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
-  const { isSupported } = await import('firebase/messaging');
-  if (!(await isSupported().catch(() => false))) return 'unsupported';
-  if (Notification.permission === 'denied') return 'blocked';
-  if (Notification.permission === 'granted' && localStorage.getItem(TOKEN_KEY)) return 'on';
-  return 'ask';
+let state: PushState = 'hidden';
+const listeners = new Set<() => void>();
+function set(next: PushState) {
+  if (state === next) return;
+  state = next;
+  listeners.forEach((l) => l());
 }
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+export const usePush = (): PushState => useSyncExternalStore(subscribe, () => state, () => 'hidden');
 
 /** iPhone or iPad (iPadOS reports itself as a Mac, so touch support tells them apart). */
 export function isIosDevice(): boolean {
@@ -49,43 +54,59 @@ async function currentToken(): Promise<string> {
   return getToken(getMessaging(app), { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration });
 }
 
-/** Ask for permission (must run from a click) and register this browser. */
-export async function enablePush(): Promise<PushState> {
-  const state = await pushState();
-  if (state === 'off' || state === 'unsupported' || state === 'blocked') return state;
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'ask';
+async function registerDevice(): Promise<void> {
   const token = await currentToken();
   await post('/push/devices', { token });
   localStorage.setItem(TOKEN_KEY, token);
-  return 'on';
 }
 
-/** Stop notifications on this browser. */
+async function browserCanPush(): Promise<boolean> {
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+  const { isSupported } = await import('firebase/messaging');
+  return isSupported().catch(() => false);
+}
+
+/**
+ * After sign-in: works out what this device can do. If notifications are on here, registers it again
+ * quietly, for whoever is signed in now. Never asks: browsers punish questions that don't come from a tap.
+ */
+export async function initPush(): Promise<void> {
+  if (!PUSH_CONFIGURED) return;
+  if (isIosBrowserTab()) return set('ios-tab');
+  if (!(await browserCanPush())) return set('hidden');
+  if (Notification.permission === 'denied') return set('blocked');
+  // Allowed but without a saved token: they turned it off here.
+  if (Notification.permission !== 'granted' || !localStorage.getItem(TOKEN_KEY)) return set('off');
+  set('on');
+  await registerDevice().catch(() => set('off'));
+}
+
+/**
+ * Turn on. Call straight from a tap: the browser's question must be the first thing that happens,
+ * before anything is awaited, or Safari refuses without asking.
+ */
+export async function enablePush(): Promise<PushState> {
+  await Notification.requestPermission();
+  // Read back rather than trusting the answer: closing the question isn't the same as blocking.
+  if (Notification.permission === 'granted') {
+    await registerDevice();
+    set('on');
+  } else {
+    set(Notification.permission === 'denied' ? 'blocked' : 'off');
+  }
+  return state;
+}
+
+/** Turn off on this device only. */
 export async function disablePush(): Promise<void> {
   const token = localStorage.getItem(TOKEN_KEY);
   localStorage.removeItem(TOKEN_KEY);
+  set('off');
   if (!token) return;
   await api('/push/devices', { method: 'DELETE', body: { token } }).catch(() => undefined);
   const [{ getApps }, { getMessaging, deleteToken }] = await Promise.all([import('firebase/app'), import('firebase/messaging')]);
   const app = getApps()[0];
   if (app) await deleteToken(getMessaging(app)).catch(() => undefined);
-}
-
-/**
- * After sign-in: if this browser already allowed notifications, re-register quietly (tokens
- * change from time to time, and another member may have used this browser before).
- */
-export async function syncPush(): Promise<void> {
-  if (!PUSH_CONFIGURED || typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
-  if (!localStorage.getItem(TOKEN_KEY)) return; // they turned it off here
-  try {
-    const token = await currentToken();
-    await post('/push/devices', { token });
-    localStorage.setItem(TOKEN_KEY, token);
-  } catch {
-    // Best effort; the Settings page shows the real state.
-  }
 }
 
 /** Before signing out: this browser should stop getting the member's notifications. Keeps the choice for next sign-in. */

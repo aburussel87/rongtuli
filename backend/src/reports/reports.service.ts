@@ -6,6 +6,8 @@ import { can, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
 import { truncate } from '../common/utils/string';
+import { MessageFilesService } from '../conversations/message-files.service';
+import { previewSelect, previewText } from '../conversations/message-view';
 import { ModerationService } from './moderation.service';
 import type { CreateReportDto, ReportsQueryDto, ResolveReportDto } from './reports.dto';
 
@@ -15,6 +17,7 @@ export class ReportsService {
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeService,
     private readonly moderation: ModerationService,
+    private readonly messageFiles: MessageFilesService,
   ) {}
 
   /** Who owns the reported thing, and a label moderators can read even after it's removed. */
@@ -36,9 +39,9 @@ export class ReportsService {
         return { ownerId: u.id, label: `User: @${u.username}`, link: `/@${u.username}` };
       }
       case 'MESSAGE': {
-        const m = await this.prisma.message.findUnique({ where: { id }, select: { senderId: true, body: true } });
+        const m = await this.prisma.message.findUnique({ where: { id }, select: { senderId: true, ...previewSelect } });
         if (!m) throw new NotFoundException('Message not found');
-        return { ownerId: m.senderId, label: `Message: ${truncate(m.body, 150)}` };
+        return { ownerId: m.senderId, label: `Message: ${truncate(previewText({ ...m, deletedAt: null }), 150)}` };
       }
     }
   }
@@ -166,6 +169,11 @@ export class ReportsService {
       where: { targetId: report.targetId, status: 'OPEN' },
       data: { status: updated.status, resolution: `Handled with report ${id.slice(0, 8)}`, resolvedById: actor.id, resolvedAt: new Date() },
     });
+    if (report.targetType === 'MESSAGE') {
+      // Its sender deleted it while we were looking at it: nobody needs the content any more.
+      const deleted = await this.prisma.message.count({ where: { id: report.targetId, deletedAt: { not: null } } });
+      if (deleted) await this.messageFiles.erase(report.targetId);
+    }
     if (report.reporterId) {
       await this.realtime.notify(report.reporterId, {
         text:
@@ -179,7 +187,17 @@ export class ReportsService {
 
   private async removeContent(type: ReportTarget, id: string) {
     if (type === 'ARTWORK') await this.prisma.artwork.updateMany({ where: { id }, data: { status: 'REMOVED' } });
-    if (type === 'COMMENT') await this.prisma.comment.updateMany({ where: { id }, data: { isHidden: true } });
-    if (type === 'MESSAGE') await this.prisma.message.updateMany({ where: { id }, data: { body: '[removed by moderators]' } });
+    if (type === 'COMMENT') {
+      const hidden = await this.prisma.comment.updateManyAndReturn({ where: { id }, data: { isHidden: true }, select: { artworkId: true } });
+      for (const c of hidden) this.realtime.commentRemoved(c.artworkId, id);
+    }
+    if (type === 'MESSAGE') {
+      const files = await this.prisma.messageAttachment.findMany({ where: { messageId: id }, select: { path: true } });
+      await this.prisma.$transaction([
+        this.prisma.message.updateMany({ where: { id }, data: { body: '[removed by moderators]' } }),
+        this.prisma.messageAttachment.deleteMany({ where: { messageId: id } }),
+      ]);
+      await this.messageFiles.discard(files);
+    }
   }
 }

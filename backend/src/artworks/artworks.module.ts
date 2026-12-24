@@ -3,11 +3,12 @@ import { ImageMulterModule } from '../storage/upload.options';
 import { ArtworksController } from './artworks.controller';
 import { ArtworksService } from './artworks.service';
 import { CommentsService } from './comments.service';
+import { LikeNoticesService } from './like-notices.service';
 
 @Module({
   imports: [ImageMulterModule],
   controllers: [ArtworksController],
-  providers: [ArtworksService, CommentsService],
+  providers: [LikeNoticesService, ArtworksService, CommentsService],
   exports: [ArtworksService],
 })
 export class ArtworksModule {}

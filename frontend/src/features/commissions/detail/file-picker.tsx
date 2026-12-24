@@ -2,13 +2,16 @@
 import { useRef } from 'react';
 import { Upload } from '@/components/icons';
 import { IMAGE_ACCEPT } from '@/lib/images';
+import { Busy } from '@/components/ui';
 
-export function FilePicker({ label, onPick, busy }: { label: string; onPick: (f: File) => void; busy: boolean }) {
+export function FilePicker({ label, onPick, busy, disabled }: { label: string; onPick: (f: File) => void; busy: boolean; disabled: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button type="button" className="btn btn-primary" disabled={busy} onClick={() => ref.current?.click()}>
-        <Upload size={16} /> {busy ? 'Uploading…' : label}
+      <button type="button" className="btn btn-primary" disabled={disabled} onClick={() => ref.current?.click()}>
+        <Busy on={busy} label="Uploading…">
+          <Upload size={16} /> {label}
+        </Busy>
       </button>
       <input
         ref={ref}

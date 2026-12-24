@@ -40,6 +40,7 @@ export class CommentsService {
       data: { artworkId, authorId: user.id, body: text },
       select: commentSelect,
     });
+    this.realtime.commentAdded({ artworkId, comment });
     await this.realtime.notify(
       artwork.artistId,
       { text: `${user.displayName} commented on “${artwork.title}”: ${truncate(text, 80)}`, link: `/art/${artwork.slug}` },
@@ -52,13 +53,14 @@ export class CommentsService {
   async remove(user: AuthUser, id: string) {
     const comment = await this.prisma.comment.findUnique({
       where: { id },
-      select: { id: true, authorId: true, artwork: { select: { artistId: true } } },
+      select: { id: true, authorId: true, artworkId: true, artwork: { select: { artistId: true } } },
     });
     if (!comment) throw new NotFoundException('Comment not found');
     if (comment.authorId !== user.id && comment.artwork.artistId !== user.id && !can(user, 'reports')) {
       throw new ForbiddenException('You cannot delete this comment');
     }
     await this.prisma.comment.delete({ where: { id } });
+    this.realtime.commentRemoved(comment.artworkId, id);
     return { id, deleted: true };
   }
 }

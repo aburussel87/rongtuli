@@ -8,8 +8,8 @@ import type { EnvironmentVariables } from '../config/env.validation';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { AllowPendingPassword } from '../common/decorators/roles.decorator';
-import type { AuthUser } from '../common/interfaces/auth-user.interface';
-import { authCookieOptions, setAuthCookie, type SessionToken } from './auth-cookie';
+import { isStaff, type AuthUser } from '../common/interfaces/auth-user.interface';
+import { appOf, authCookieOptions, cookieName, readAuthCookie, setAuthCookie, type SessionToken } from './auth-cookie';
 import { AuthService } from './auth.service';
 import { EmailCodeService } from './email-code.service';
 import { GoogleService } from './google.service';
@@ -145,7 +145,7 @@ export class AuthController {
   @HttpCode(200)
   async staffLogin(@Body() dto: StaffLoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const result = await this.auth.staffLogin(dto, this.device(req, dto.trust));
-    await this.signIn(req, res, result.session);
+    await this.signIn(req, res, result.session, true);
     return { user: result.user };
   }
 
@@ -159,7 +159,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.auth.changePassword(user, dto);
-    setAuthCookie(res, this.config, result.session);
+    setAuthCookie(res, this.config, result.session, true);
     return { user: result.user };
   }
 
@@ -168,9 +168,10 @@ export class AuthController {
   @Public()
   @Post('logout')
   @HttpCode(200)
-  async logout(@CurrentUser() user: AuthUser | undefined, @Res({ passthrough: true }) res: Response) {
+  async logout(@CurrentUser() user: AuthUser | undefined, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     if (user?.sessionId) await this.sessions.end(user.sessionId);
-    res.clearCookie(this.config.get('AUTH_COOKIE_NAME', { infer: true }), authCookieOptions(this.config));
+    const staff = user ? isStaff(user.role) : appOf(req, this.config) === 'panel';
+    res.clearCookie(cookieName(this.config, staff), authCookieOptions(this.config));
     return { ok: true };
   }
 
@@ -206,8 +207,8 @@ export class AuthController {
   }
 
   /** Hands the browser its new session. The one it had before, if any, ends. */
-  private async signIn(req: Request, res: Response, session: SessionToken) {
-    await this.auth.endPrevious(req.cookies?.[this.config.get('AUTH_COOKIE_NAME', { infer: true })] as string | undefined);
-    setAuthCookie(res, this.config, session);
+  private async signIn(req: Request, res: Response, session: SessionToken, staff = false) {
+    await this.auth.endPrevious(readAuthCookie(req, this.config, staff));
+    setAuthCookie(res, this.config, session, staff);
   }
 }

@@ -7,8 +7,8 @@ import { ApiError, post } from './api';
 import { useMe } from './auth';
 import { clearTyping, setPresence, setTyping, type Presence } from './presence';
 import { useToast, type ToastSender } from './toast';
-import { addMessageToCache, markReadInCache } from './chat-cache';
-import { syncPush } from './push';
+import { addMessageToCache, markDeletedInCache, markReadInCache, setReactionInCache } from './chat-cache';
+import { initPush } from './push';
 import type { Message, Thread } from './types';
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? 'http://localhost:4000';
@@ -50,7 +50,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
   // Keep this browser's push registration pointed at whoever is signed in.
   useEffect(() => {
-    if (me?.id) void syncPush();
+    if (me?.id) void initPush();
   }, [me?.id]);
 
   useEffect(() => {
@@ -129,6 +129,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       if (message.sender) setTyping(conversationId, message.sender.id, false);
       addMessageToCache(qc, conversationId, message, me?.id);
     });
+    socket.on('reaction', (r: { conversationId: string; messageId: string; userId: string; emoji: string | null }) => setReactionInCache(qc, r));
+    socket.on('message-deleted', (r: { conversationId: string; messageId: string }) => markDeletedInCache(qc, r));
     socket.on('read', (r: { conversationId: string; userId: string; at: string }) => {
       // I read it (maybe in another tab): clear the unread dot and badge.
       if (r.userId === me?.id) markReadInCache(qc, r.conversationId);

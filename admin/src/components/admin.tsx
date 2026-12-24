@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { get, qs } from '@/lib/api';
 import { humanize, tone } from '@/lib/format';
-import { ErrorBox, Field, Modal } from './ui';
+import { Busy, ErrorBox, Field, Modal } from './ui';
 
 export interface Paginated<T> {
   data: T[];
@@ -141,7 +141,9 @@ export function NoteDialog({
             Cancel
           </button>
           <button className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} disabled={pending}>
-            {confirm}
+            <Busy on={pending}>
+              {confirm}
+            </Busy>
           </button>
         </div>
       </form>
