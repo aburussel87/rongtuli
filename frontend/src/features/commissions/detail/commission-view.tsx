@@ -49,9 +49,11 @@ export function CommissionView({ id }: { id: string }) {
           <CommissionWorkCard c={c} commission={commission} />
 
           {c.conversationId && (
-            <section className="card p-4 sm:p-5">
+            <section>
               <h2 className="h2 mb-3">Messages</h2>
-              <ThreadView id={c.conversationId} />
+              <div className="flex h-[min(38rem,80dvh)] flex-col overflow-hidden rounded-2xl border border-line">
+                <ThreadView key={c.conversationId} id={c.conversationId} />
+              </div>
             </section>
           )}
         </div>

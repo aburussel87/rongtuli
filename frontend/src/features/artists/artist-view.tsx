@@ -1,5 +1,6 @@
 'use client';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { Brush, Images, Star, Tag, User } from '@/components/icons';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Empty, LoadMore, PageLoader, Tabs } from '@/components/ui';
@@ -44,11 +45,11 @@ export function ArtistView({ username }: { username: string }) {
           value={tab}
           onChange={setTab}
           tabs={[
-            { value: 'works', label: 'Works' },
-            { value: 'for-sale', label: 'For sale' },
-            { value: 'commissions', label: 'Commissions' },
-            { value: 'reviews', label: 'Reviews', count: p.stats.reviewCount },
-            { value: 'about', label: 'About' },
+            { value: 'works', label: 'Works', icon: Images },
+            { value: 'for-sale', label: 'For sale', icon: Tag },
+            { value: 'commissions', label: 'Commissions', icon: Brush },
+            { value: 'reviews', label: 'Reviews', icon: Star, count: p.stats.reviewCount },
+            { value: 'about', label: 'About', icon: User },
           ]}
         />
       </div>

@@ -58,7 +58,7 @@ export interface CommentPayload {
   };
 }
 
-/** A conversation partner came online or left. Sent only to people who share a conversation. */
+/** A conversation partner became active, or went away (left, hid the tab, or stopped using it for a while). Sent only to people who share a conversation. */
 export interface PresencePayload {
   userId: string;
   online: boolean;
@@ -74,11 +74,22 @@ export interface MessagePayload {
     isSystem: boolean;
     deleted: boolean;
     createdAt: Date | string;
+    editedAt: Date | string | null;
+    /** The sender's browser id for it, so their tab can match it to the copy it already shows. */
+    clientId: string | null;
     sender: { id: string; username: string; displayName: string; avatarUrl: string | null } | null;
     replyTo: { id: string; sender: { id: string; displayName: string } | null; preview: string } | null;
     reactions: { userId: string; emoji: string }[];
     attachments: { id: string; kind: 'IMAGE' | 'FILE'; name: string; size: number; width: number | null; height: number | null }[];
   };
+}
+
+/** The text of a message was changed by its sender. */
+export interface MessageUpdatedPayload {
+  conversationId: string;
+  messageId: string;
+  body: string;
+  editedAt: Date | string;
 }
 
 /** Someone reacted to a message, or took it back (null). Sent to everyone in the conversation. */
@@ -95,6 +106,9 @@ export interface ReadPayload {
   userId: string;
   at: string;
 }
+
+/** Everything sent up to `at` has reached one of this person's open tabs. Sent only to the other participants. */
+export type DeliveredPayload = ReadPayload;
 
 export const STAFF_ROOM = 'staff';
 export const userRoom = (id: string) => `user:${id}`;

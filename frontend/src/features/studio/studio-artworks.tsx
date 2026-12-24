@@ -1,5 +1,6 @@
 'use client';
 import { Picture } from '@/components/picture';
+import { Eye, Images, Pencil, Trash } from '@/components/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -45,21 +46,16 @@ export function StudioArtworks() {
       <h1 className="h1 mb-5">Artworks</h1>
       <Tabs
         tabs={[
-          { value: '' as Filter, label: 'All' },
-          { value: 'PUBLISHED', label: 'Published' },
-          { value: 'DRAFT', label: 'Drafts' },
-          { value: 'REMOVED', label: 'Removed' },
+          { value: '' as Filter, label: 'All', icon: Images },
+          { value: 'PUBLISHED', label: 'Published', icon: Eye },
+          { value: 'DRAFT', label: 'Drafts', icon: Pencil },
+          { value: 'REMOVED', label: 'Removed', icon: Trash },
         ]}
         value={status}
         onChange={(v) => {
           setStatus(v);
           setPage(1);
         }}
-        action={
-          <Link href="/upload" className="btn btn-primary">
-            Upload
-          </Link>
-        }
       />
       <ErrorBox error={q.error} />
       {q.isLoading && <PageLoader />}

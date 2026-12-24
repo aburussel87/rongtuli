@@ -1,8 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { truncate } from '../common/utils/string';
 
-/** Like Messenger's six. One reaction per person per message. */
-export const REACTIONS = ['❤️', '😂', '😮', '😢', '😡', '👍'] as const;
+/** One reaction per person per message. The site offers the first six; 😡 is from an earlier set. */
+export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '😡'] as const;
 
 export const personSelect = { select: { id: true, username: true, displayName: true, avatarUrl: true } } as const;
 
@@ -20,6 +20,8 @@ export const messageSelect = {
   isSystem: true,
   createdAt: true,
   deletedAt: true,
+  editedAt: true,
+  clientId: true,
   sender: personSelect,
   replyTo: { select: { id: true, sender: { select: { id: true, displayName: true } }, ...previewSelect } },
   reactions: { orderBy: { createdAt: 'asc' }, select: { userId: true, emoji: true } },
@@ -41,7 +43,7 @@ export type MessageView = ReturnType<typeof toMessage>;
 
 /** The text, or "Sent 2 photos" when there is none, or that it was deleted: for the inbox, replies, pop-ups and pushes. */
 export function previewText(m: { body: string; deletedAt: Date | null; attachments: { kind: 'IMAGE' | 'FILE'; name: string }[] }): string {
-  if (m.deletedAt) return 'Message deleted';
+  if (m.deletedAt) return 'Message unsent';
   if (m.body || !m.attachments.length) return m.body;
   const n = m.attachments.length;
   if (m.attachments.every((a) => a.kind === 'IMAGE')) return n === 1 ? 'Sent a photo' : `Sent ${n} photos`;

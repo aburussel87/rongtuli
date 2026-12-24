@@ -107,10 +107,12 @@ Chat extras (these carry only IDs, flags and timestamps, and go only to the othe
 
 - **Likes** (`artworks/like-notices.service.ts`): one bell entry per artwork ("Rafi and 4 others liked …") plus at most one pop-up a minute, never a push. Liking again within a day doesn't notify again.
 - **Comments:** an open artwork page sends `watch-artwork` and joins that artwork's room. The room gets `comment`, `comment-removed` and `comment-typing`. Signed-in visitors only.
-- **Chat extras** (`conversations/message-view.ts`, `message-files.service.ts`): `reaction` and `message-deleted` events. Deleting erases the text, files and reactions; if a report is open, that waits until staff close it.
+- **Messages** arrive whole (`message`). The browser gives each one a `clientId`: it shows its own copy at once, and sending the same id again returns the stored message instead of a second one.
+- **Chat extras** (`conversations/message-view.ts`, `message-files.service.ts`, `chat-library.service.ts`): `reaction`, `message-updated` and `message-deleted` events. A sender can edit the text for 15 minutes, unless the message was reported. `GET /api/conversations/:id/library?kind=media|files|links` lists what was shared. Deleting erases the text, files and reactions; if a report is open, that waits until staff close it.
 - **Typing:** the browser sends `typing {conversationId, typing}` while the member types (repeated every ~2.5 s, plus a stop). The gateway checks the sender is a participant, allows one signal per 2 s per conversation, and relays it. A socket sending more than 40 events in 10 s is disconnected. Browsers hide the indicator after 6 s without a refresh.
 - **Read receipts:** opening a thread (`GET /api/conversations/:id`) moves the reader's `lastReadAt` and sends `read {conversationId, userId, at}`. A background tab asks with `?markRead=false`, so "Seen" only appears once the thread is on screen. Thread responses include each participant's `lastReadAt`.
-- **Online status:** the gateway counts each user's open sockets. Going offline waits 8 s, so reloads don't flicker. Changes are sent as `presence {userId, online, lastSeenAt}` only to people who share a conversation, and thread and inbox responses include the same fields.
+- **Delivered ticks:** a tab sends `delivered {conversationId}` when a message arrives, and `delivered {}` after connecting. That moves `lastDeliveredAt` and sends `delivered {conversationId, userId, at}` to the others. Ticks: ✓ sent, ✓✓ delivered, coloured ✓✓ seen.
+- **Active status:** a tab reports `presence {active, since}`: on screen and used in the last 5 minutes, or not (`lib/activity.ts`). Someone is online while any of their tabs is active. Going away waits 8 s, so reloads don't flicker. Changes are sent as `presence {userId, online, lastSeenAt}` only to people who share a conversation, and thread and inbox responses include the same fields.
 - Typing state and presence are kept in memory: fine for one API instance. With several, use the socket.io Redis adapter and move presence to Redis.
 
 ### Files
@@ -149,6 +151,7 @@ A view that needs many actions keeps them in one hook and passes the result to i
 Shared by both apps, or specific to one where noted:
 
 - `src/lib/api.ts` sends `X-Requested-With: fetch` on every call, which the API requires for cookie-authenticated writes.
-- `src/lib/live.tsx` maps socket topics to query keys and invalidates them, batched every half second.
-- Wide tables use `table.stack`. A container query turns rows into cards below 640 px, so pages never scroll sideways on phones. Tabs become a dropdown on phones.
+- `src/lib/live.tsx` maps socket topics to query keys and invalidates them, batched every half second. Chat events change the cached chat and inbox directly (`lib/chat-cache.ts`).
+- `features/messages/` is the chat: `thread-view.tsx` is one conversation (in Messages and on commission pages), `conversations.tsx` the list around it. Text uses `font-chat`: Inter, with Tiro Bangla for Bangla letters.
+- Wide tables use `table.stack`. A container query turns rows into cards below 640 px, so pages never scroll sideways on phones. Tabs stay in one line at every width: names on laptops, icons on phones with the name beside the open one.
 - `scripts/layout-check.mjs` opens every page at 320–1440 px and fails on sideways scroll, client errors or console errors.

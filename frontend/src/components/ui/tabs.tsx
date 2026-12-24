@@ -1,45 +1,35 @@
 'use client';
-import type { ReactNode } from 'react';
+import type { ComponentType } from 'react';
 
-export function Tabs<T extends string>({
-  tabs,
-  value,
-  onChange,
-  action,
-}: {
-  tabs: { value: T; label: string; count?: number }[];
-  value: T;
-  onChange: (v: T) => void;
-  action?: ReactNode;
-}) {
+export type TabIcon = ComponentType<{ size?: number; className?: string }>;
+
+/**
+ * Sections of a page, always in one line. Laptops show their names; phones show icons, with the name
+ * beside the selected one.
+ */
+export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { value: T; label: string; icon: TabIcon; count?: number }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="mb-5">
-      {/* Phones: a dropdown plus the page's main action on the same row. */}
-      <div className="flex items-center gap-2 sm:hidden">
-        <select className="field min-w-0 flex-1" value={value} onChange={(e) => onChange(e.target.value as T)} aria-label="Section">
-          {tabs.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-              {t.count !== undefined ? ` (${t.count})` : ''}
-            </option>
-          ))}
-        </select>
-        {action}
-      </div>
-      <div className="hidden flex-wrap items-center gap-x-1 gap-y-1 border-b border-line sm:flex">
-        {tabs.map((t) => (
+    <div className="mb-5 flex items-center border-b border-line sm:gap-x-1">
+      {tabs.map(({ value: v, label, icon: Icon, count }) => {
+        const on = v === value;
+        return (
           <button
-            key={t.value}
-            onClick={() => onChange(t.value)}
-            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
-              t.value === value ? 'border-primary text-ink' : 'border-transparent text-muted hover:text-ink'
+            key={v}
+            type="button"
+            aria-label={count === undefined ? label : `${label} (${count})`}
+            aria-pressed={on}
+            title={label}
+            onClick={() => onChange(v)}
+            className={`-mb-px flex h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-1 text-[13px] font-semibold transition max-sm:flex-auto sm:px-4 sm:text-sm ${
+              on ? 'border-primary text-ink' : 'border-transparent text-muted hover:text-ink'
             }`}
           >
-            {t.label}
-            {t.count !== undefined && <span className="ml-1.5 text-xs text-muted">{t.count}</span>}
+            <Icon size={20} className={`shrink-0 sm:hidden ${on ? 'text-primary' : ''}`} />
+            <span className={on ? '' : 'max-sm:hidden'}>{label}</span>
+            {count !== undefined && <span className="text-xs text-muted">{count}</span>}
           </button>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }

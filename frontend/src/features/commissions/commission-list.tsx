@@ -1,5 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
+import { Brush, Check, Clock } from '@/components/icons';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Avatar, Empty, ErrorBox, PageLoader, Tabs } from '@/components/ui';
@@ -23,9 +24,9 @@ export function CommissionList({ role }: { role: 'buyer' | 'artist' }) {
     <div>
       <Tabs
         tabs={[
-          { value: 'active', label: 'In progress' },
-          { value: 'requests', label: role === 'artist' ? 'New requests' : 'Waiting for a quote' },
-          { value: 'done', label: 'Finished' },
+          { value: 'active', label: 'In progress', icon: Brush },
+          { value: 'requests', label: role === 'artist' ? 'New requests' : 'Waiting for a quote', icon: Clock },
+          { value: 'done', label: 'Finished', icon: Check },
         ]}
         value={group}
         onChange={setGroup}

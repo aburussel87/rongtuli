@@ -1,106 +1,100 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
-import { useEffect } from 'react';
-import { Avatar, Empty, ErrorBox, PageLoader } from '@/components/ui';
+import { useState, type CSSProperties } from 'react';
+import { Bubble, Search, SquarePen } from '@/components/icons';
+import { ErrorBox, Modal, PageLoader } from '@/components/ui';
 import { PushPrompt } from '@/features/push/push-prompt';
-import { get } from '@/lib/api';
 import { useMe } from '@/lib/auth';
-import { fetchThread } from '@/lib/chat';
-import { timeAgo } from '@/lib/format';
-import { seedPresence } from '@/lib/presence';
-import type { ConversationSummary } from '@/lib/types';
+import { fetchConversations } from '@/lib/chat';
+import { ConversationRow } from './conversation-row';
 import { PeopleSearch } from './people-search';
-import { PresenceDot, PresenceText } from './presence';
 import { ThreadView } from './thread-view';
+import { useVisibleArea } from './use-visible-area';
 
-/** Inbox: list on the left, open conversation on the right. Phones show one at a time. */
+/**
+ * Messages, like Messenger. Laptops: the chats on the left and the open one on the right, filling
+ * the screen under the header. Phones: the list, and an open chat over the whole screen.
+ */
 export function Conversations({ activeId }: { activeId?: string }) {
   const { me } = useMe();
-  const list = useQuery({ queryKey: ['conversations'], queryFn: () => get<ConversationSummary[]>('/conversations') });
   const qc = useQueryClient();
-  const thread = useQuery({ queryKey: ['thread', activeId], queryFn: () => fetchThread(qc, activeId!), enabled: !!activeId });
-  const other = thread.data?.participants.find((p) => p.id !== me?.id);
-  useEffect(() => {
-    if (list.data) seedPresence(list.data.flatMap((c) => c.with));
-  }, [list.data]);
+  const list = useQuery({ queryKey: ['conversations'], queryFn: () => fetchConversations(qc) });
+  const [q, setQ] = useState('');
+  const [newChat, setNewChat] = useState(false);
+  const area = useVisibleArea();
+  const words = q.trim().toLowerCase();
+  const shown = list.data?.filter((c) => !words || [c.with[0]?.displayName, c.with[0]?.username, c.commission?.title].some((t) => t?.toLowerCase().includes(words)));
 
   return (
-    <div>
-      <h1 className={`h1 mb-5 ${activeId ? 'hidden lg:block' : ''}`}>Messages</h1>
-      <div className={activeId ? 'hidden lg:block' : ''}>
-        <PushPrompt />
-      </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-        <aside className={`min-w-0 ${activeId ? 'hidden lg:block' : ''}`}>
-          <PeopleSearch />
-          <ErrorBox error={list.error} />
+    <div className="-mx-4 -mt-6 flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] overflow-hidden bg-white font-chat sm:mx-0 sm:mt-0 sm:h-[calc(100dvh-10.5rem)] sm:rounded-2xl sm:border sm:border-line lg:-mb-10 lg:h-[calc(100dvh-7rem)]">
+      <aside className={`w-full min-w-0 flex-col border-line md:w-80 md:shrink-0 md:border-r lg:w-72 xl:w-80 2xl:w-96 ${activeId ? 'hidden md:flex' : 'flex'}`}>
+        <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
+          <h1 className="font-sans text-2xl font-extrabold tracking-tight">Chats</h1>
+          <button type="button" className="grid size-10 place-items-center rounded-full hover:bg-surface-2" onClick={() => setNewChat(true)} aria-label="New chat" title="New chat">
+            <SquarePen />
+          </button>
+        </div>
+        <label className="relative mx-4 mb-3 block">
+          <span className="sr-only">Search chats</span>
+          <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search chats…"
+            className="h-10 w-full rounded-xl border border-line bg-surface pl-10 pr-3 text-sm outline-none focus:border-primary focus:bg-white pointer-coarse:text-base"
+          />
+        </label>
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+          <div className="px-2">
+            <PushPrompt />
+            <ErrorBox error={list.error} />
+          </div>
           {list.isLoading && <PageLoader />}
-          {list.data?.length === 0 && <Empty title="No messages yet" body="Search for someone above, message an artist from their profile, or start a commission." />}
-          <ul className="space-y-1.5">
-            {list.data?.map((c) => {
-              const who = c.with[0];
-              return (
-                <li key={c.id}>
-                  <Link
-                    href={`/messages/${c.id}`}
-                    className={`flex min-w-0 items-center gap-3 rounded-2xl p-3 transition ${c.id === activeId ? 'bg-surface shadow-[var(--shadow-soft)]' : 'hover:bg-surface/70'}`}
-                  >
-                    <span className="relative shrink-0">
-                      {who ? <Avatar name={who.displayName} username={who.username} url={who.avatarUrl} size={44} /> : <Avatar name="?" size={44} />}
-                      {who && <PresenceDot userId={who.id} />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <p className={`truncate ${c.unread ? 'font-extrabold' : 'font-semibold'}`}>{who?.displayName ?? 'Deleted account'}</p>
-                        <span className="shrink-0 text-xs text-muted">{timeAgo(c.lastMessageAt)}</span>
-                      </div>
-                      {c.commission && <p className="truncate text-xs font-semibold text-primary">#{c.commission.number} {c.commission.title}</p>}
-                      <p className={`truncate text-sm ${c.unread ? 'text-ink' : 'text-muted'}`}>
-                        {c.lastMessage ? `${c.lastMessage.senderId === me?.id ? 'You: ' : ''}${c.lastMessage.body}` : 'No messages yet'}
-                      </p>
-                    </div>
-                    {c.unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </aside>
-
-        <section className={`card min-w-0 p-4 sm:p-5 ${activeId ? '' : 'hidden lg:block'}`}>
-          {!activeId ? (
-            <p className="py-24 text-center text-sm text-muted">Choose a conversation.</p>
-          ) : (
-            <>
-              <div className="mb-3 flex items-center gap-3">
-                <Link href="/messages" className="btn btn-ghost btn-sm -ml-2 lg:hidden" aria-label="Back to messages">
-                  ←
-                </Link>
-                {other && (
-                  <Link href={`/@${other.username}`} className="flex min-w-0 items-center gap-3">
-                    <span className="relative shrink-0">
-                      <Avatar name={other.displayName} username={other.username} url={other.avatarUrl} size={36} />
-                      <PresenceDot userId={other.id} size={11} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate font-bold">{other.displayName}</span>
-                      <PresenceText userId={other.id} className="block" />
-                    </span>
-                  </Link>
-                )}
-                {thread.data?.commission && (
-                  <Link href={`/commissions/${thread.data.commission.id}`} className="btn btn-soft btn-sm ml-auto shrink-0">
-                    View commission
-                  </Link>
-                )}
-              </div>
-              <ErrorBox error={thread.error} />
-              <ThreadView id={activeId} showHeader={false} height="h-[calc(100dvh-330px)] min-h-[320px] lg:h-[calc(100dvh-280px)]" />
-            </>
+          {list.data?.length === 0 && (
+            <div className="px-4 py-10 text-center">
+              <Bubble size={40} className="mx-auto text-primary/50" />
+              <p className="mt-3 font-semibold">No chats yet</p>
+              <p className="mt-1 text-sm text-muted">Message an artist, or anyone else on Tulio.</p>
+              <button type="button" className="btn btn-primary mt-4" onClick={() => setNewChat(true)}>
+                Start a chat
+              </button>
+            </div>
           )}
+          {!!list.data?.length && !shown?.length && <p className="px-4 py-8 text-center text-sm text-muted">No chats match.</p>}
+          <ul>
+            {shown?.map((c) => (
+              <li key={c.id}>
+                <ConversationRow c={c} myId={me?.id} active={c.id === activeId} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+
+      {activeId ? (
+        // Phones: over the site's header and bottom bar, and above the keyboard.
+        <section
+          className="flex min-w-0 flex-1 flex-col bg-white pb-[env(safe-area-inset-bottom)] max-md:fixed max-md:inset-x-0 max-md:top-(--top,0px) max-md:z-45 max-md:h-(--height,100dvh) md:pb-0"
+          style={area && ({ '--top': `${area.top}px`, '--height': `${area.height}px` } as CSSProperties)}
+        >
+          <ThreadView key={activeId} id={activeId} backHref="/messages" showCommission />
         </section>
-      </div>
+      ) : (
+        <section className="hidden min-w-0 flex-1 place-items-center bg-surface p-6 text-center md:grid">
+          <div>
+            <span className="mx-auto grid size-16 place-items-center rounded-full bg-primary-soft text-primary">
+              <Bubble size={32} />
+            </span>
+            <p className="mt-4 font-semibold">Pick a chat</p>
+            <p className="mt-1 text-sm text-muted">Or start a new one with someone on Tulio.</p>
+          </div>
+        </section>
+      )}
+
+      <Modal open={newChat} onClose={() => setNewChat(false)} title="New chat">
+        <PeopleSearch onDone={() => setNewChat(false)} />
+      </Modal>
     </div>
   );
 }

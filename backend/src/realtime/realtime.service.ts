@@ -3,7 +3,7 @@ import { PrismaService } from '../database/prisma.service';
 import { PushService } from '../push/push.service';
 import type { PushKind } from '../push/push.types';
 import { RealtimeGateway } from './realtime.gateway';
-import { artworkRoom, CommentPayload, MessagePayload, NoticePayload, ReactionPayload, ReadPayload, STAFF_ROOM, Topic, userRoom } from './realtime.types';
+import { artworkRoom, CommentPayload, MessagePayload, MessageUpdatedPayload, NoticePayload, ReactionPayload, ReadPayload, STAFF_ROOM, Topic, userRoom } from './realtime.types';
 
 /**
  * The one place that pushes events. Staff writes reach it via the audit interceptor; customer and
@@ -75,6 +75,12 @@ export class RealtimeService {
     if (rooms.length) this.gateway.server?.to(rooms).emit('reaction', payload);
   }
 
+  /** Shows an edited message's new text in everyone's open chat. */
+  messageUpdated(userIds: string[], payload: MessageUpdatedPayload): void {
+    const rooms = [...new Set(userIds)].map(userRoom);
+    if (rooms.length) this.gateway.server?.to(rooms).emit('message-updated', payload);
+  }
+
   /** Blanks a deleted message in everyone's open chat. */
   messageDeleted(userIds: string[], payload: { conversationId: string; messageId: string }): void {
     const rooms = [...new Set(userIds)].map(userRoom);
@@ -96,7 +102,7 @@ export class RealtimeService {
     if (otherUserIds.length) this.gateway.server?.to(otherUserIds.map(userRoom)).emit('read', payload);
   }
 
-  /** Whether a user has the site open right now, and when they were last seen (this API instance only). */
+  /** Whether a user is using the site right now, and when they were last seen (this API instance only). */
   presence(userId: string): { online: boolean; lastSeenAt: string | null } {
     return this.gateway.presence(userId);
   }

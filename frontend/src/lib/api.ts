@@ -38,6 +38,28 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
   return data as T;
 }
 
+/** Sends a form with files, reporting how much has gone up (0 to 100). */
+export function upload<T>(path: string, form: FormData, onProgress: (percent: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `/api${path}`);
+    xhr.setRequestHeader('X-Requested-With', 'fetch');
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress((e.loaded / e.total) * 100);
+    xhr.onerror = () => reject(new Error('No connection. Check your internet and try again.'));
+    xhr.onload = () => {
+      let data: unknown = null;
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        // Not JSON: an error page. The status says enough.
+      }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
+      else reject(new ApiError(xhr.status, messageFrom(data, xhr.status)));
+    };
+    xhr.send(form);
+  });
+}
+
 export const get = <T,>(path: string) => api<T>(path);
 export const post = <T,>(path: string, body?: unknown) => api<T>(path, { method: 'POST', body: body ?? {} });
 export const patch = <T,>(path: string, body: unknown) => api<T>(path, { method: 'PATCH', body });

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { paginate, skipTake } from '../common/utils/pagination';
 import type { PaginationQueryDto } from '../common/dto/pagination-query.dto';
+import { unreadByConversation } from '../conversations/unread';
 
 @Injectable()
 export class NotificationsService {
@@ -25,16 +26,10 @@ export class NotificationsService {
   async counts(userId: string) {
     const [notifications, conversations] = await Promise.all([
       this.prisma.notification.count({ where: { userId, readAt: null } }),
-      this.prisma.conversationParticipant.findMany({
-        where: { userId },
-        select: { lastReadAt: true, conversation: { select: { lastMessageAt: true } } },
-      }),
+      unreadByConversation(this.prisma, userId),
     ]);
-    const unreadMessages = conversations.filter(
-      (c) => !c.lastReadAt || c.conversation.lastMessageAt > c.lastReadAt,
-    ).length;
     const cart = await this.prisma.cartItem.count({ where: { userId } });
-    return { notifications, messages: unreadMessages, cart };
+    return { notifications, messages: conversations.size, cart };
   }
 
   async markRead(userId: string, id?: string) {

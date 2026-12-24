@@ -12,7 +12,7 @@ import type { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
 import { isStaff } from '../common/interfaces/auth-user.interface';
 import { PrismaService } from '../database/prisma.service';
-import { artworkRoom, roleRoom, sessionRoom, STAFF_ROOM, userRoom, type CommentTypingPayload, type PresencePayload, type TypingPayload } from './realtime.types';
+import { artworkRoom, roleRoom, sessionRoom, STAFF_ROOM, userRoom, type CommentTypingPayload, type DeliveredPayload, type PresencePayload, type TypingPayload } from './realtime.types';
 
 const MAX_CONNECTION_MS = 60 * 60_000;
 /** A page reload or the hourly reconnect shouldn't flash "offline" to the other person. */
@@ -23,6 +23,8 @@ const TYPING_MIN_GAP_MS = 2_000;
 const MEMBERSHIP_TTL_MS = 5 * 60_000;
 /** Any socket sending more than this many events in 10 s is disconnected. */
 const MAX_EVENTS_PER_10S = 40;
+/** "Away since" from a browser is believed at most this far back. */
+const MAX_AWAY_MS = 15 * 60_000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface SocketState {
@@ -31,6 +33,8 @@ interface SocketState {
   conversations: Map<string, { others: string[]; at: number } | null>;
   lastTyping: Map<string, number>;
   events: number[];
+  /** On screen and used in the last few minutes. True until the browser says otherwise. */
+  active: boolean;
   /** The artwork page this tab shows; `ready` once the server let it into the room. */
   artwork: { id: string; ready: boolean; canComment: boolean; typingAt: number } | null;
   /** How this person appears to others while writing a comment. */
@@ -38,9 +42,10 @@ interface SocketState {
 }
 
 /**
- * Mostly push: the server tells tabs what changed. The only things a browser may send are typing
- * signals and which artwork page is open; both are checked and rate-limited. The gateway also tracks who is
- * online (in memory: fine for one API instance) and tells conversation partners when that changes.
+ * Mostly push: the server tells tabs what changed. A browser may only send typing signals, that
+ * messages arrived, whether its tab is in use, and which artwork page is open; all are checked and
+ * rate-limited. The gateway also tracks who is active (in memory: fine for one API instance) and
+ * tells conversation partners when that changes.
  * CORS, origin checks and buffer limits are configured on the adapter (see realtime.adapter.ts).
  */
 @WebSocketGateway()
@@ -51,7 +56,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   private readonly state = new Map<string, SocketState>();
   /** Settles once a new socket was let in or refused. */
   private readonly admitted = new WeakMap<Socket, Promise<void>>();
-  /** userId → number of open sockets. */
+  /** userId → number of sockets whose tab is in use. */
   private readonly online = new Map<string, number>();
   private readonly lastSeen = new Map<string, Date>();
   private readonly offlineTimers = new Map<string, NodeJS.Timeout>();
@@ -85,6 +90,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       conversations: new Map(),
       lastTyping: new Map(),
       events: [],
+      active: true,
       artwork: null,
       person: { id: authUser.id, username: authUser.username, displayName: authUser.displayName, avatarUrl: user.avatarUrl },
     });
@@ -107,7 +113,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       if (entry && st.lastTyping.has(conversationId)) this.emitTyping(entry.others, { conversationId, userId: st.userId, typing: false });
     }
     this.stopCommentTyping(st);
-    this.wentOffline(st.userId);
+    if (st.active) this.wentOffline(st.userId);
   }
 
   // ───────────── Typing ─────────────
@@ -135,6 +141,39 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
     const others = await this.othersIn(st, conversationId);
     if (others?.length) this.emitTyping(others, { conversationId, userId: st.userId, typing });
+  }
+
+  // ───────────── Delivered ticks ─────────────
+
+  /** { conversationId? }: new messages reached this tab (one chat, or, just after connecting, all of them). */
+  @SubscribeMessage('delivered')
+  async onDelivered(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    await this.admitted.get(socket);
+    const st = this.state.get(socket.id);
+    if (!st || !this.withinRate(socket, st)) return;
+    const { conversationId } = (body ?? {}) as { conversationId?: unknown };
+    if (conversationId !== undefined && (typeof conversationId !== 'string' || !UUID_RE.test(conversationId))) return;
+    const at = new Date();
+    try {
+      const changed = await this.prisma.$queryRaw<{ id: string }[]>`
+        UPDATE "conversation_participants" p SET "last_delivered_at" = ${at}
+        FROM "conversations" c
+        WHERE c."id" = p."conversation_id" AND p."user_id" = ${st.userId}::uuid
+          AND (${conversationId ?? null}::uuid IS NULL OR c."id" = ${conversationId ?? null}::uuid)
+          AND (p."last_delivered_at" IS NULL OR p."last_delivered_at" < c."last_message_at")
+        RETURNING p."conversation_id" AS id`;
+      if (!changed.length) return;
+      const others = await this.prisma.conversationParticipant.findMany({
+        where: { conversationId: { in: changed.map((c) => c.id) }, userId: { not: st.userId } },
+        select: { conversationId: true, userId: true },
+      });
+      for (const o of others) {
+        const payload: DeliveredPayload = { conversationId: o.conversationId, userId: st.userId, at: at.toISOString() };
+        this.server.to(userRoom(o.userId)).emit('delivered', payload);
+      }
+    } catch (err) {
+      this.logger.warn(`delivered failed: ${(err as Error).message}`);
+    }
   }
 
   // ───────────── Open artwork pages: live comments ─────────────
@@ -223,8 +262,23 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   // ───────────── Presence ─────────────
 
+  /** { active, since? }: this tab is on screen and in use, or hidden or idle since then. */
+  @SubscribeMessage('presence')
+  async onPresence(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown): Promise<void> {
+    await this.admitted.get(socket);
+    const st = this.state.get(socket.id);
+    if (!st || !this.withinRate(socket, st)) return;
+    const { active, since } = (body ?? {}) as { active?: unknown; since?: unknown };
+    if (typeof active !== 'boolean' || active === st.active) return;
+    st.active = active;
+    if (active) return this.cameOnline(st.userId);
+    const now = Date.now();
+    this.wentOffline(st.userId, new Date(typeof since === 'number' && Number.isFinite(since) ? Math.min(now, Math.max(now - MAX_AWAY_MS, since)) : now));
+  }
+
   presence(userId: string): { online: boolean; lastSeenAt: string | null } {
-    return { online: (this.online.get(userId) ?? 0) > 0, lastSeenAt: this.lastSeen.get(userId)?.toISOString() ?? null };
+    // Someone reloading the page (within the grace time) still counts: the others weren't told they left.
+    return { online: (this.online.get(userId) ?? 0) > 0 || this.offlineTimers.has(userId), lastSeenAt: this.lastSeen.get(userId)?.toISOString() ?? null };
   }
 
   private cameOnline(userId: string) {
@@ -239,7 +293,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     if (before === 0 && !pendingOffline) void this.broadcastPresence(userId);
   }
 
-  private wentOffline(userId: string) {
+  private wentOffline(userId: string, since?: Date) {
     const left = (this.online.get(userId) ?? 1) - 1;
     if (left > 0) {
       this.online.set(userId, left);
@@ -252,7 +306,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       setTimeout(() => {
         this.offlineTimers.delete(userId);
         if ((this.online.get(userId) ?? 0) > 0) return;
-        this.lastSeen.set(userId, new Date());
+        this.lastSeen.set(userId, since ?? new Date());
         if (this.lastSeen.size > 50_000) this.lastSeen.delete(this.lastSeen.keys().next().value as string);
         void this.broadcastPresence(userId);
       }, OFFLINE_GRACE_MS),

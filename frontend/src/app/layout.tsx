@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Tiro_Bangla } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { DEFAULT_PREVIEW, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, jsonLd } from '@/lib/seo';
 import { Providers } from './providers';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+// Bangla in chats. Not preloaded: a browser fetches it only once there is Bangla on screen.
+const tiroBangla = Tiro_Bangla({ subsets: ['bengali'], weight: '400', variable: '--font-tiro-bangla', display: 'swap', preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -62,7 +64,7 @@ export const viewport: Viewport = { themeColor: '#e9e6fb', width: 'device-width'
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${tiroBangla.variable}`}>
       <body className="min-h-dvh font-sans antialiased">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(BRAND_DATA) }} />
         <Providers>{children}</Providers>

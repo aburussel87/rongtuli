@@ -269,6 +269,14 @@ export interface Message {
   createdAt: string;
   sender: Person | null;
   deleted?: boolean;
+  /** This browser's own id for it, while and after sending. */
+  clientId?: string | null;
+  /** The sender changed the text after sending. */
+  editedAt?: string | null;
+  /** Only in this browser: still being sent (with how much of its files is up, in %), or not sent. */
+  pending?: boolean;
+  progress?: number;
+  failed?: boolean;
   // Optional, so the site also works for the moment it is live before a new API version.
   replyTo?: { id: string; sender: { id: string; displayName: string } | null; preview: string } | null;
   reactions?: { userId: string; emoji: string }[];
@@ -281,11 +289,14 @@ export interface MessageAttachment {
   size: number;
   width: number | null;
   height: number | null;
+  /** A photo I just sent, shown from this device. */
+  localUrl?: string;
 }
 
-/** A chat participant as seen by another participant: presence and how far they've read. */
+/** A chat participant as seen by another participant: presence, and how far messages reached them and were read. */
 export interface ThreadPerson extends Person {
   lastReadAt?: string | null;
+  lastDeliveredAt?: string | null;
   online?: boolean;
   lastSeenAt?: string | null;
 }
@@ -302,10 +313,21 @@ export interface ConversationSummary {
   id: string;
   lastMessageAt: string;
   commission: { id: string; number: number; title: string } | null;
-  with: (Person & { online?: boolean; lastSeenAt?: string | null })[];
-  lastMessage: { body: string; isSystem: boolean; senderId: string | null; createdAt: string } | null;
+  with: ThreadPerson[];
+  lastMessage: { id?: string; body: string; isSystem: boolean; senderId: string | null; createdAt: string } | null;
   unread: boolean;
+  unreadCount?: number;
 }
+
+/** A photo, file or link in "Media, files & links". */
+export interface LibraryItem {
+  messageId: string;
+  createdAt: string;
+  sender: { id: string; displayName: string } | null;
+  file?: MessageAttachment;
+  url?: string;
+}
+export type LibraryKind = 'media' | 'files' | 'links';
 
 export interface Notification {
   id: string;

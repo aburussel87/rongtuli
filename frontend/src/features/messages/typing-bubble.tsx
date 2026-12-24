@@ -1,15 +1,19 @@
 'use client';
-import { Avatar, TypingDots } from '@/components/ui';
+import { Avatar, typingText } from '@/components/ui';
 import type { ThreadPerson } from '@/lib/types';
 
+/** Like Messenger: whoever is typing gets their photo and a bubble of dots. */
 export function TypingBubble({ people }: { people: ThreadPerson[] }) {
   if (!people.length) return null;
   return (
-    <li className="flex items-end gap-2" aria-live="polite">
+    <div className="mt-2 flex animate-pop items-end gap-2" aria-live="polite">
       <Avatar name={people[0].displayName} username={people[0].username} url={people[0].avatarUrl} size={28} />
-      <div className="rounded-2xl rounded-bl-md bg-surface px-3.5 py-2.5 shadow-[var(--shadow-soft)]">
-        <TypingDots names={people.map((p) => p.displayName)} />
-      </div>
-    </li>
+      <span className="inline-flex h-9 items-center gap-1 rounded-2xl rounded-bl-md bg-white px-3.5 shadow-sm">
+        <span className="sr-only">{typingText(people.map((p) => p.displayName))}</span>
+        {[0, 150, 300].map((d) => (
+          <span key={d} aria-hidden className="size-2 animate-typing-dot rounded-full bg-muted" style={{ animationDelay: `${d}ms` }} />
+        ))}
+      </span>
+    </div>
   );
 }

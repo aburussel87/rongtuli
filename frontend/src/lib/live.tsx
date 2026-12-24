@@ -3,26 +3,32 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
+import { reportActivity } from './activity';
 import { ApiError, post } from './api';
 import { useMe } from './auth';
 import { clearTyping, setPresence, setTyping, type Presence } from './presence';
 import { useToast, type ToastSender } from './toast';
-import { addMessageToCache, markDeletedInCache, markReadInCache, setReactionInCache } from './chat-cache';
+import { addMessageToCache, markDeletedInCache, markReadInCache, setEditedInCache, setReactionInCache, setReceiptInCache } from './chat-cache';
 import { initPush } from './push';
-import type { Message, Thread } from './types';
+import type { Message } from './types';
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? 'http://localhost:4000';
 
 /** Which cached queries each server topic invalidates. */
 const TOPIC_KEYS: Record<string, string[][]> = {
   notifications: [['counts'], ['notifications']],
-  messages: [['counts'], ['conversations'], ['thread']],
+  messages: [['counts'], ['conversations'], ['thread'], ['library']],
   orders: [['orders'], ['order'], ['studio']],
   commissions: [['commissions'], ['commission'], ['studio']],
   cart: [['cart'], ['counts']],
   artworks: [['feed']],
   payouts: [['studio'], ['payouts']],
 };
+
+/** A connection attempt that hasn't worked after this long is started again. */
+const ATTEMPT_MS = 15_000;
+/** The server checks who it is just after connecting. Staying connected this long means it let us in. */
+const SETTLED_MS = 5_000;
 
 const LiveCtx = createContext(false);
 export const useLive = () => useContext(LiveCtx);
@@ -58,6 +64,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     let socket: Socket | null = null;
     let retry = 0;
     let stopped = false;
+    let stopActivity: (() => void) | undefined;
 
     const flush = () => {
       for (const topic of pending.current) {
@@ -70,6 +77,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     socket = io(API_ORIGIN, {
       transports: ['websocket'],
       reconnection: false,
+      autoConnect: false,
       auth: (cb) => {
         post<{ ticket: string }>('/auth/ws-ticket')
           .then(({ ticket }) => cb({ ticket }))
@@ -81,14 +89,33 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       },
     });
 
-    const reconnect = () => {
-      if (stopped) return;
-      const delay = Math.min(30_000, 1000 * 2 ** retry++) + Math.random() * 500;
-      setTimeout(() => !stopped && socket?.connect(), delay);
+    let next: ReturnType<typeof setTimeout> | undefined;
+    let settled: ReturnType<typeof setTimeout> | undefined;
+    const attempt = () => {
+      clearTimeout(next);
+      if (stopped || !socket || socket.connected) return;
+      // Clears away a half-open attempt first. One that is cut off early raises no event at all,
+      // so the timer, not an event, makes sure there is always a next try.
+      socket.disconnect().connect();
+      next = setTimeout(reconnect, ATTEMPT_MS);
     };
+    const reconnect = () => {
+      clearTimeout(next);
+      if (!stopped) next = setTimeout(attempt, Math.min(30_000, 1000 * 2 ** retry++) + Math.random() * 500);
+    };
+    const onOnline = () => {
+      retry = 0;
+      attempt();
+    };
+    window.addEventListener('online', onOnline);
 
     socket.on('connect', () => {
-      retry = 0;
+      clearTimeout(next);
+      // Not at once: being refused again and again must not turn into a request every second.
+      settled = setTimeout(() => (retry = 0), SETTLED_MS);
+      stopActivity = reportActivity(socket!);
+      // Everything sent while this browser was away has reached it now.
+      socket!.emit('delivered', {});
       setLive(true);
       setConnected(socket);
       // Events may have been missed while disconnected.
@@ -96,6 +123,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       flush();
     });
     socket.on('disconnect', () => {
+      clearTimeout(settled);
+      stopActivity?.();
       setLive(false);
       setConnected(null);
       clearTyping();
@@ -128,20 +157,27 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     socket.on('message', ({ conversationId, message }: { conversationId: string; message: Message }) => {
       if (message.sender) setTyping(conversationId, message.sender.id, false);
       addMessageToCache(qc, conversationId, message, me?.id);
+      if (message.sender?.id !== me?.id) socket?.emit('delivered', { conversationId });
     });
+    socket.on('message-updated', (e: { conversationId: string; messageId: string; body: string; editedAt: string }) => setEditedInCache(qc, e));
+    socket.on('delivered', (r: { conversationId: string; userId: string; at: string }) => setReceiptInCache(qc, r, 'lastDeliveredAt'));
     socket.on('reaction', (r: { conversationId: string; messageId: string; userId: string; emoji: string | null }) => setReactionInCache(qc, r));
     socket.on('message-deleted', (r: { conversationId: string; messageId: string }) => markDeletedInCache(qc, r));
     socket.on('read', (r: { conversationId: string; userId: string; at: string }) => {
       // I read it (maybe in another tab): clear the unread dot and badge.
       if (r.userId === me?.id) markReadInCache(qc, r.conversationId);
-      // Read receipts update the open thread in place; no refetch needed.
-      qc.setQueryData<Thread>(['thread', r.conversationId], (t) =>
-        t && { ...t, participants: t.participants.map((p) => (p.id === r.userId ? { ...p, lastReadAt: r.at } : p)) },
-      );
+      // Read receipts update the open thread and the inbox in place; no refetch needed.
+      setReceiptInCache(qc, r, 'lastReadAt');
     });
+
+    attempt();
 
     return () => {
       stopped = true;
+      clearTimeout(next);
+      clearTimeout(settled);
+      window.removeEventListener('online', onOnline);
+      stopActivity?.();
       socket?.removeAllListeners();
       socket?.close();
       setLive(false);

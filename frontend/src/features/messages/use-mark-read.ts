@@ -7,10 +7,11 @@ import type { Thread } from '@/lib/types';
 /**
  * Opening the thread marks it read (the GET does it). After that, messages pushed into the open
  * thread are marked read with a small POST, only while the tab is on screen, so the sender's
- * "Seen" is honest. `undefined`: not loaded yet; `null`: loaded while hidden, nothing marked.
+ * "Seen" is honest. `lastId`: the latest message, null in an empty chat, undefined while loading.
  */
-export function useMarkRead(id: string, myId: string | undefined, lastId: string | undefined) {
+export function useMarkRead(id: string, myId: string | undefined, lastId: string | null | undefined) {
   const qc = useQueryClient();
+  /** undefined: not loaded yet; null: nothing marked. */
   const readUpTo = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     readUpTo.current = undefined;
@@ -25,7 +26,7 @@ export function useMarkRead(id: string, myId: string | undefined, lastId: string
     });
   }, [qc, id, myId]);
   useEffect(() => {
-    if (!lastId) return;
+    if (lastId === undefined) return;
     if (readUpTo.current === undefined) {
       readUpTo.current = document.visibilityState === 'visible' ? lastId : null;
       return;

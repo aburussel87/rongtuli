@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Res, StreamableFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res, StreamableFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
@@ -7,6 +7,7 @@ import type { Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { MAX_MESSAGE_FILES } from '../storage/upload.options';
+import { LIBRARY_KINDS, type LibraryKind } from './chat-library.service';
 import { ConversationsService } from './conversations.service';
 import { REACTIONS } from './message-view';
 
@@ -20,6 +21,26 @@ class SendMessageDto {
   @IsOptional()
   @IsUUID()
   replyToId?: string;
+
+  /** The browser's id for this message: a retry with the same one gives back the message already stored. */
+  @IsOptional()
+  @IsUUID()
+  clientId?: string;
+}
+
+class EditMessageDto {
+  @IsString()
+  @MaxLength(4000)
+  body!: string;
+}
+
+class LibraryQueryDto {
+  @IsIn(LIBRARY_KINDS)
+  kind!: LibraryKind;
+
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
 }
 
 class ReactDto {
@@ -81,7 +102,13 @@ export class ConversationsController {
     return this.conversations.markRead(user, id);
   }
 
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  /** Photos, files or links sent in the chat. */
+  @Get(':id/library')
+  library(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Query() q: LibraryQueryDto) {
+    return this.conversations.library(user, id, q.kind, q.cursor);
+  }
+
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @ApiConsumes('application/json', 'multipart/form-data')
   @UseInterceptors(FilesInterceptor('files', MAX_MESSAGE_FILES))
   @Post(':id/messages')
@@ -92,6 +119,17 @@ export class ConversationsController {
     @UploadedFiles() files?: Express.Multer.File[],
   ) {
     return this.conversations.send(user, id, dto, files);
+  }
+
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Patch(':id/messages/:messageId')
+  edit(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Body() dto: EditMessageDto,
+  ) {
+    return this.conversations.edit(user, id, messageId, dto.body);
   }
 
   @Throttle({ default: { limit: 60, ttl: 60_000 } })

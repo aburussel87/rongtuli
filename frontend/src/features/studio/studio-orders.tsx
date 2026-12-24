@@ -1,5 +1,6 @@
 'use client';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Box, Close, Home, Menu, Truck, Wallet } from '@/components/icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -35,12 +36,12 @@ export function StudioOrders() {
       <h1 className="h1 mb-5">Orders</h1>
       <Tabs
         tabs={[
-          { value: '' as Filter, label: 'All' },
-          { value: 'PAID', label: 'To ship' },
-          { value: 'SHIPPED', label: 'Shipped' },
-          { value: 'DELIVERED', label: 'Delivered' },
-          { value: 'COMPLETED', label: 'Paid out' },
-          { value: 'CANCELLED', label: 'Cancelled' },
+          { value: '' as Filter, label: 'All', icon: Menu },
+          { value: 'PAID', label: 'To ship', icon: Box },
+          { value: 'SHIPPED', label: 'Shipped', icon: Truck },
+          { value: 'DELIVERED', label: 'Delivered', icon: Home },
+          { value: 'COMPLETED', label: 'Paid out', icon: Wallet },
+          { value: 'CANCELLED', label: 'Cancelled', icon: Close },
         ]}
         value={status}
         onChange={(v) => {

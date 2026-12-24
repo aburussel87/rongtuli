@@ -707,6 +707,8 @@ model ConversationParticipant {
   conversationId String    @map("conversation_id") @db.Uuid
   userId         String    @map("user_id") @db.Uuid
   lastReadAt     DateTime? @map("last_read_at") @db.Timestamptz(3)
+  /// Everything up to here has reached one of their open tabs ("delivered" ticks).
+  lastDeliveredAt DateTime? @map("last_delivered_at") @db.Timestamptz(3)
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -724,6 +726,9 @@ model Message {
   // System messages narrate commission steps ("Mira sent a quote").
   isSystem       Boolean  @default(false) @map("is_system")
   replyToId      String?  @map("reply_to_id") @db.Uuid
+  /// The browser's own id for it: sending the same one again never stores it twice.
+  clientId       String?  @map("client_id") @db.Uuid
+  editedAt       DateTime? @map("edited_at") @db.Timestamptz(3)
   /// Deleted by its sender, for everyone. The content goes too, unless an open report still needs it.
   deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -735,6 +740,7 @@ model Message {
   reactions    MessageReaction[]
   attachments  MessageAttachment[]
 
+  @@unique([senderId, clientId])
   @@index([conversationId, createdAt])
   @@index([senderId])
   @@index([replyToId])
