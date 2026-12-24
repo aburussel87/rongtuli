@@ -14,14 +14,13 @@ More detail: [backend/docs/ARCHITECTURE.md](backend/docs/ARCHITECTURE.md), [back
 
 ## Run it locally
 
-You need Node.js 20.12 or newer and a PostgreSQL database (a Supabase project works).
+You need Node.js 20.12 or newer and PostgreSQL 17 on your computer with the [pgvector](https://github.com/pgvector/pgvector) extension. Localhost has its own database; the live site uses Supabase.
 
 ```bash
 # 1. API
 cd backend
 cp .env.example .env            # then set JWT_SECRET (openssl rand -hex 32)
-# Put the database URLs in .env.supabase (or in .env):
-#   DATABASE_URL=...pooler...:6543/postgres   DIRECT_URL=...:5432/postgres
+createdb rongtuli               # and put its address in DATABASE_URL and DIRECT_URL in .env
 npm install
 npm run prisma:deploy           # apply migrations
 npm run seed                    # optional demo data (safe to re-run)
@@ -38,11 +37,13 @@ The website and admin panel proxy `/api` to the API, so no CORS setup is needed 
 
 ### Create the super admin
 
-There is no default admin account. Create the first super admin from the `backend` folder:
+There is no default admin account, and localhost and the live site each have their own. Create the first super admin from the `backend` folder:
 
 ```bash
 npm create superadmin <username> <password> --email you@gmail.com --name "Your Name" --phone +8801XXXXXXXXX
 ```
+
+This is for localhost. For the live site, put `DB=live` in front.
 
 The password needs 12+ characters with three of: lowercase, uppercase, digits, symbols. Sign in at the admin panel with the username. From **Staff** in the panel, super admins add more super admins and staff (username, full name, Gmail, phone). Each new account gets its username and a temporary password by email, and must choose a new password at first sign-in. Super admins tick what each staff member can do; new staff start with a default set.
 

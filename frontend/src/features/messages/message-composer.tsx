@@ -1,7 +1,7 @@
 'use client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Attach, Close } from '@/components/icons';
+import { Attach, Close, SendIcon } from '@/components/icons';
 import { Busy, ErrorBox } from '@/components/ui';
 import { post } from '@/lib/api';
 import { useMe } from '@/lib/auth';
@@ -94,7 +94,7 @@ export function MessageComposer({ id, replyTo, onReplyDone }: { id: string; repl
           className="field min-h-11 min-w-0 flex-1 resize-none"
           rows={1}
           maxLength={2000}
-          placeholder="Write a message…"
+          placeholder="Message…"
           value={body}
           onChange={(e) => {
             setBody(e.target.value);
@@ -118,9 +118,11 @@ export function MessageComposer({ id, replyTo, onReplyDone }: { id: string; repl
           }}
           aria-label="Message"
         />
-        <button className="btn btn-primary" disabled={!canSend}>
-          <Busy on={send.isPending && files.length > 0} label="Sending…">
-            Send
+        {/* A round arrow on phones, so the message box keeps the room. */}
+        <button className="btn btn-primary shrink-0 max-sm:w-11 max-sm:px-0" disabled={!canSend} aria-label="Send">
+          <Busy on={send.isPending && files.length > 0} label={<span className="max-sm:hidden">Sending…</span>}>
+            <SendIcon size={20} className="sm:hidden" />
+            <span className="max-sm:hidden">Send</span>
           </Busy>
         </button>
       </form>

@@ -52,6 +52,7 @@ Every request passes, in order:
 `prisma/schema.prisma` is the source of truth. Points worth knowing:
 
 - Money is stored as integer cents. Orders and order items snapshot titles and prices at purchase.
+- The home feed (`artworks/feed.service.ts`, scoring in `feed-ranking.ts`) is ranked per member: relationship with the artist, taste, popularity, likes by people they follow and freshness; artworks already seen or liked move down, artists are spread out, and suggestions are mixed in. The order is kept in memory for one visit (`load`). Visitors share one order for a minute.
 - `Artwork.priceFromCents` is denormalised from active listings so feeds can sort and filter by price.
 - `Listing.soldCount` is incremented atomically with a condition on the edition size, so editions can't oversell.
 - Database CHECK constraints back up the validation: prices non-negative, sold count within edition, ratings 1–5, discount 1–90%, a single settings row.

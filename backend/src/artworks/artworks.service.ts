@@ -113,36 +113,6 @@ export class ArtworksService {
     return paginate(cards.map(toArtworkCard), ranked.length, q.page, q.limit);
   }
 
-  /**
-   * Home feed: newest work from artists the viewer follows (plus their own). Anonymous visitors
-   * and people who follow nobody yet see the newest work across the site instead.
-   */
-  async feed(page: number, limit: number, viewer?: AuthUser) {
-    let artistFilter: Prisma.ArtworkWhereInput = {};
-    let personalised = false;
-    if (viewer) {
-      const follows = await this.prisma.follow.findMany({
-        where: { followerId: viewer.id },
-        select: { followeeId: true },
-      });
-      if (follows.length > 0) {
-        personalised = true;
-        artistFilter = { artistId: { in: [...follows.map((f) => f.followeeId), viewer.id] } };
-      }
-    }
-    const where: Prisma.ArtworkWhereInput = { AND: [this.publicWhere(viewer), artistFilter] };
-    const [rows, total] = await Promise.all([
-      this.prisma.artwork.findMany({
-        where,
-        orderBy: { publishedAt: 'desc' },
-        include: artworkCardInclude(viewer?.id),
-        ...skipTake(page, limit),
-      }),
-      this.prisma.artwork.count({ where }),
-    ]);
-    return { ...paginate(rows.map(toArtworkCard), total, page, limit), personalised };
-  }
-
   /** Most-liked work in the last 7 days, topped up with all-time favourites if the week is quiet. */
   /** The home page's trending row for signed-out visitors: same for everyone, so cached for a minute. */
   private readonly anonTrending = new TtlCache<ReturnType<typeof toArtworkCard>[]>(60_000, 10);

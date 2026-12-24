@@ -41,8 +41,9 @@ import { SitemapController } from './sitemap.controller';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      // .env.supabase holds the database (and storage) credentials and wins over .env.
-      envFilePath: ['.env.supabase', '.env'],
+      // This computer's settings, with its own database. The live URLs in .env.supabase are only used
+      // by the "live" commands (scripts/with-env.cjs --live); hosting sets real environment variables.
+      envFilePath: '.env',
       validate: validateEnv,
     }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),

@@ -3,16 +3,22 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Bubble } from '@/components/icons';
 import { Avatar, Pill } from '@/components/ui';
+import { FollowButton } from '@/features/artists/follow-button';
 import { LikeButton } from '@/features/artworks/like-button';
 import { SaveButton } from '@/features/artworks/save-button';
 import { listingLabel, money, timeAgo } from '@/lib/format';
-import type { ArtworkCard } from '@/lib/types';
+import type { FeedArt } from './types';
+import { useSeen } from './visit';
 
-export function FeedPost({ art }: { art: ArtworkCard }) {
+export function FeedPost({ art }: { art: FeedArt }) {
   const [likes, setLikes] = useState(art.likeCount);
   const ratio = art.image ? art.image.height / art.image.width : 1;
+  // Kept for the whole visit, so following from here shows "Following" instead of moving the post.
+  const [suggested] = useState(art.suggested);
+  const post = useSeen<HTMLElement>(art.id);
   return (
-    <article className="card overflow-hidden">
+    <article ref={post} className="card overflow-hidden">
+      {suggested && <p className="px-4 pt-3 text-xs font-semibold text-muted sm:px-5">Suggested for you</p>}
       <header className="flex items-center gap-3 px-4 py-3 sm:px-5">
         <Link href={`/@${art.artist.username}`} className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar name={art.artist.displayName} username={art.artist.username} url={art.artist.avatarUrl} size={36} />
@@ -24,7 +30,8 @@ export function FeedPost({ art }: { art: ArtworkCard }) {
             </span>
           </span>
         </Link>
-        {art.artist.commissionsOpen && (
+        {suggested && <FollowButton username={art.artist.username} following={false} className="btn btn-soft btn-sm h-8 shrink-0 px-3 text-xs" />}
+        {!suggested && art.artist.commissionsOpen && (
           <Link href={`/commission/${art.artist.username}`} className="shrink-0">
             <Pill tone="good">Commissions open</Pill>
           </Link>

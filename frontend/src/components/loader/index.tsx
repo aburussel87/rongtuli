@@ -37,7 +37,7 @@ export function SectionLoader({ label }: { label?: string }) {
 }
 
 /** A button's content: shows the spinner while its action runs, with other words if `label` is given. */
-export function Busy({ on, label, children }: { on?: boolean; label?: string; children: ReactNode }) {
+export function Busy({ on, label, children }: { on?: boolean; label?: ReactNode; children: ReactNode }) {
   return (
     <>
       {on && <Spinner />}

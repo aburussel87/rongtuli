@@ -25,7 +25,8 @@ import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { ArtworksService } from './artworks.service';
 import { CommentsService } from './comments.service';
-import { CommentDto, CreateArtworkDto, ExploreQueryDto, MyArtworksQueryDto, UpdateArtworkDto } from './dto/artwork.dto';
+import { FeedService } from './feed.service';
+import { CommentDto, CreateArtworkDto, ExploreQueryDto, FeedQueryDto, MyArtworksQueryDto, UpdateArtworkDto } from './dto/artwork.dto';
 
 @ApiTags('artworks')
 @Controller()
@@ -33,6 +34,7 @@ export class ArtworksController {
   constructor(
     private readonly artworks: ArtworksService,
     private readonly comments: CommentsService,
+    private readonly feed: FeedService,
   ) {}
 
   @Public()
@@ -43,8 +45,8 @@ export class ArtworksController {
 
   @Public()
   @Get('feed')
-  feed(@Query() q: PaginationQueryDto, @CurrentUser() viewer?: AuthUser) {
-    return this.artworks.feed(q.page, Math.min(q.limit, 30), viewer);
+  home(@Query() q: FeedQueryDto, @CurrentUser() viewer?: AuthUser) {
+    return this.feed.feed(q, viewer);
   }
 
   @Public()

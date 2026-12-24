@@ -164,6 +164,18 @@ export class CreateArtworkDto {
 
 export class UpdateArtworkDto extends PartialType(CreateArtworkDto) {}
 
+export class FeedQueryDto extends PaginationQueryDto {
+  /** Names one visit to the feed: the order stays the same for as long as it is sent. */
+  @IsOptional()
+  @Matches(/^[a-z0-9]{1,24}$/)
+  load?: string;
+
+  /** The first 8 characters of the ids of artworks this device already showed, separated by commas. */
+  @IsOptional()
+  @Matches(/^[0-9a-f]{8}(,[0-9a-f]{8}){0,199}$/)
+  seen?: string;
+}
+
 export const EXPLORE_SORTS = ['relevance', 'trending', 'newest', 'price_asc', 'price_desc'] as const;
 
 export class ExploreQueryDto extends PaginationQueryDto {

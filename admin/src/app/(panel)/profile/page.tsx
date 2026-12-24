@@ -15,13 +15,13 @@ export default function ProfilePage() {
       <section className="card flex flex-wrap items-center gap-4 p-5 sm:p-6">
         <Avatar name={me.displayName} username={me.username} url={me.avatarUrl} size={56} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-bold">{me.displayName}</p>
-          <p className="truncate text-sm text-muted">
+          <p className="wrap-anywhere font-bold">{me.displayName}</p>
+          <p className="wrap-anywhere text-sm text-muted">
             @{me.username} · {ROLE_LABEL[me.role]}
           </p>
-          <p className="truncate text-sm text-muted">{me.email}</p>
+          <p className="wrap-anywhere text-sm text-muted">{me.email}</p>
         </div>
-        <Link href="/change-password?next=/profile" className="btn btn-soft">
+        <Link href="/change-password?next=/profile" className="btn btn-soft max-sm:w-full">
           Change password
         </Link>
       </section>

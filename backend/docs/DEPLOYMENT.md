@@ -11,13 +11,13 @@ A typical setup is the API on Render (or any Node host), the website and admin p
 
    ```bash
    cd backend
-   npm run prisma:status    # read-only: shows pending migrations
-   npm run prisma:deploy    # applies them
+   npm run prisma:status:live    # read-only: shows pending migrations
+   npm run prisma:deploy:live    # applies them
    ```
 
    The second migration turns on row-level security for every table and revokes Supabase's `anon` and `authenticated` roles, so the public Supabase API keys can't read app data.
 3. Don't run `npm run seed` in production: it creates demo members anyone could sign in as.
-4. Create the first super admin once, with production env loaded: `npm create superadmin <username> <password> --email you@gmail.com --name "Your Name" --phone +8801XXXXXXXXX`. Add everyone else from the panel's **Staff** page.
+4. Create the first super admin once, with the live URLs in `backend/.env.supabase`: `DB=live npm create superadmin <username> <password> --email you@gmail.com --name "Your Name" --phone +8801XXXXXXXXX`. Add everyone else from the panel's **Staff** page.
 
 ## 2. Images (Cloudflare R2)
 

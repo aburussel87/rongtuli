@@ -8,15 +8,21 @@
  * - Upserts the account by username and sets the password (re-run to recover a lost password).
  * - Refuses if a different super admin already exists: add more from the admin panel instead.
  * - Validates password strength (12+ chars, 3 of: lower, upper, digit, symbol; no username).
- * Runs against the database in .env.supabase / .env of the backend folder it's run from.
+ * Runs against the database in .env of the backend folder it's run from (this computer's).
+ * For the live database in .env.supabase, put DB=live in front: DB=live npm create superadmin ...
  */
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 
 const cwd = process.cwd();
-for (const file of ['.env.supabase', '.env']) {
+const live = process.env.DB === 'live';
+for (const file of live ? ['.env.supabase', '.env'] : ['.env']) {
   const full = path.join(cwd, file);
+  if (file === '.env.supabase' && !fs.existsSync(full)) {
+    console.error('\n✖ DB=live needs the live database URLs in .env.supabase\n');
+    process.exit(1);
+  }
   if (fs.existsSync(full)) process.loadEnvFile(full);
 }
 
@@ -72,36 +78,40 @@ async function main() {
     if (existing && existing.username !== username) {
       fail(`A super admin already exists (@${existing.username}). Add more super admins from the admin panel's Staff page.`);
     }
-    const target = await prisma.user.findUnique({ where: { username } });
-    if (target && target.role === 'USER') fail(`@${username} is a member account. Pick another username for the super admin.`);
+    // Member and staff accounts are separate: a member may have the same username or email.
+    const staff = { role: { not: 'USER' } };
+    const target = await prisma.user.findFirst({ where: { username, ...staff } });
     if (email) {
-      const owner = await prisma.user.findUnique({ where: { email } });
-      if (owner && owner.username !== username) fail(`${email} already belongs to @${owner.username}`);
+      const owner = await prisma.user.findFirst({ where: { email, ...staff } });
+      if (owner && owner.username !== username) fail(`${email} already belongs to staff account @${owner.username}`);
     }
     const passwordHash = await bcrypt.hash(password, 12);
-    const user = await prisma.user.upsert({
-      where: { username },
-      update: {
-        passwordHash,
-        role: 'SUPER_ADMIN',
-        isActive: true,
-        suspendedUntil: null,
-        mustChangePassword: false,
-        ...(email ? { email } : {}),
-        ...(name ? { displayName: name } : {}),
-        ...(phone ? { phone } : {}),
-      },
-      create: {
-        username,
-        email: email || `${username}@admin.local`,
-        displayName: name || 'Super Admin',
-        phone: phone || null,
-        passwordHash,
-        role: 'SUPER_ADMIN',
-        adultConfirmedAt: new Date(),
-      },
-    });
-    console.log(`\n✔ Super admin @${user.username} is ready. Sign in to the admin panel with this username.\n`);
+    const user = target
+      ? await prisma.user.update({
+          where: { id: target.id },
+          data: {
+            passwordHash,
+            role: 'SUPER_ADMIN',
+            isActive: true,
+            suspendedUntil: null,
+            mustChangePassword: false,
+            ...(email ? { email } : {}),
+            ...(name ? { displayName: name } : {}),
+            ...(phone ? { phone } : {}),
+          },
+        })
+      : await prisma.user.create({
+          data: {
+            username,
+            email: email || `${username}@admin.local`,
+            displayName: name || 'Super Admin',
+            phone: phone || null,
+            passwordHash,
+            role: 'SUPER_ADMIN',
+            adultConfirmedAt: new Date(),
+          },
+        });
+    console.log(`\n✔ Super admin @${user.username} is ready in the ${live ? 'LIVE' : 'local'} database. Sign in to the admin panel with this username.\n`);
   } finally {
     await prisma.$disconnect();
   }

@@ -22,6 +22,8 @@
     "test:ws": "node scripts/ws-test.mjs",
     "postinstall": "prisma generate",
     "prisma:status": "node scripts/with-env.cjs prisma migrate status",
+    "prisma:status:live": "node scripts/with-env.cjs --live prisma migrate status",
+    "prisma:deploy:live": "node scripts/with-env.cjs --live prisma migrate deploy",
     "test:flows": "node scripts/flows.mjs"
   },
   "dependencies": {
