@@ -21,6 +21,11 @@ export class VerifyEmailCodeDto {
   @IsString()
   @Matches(/^\d{4,8}$/, { message: 'Enter the code from the email' })
   code!: string;
+
+  /** "Trust this device": stay signed in for longer. */
+  @IsOptional()
+  @IsBoolean()
+  trust?: boolean;
 }
 
 export class FinishSignupDto {
@@ -44,6 +49,12 @@ export class GoogleStartQueryDto {
   @IsString()
   @MaxLength(300)
   next?: string;
+
+  /** "Trust this device": stay signed in for longer. */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  trust?: boolean;
 }
 
 // ── Staff ──
@@ -60,6 +71,11 @@ export class StaffLoginDto {
   @MinLength(1)
   @MaxLength(200)
   password!: string;
+
+  /** "Trust this device": stay signed in for longer. */
+  @IsOptional()
+  @IsBoolean()
+  trust?: boolean;
 }
 
 export class ChangePasswordDto {

@@ -1,7 +1,7 @@
 'use client';
 import { useParams } from 'next/navigation';
-import { OrderView } from '@/components/order-view';
-import { RequireLogin } from '@/components/require-login';
+import { RequireLogin } from '@/features/auth/require-login';
+import { OrderView } from '@/features/orders/order-view';
 
 export default function OrderPage() {
   const { id } = useParams<{ id: string }>();

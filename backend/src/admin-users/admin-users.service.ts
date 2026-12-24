@@ -125,6 +125,7 @@ export class AdminUsersService {
 
     // Role, access or permission changes take effect at once: drop their live connections so
     // the panel reloads with the new access.
+    if (role !== target.role || dto.isActive === false) await this.prisma.session.deleteMany({ where: { userId: id } });
     if (dto.role !== undefined || dto.isActive === false || dto.permissions !== undefined) {
       await this.realtime.disconnectUser(id);
     }
@@ -141,6 +142,7 @@ export class AdminUsersService {
       data: { passwordHash: await bcrypt.hash(password, BCRYPT_COST), mustChangePassword: true },
       select: staffSelect,
     });
+    await this.prisma.session.deleteMany({ where: { userId: id } });
     await this.realtime.disconnectUser(id);
     return { ...this.shape(updated), ...(await this.sendCredentials(target, password, 'reset')) };
   }

@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import type { User } from '@prisma/client';
+import type { Session, User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { randomInt } from 'node:crypto';
 import type { EnvironmentVariables } from '../config/env.validation';
@@ -17,13 +17,17 @@ import { PrismaService } from '../database/prisma.service';
 import { UsersService } from '../users/users.service';
 import { isStaff, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { EmailCodeService } from './email-code.service';
+import type { SessionToken } from './auth-cookie';
 import type { GoogleProfile } from './google.service';
 import { LoginAttemptsService } from './login-attempts.service';
 import { BCRYPT_COST, memberSecret, passwordVersion, staffPasswordProblem } from './password.util';
+import { SessionsService, type SignInDevice } from './sessions.service';
 import type { ChangePasswordDto, FinishSignupDto, StaffLoginDto } from './dto/auth.dto';
 
 export interface JwtPayload {
   sub: string;
+  /** The signed-in device (Session.id). */
+  sid: string;
   role: string;
   pv: string;
   typ?: 'ws';
@@ -43,7 +47,7 @@ const FINISH_SIGNUP_WINDOW_MS = 7 * 86_400_000;
 
 export interface SignInResult {
   user: AuthUser;
-  token: string;
+  session: SessionToken;
   /** A member account was just created: the site asks them to choose a name and username. */
   isNew: boolean;
 }
@@ -56,6 +60,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly attempts: LoginAttemptsService,
     private readonly codes: EmailCodeService,
+    private readonly sessions: SessionsService,
     private readonly config: ConfigService<EnvironmentVariables, true>,
   ) {}
 
@@ -67,7 +72,7 @@ export class AuthService {
     await this.codes.send(email);
   }
 
-  async verifyEmailCode(email: string, code: string): Promise<SignInResult> {
+  async verifyEmailCode(email: string, code: string, device: SignInDevice): Promise<SignInResult> {
     const key = `code:${email}`;
     const locked = this.attempts.lockedFor(key);
     if (locked > 0) {
@@ -78,11 +83,11 @@ export class AuthService {
       throw new UnauthorizedException('That code is wrong or has expired. Ask for a new one.');
     }
     this.attempts.clear(key);
-    return this.memberSignIn({ email });
+    return this.memberSignIn({ email }, device);
   }
 
   /** Finds or creates the member for a verified email address (from a code or from Google). */
-  async memberSignIn(profile: GoogleProfile): Promise<SignInResult> {
+  async memberSignIn(profile: GoogleProfile, device: SignInDevice): Promise<SignInResult> {
     const email = profile.email.toLowerCase();
     let user = await this.prisma.user.findUnique({ where: { email } });
     let isNew = false;
@@ -96,7 +101,7 @@ export class AuthService {
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     // Staff signing in here get a member session: staff powers still need the admin panel's password.
     const asMember = isStaff(user.role);
-    return { user: this.users.toAuthUser(user, asMember), token: await this.issueToken(user, asMember), isNew };
+    return { user: this.users.toAuthUser(user, asMember), session: await this.startSession(user, device, asMember), isNew };
   }
 
   private async createMember(email: string, name?: string): Promise<User> {
@@ -150,7 +155,7 @@ export class AuthService {
 
   // ───────────── Staff: username + password ─────────────
 
-  async staffLogin(dto: StaffLoginDto): Promise<{ user: AuthUser; token: string }> {
+  async staffLogin(dto: StaffLoginDto, device: SignInDevice): Promise<{ user: AuthUser; session: SessionToken }> {
     const key = `staff:${dto.login.toLowerCase()}`;
     const locked = this.attempts.lockedFor(key);
     if (locked > 0) {
@@ -168,10 +173,10 @@ export class AuthService {
 
     this.attempts.clear(key);
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-    return { user: this.users.toAuthUser(user), token: await this.issueToken(user) };
+    return { user: this.users.toAuthUser(user), session: await this.startSession(user, device) };
   }
 
-  async changePassword(session: AuthUser, dto: ChangePasswordDto): Promise<{ user: AuthUser; token: string }> {
+  async changePassword(session: AuthUser, dto: ChangePasswordDto): Promise<{ user: AuthUser; session: SessionToken }> {
     const user = await this.users.findById(session.id);
     if (!user || !isStaff(user.role)) throw new ForbiddenException('Only staff accounts have passwords');
     // A member session (staff signed in on the site) can't turn itself into a staff session here.
@@ -189,23 +194,49 @@ export class AuthService {
       where: { id: user.id },
       data: { passwordHash: await bcrypt.hash(dto.newPassword, BCRYPT_COST), mustChangePassword: false },
     });
-    return { user: this.users.toAuthUser(updated), token: await this.issueToken(updated) };
+    // Every other device is signed out; this one continues with a token for the new password.
+    await this.prisma.session.deleteMany({ where: { userId: user.id, id: { not: session.sessionId } } });
+    const current = await this.prisma.session.findUniqueOrThrow({ where: { id: session.sessionId } });
+    return { user: this.users.toAuthUser(updated), session: await this.issueToken(updated, current) };
   }
 
   // ───────────── Sessions ─────────────
 
-  issueToken(user: Pick<User, 'id' | 'role' | 'passwordHash'>, asMember = false): Promise<string> {
-    const payload: JwtPayload = { sub: user.id, role: user.role, pv: passwordVersion(user.passwordHash) };
-    if (asMember) payload.as = 'member';
-    return this.jwt.signAsync(payload);
+  private async startSession(user: User, device: SignInDevice, asMember = false): Promise<SessionToken> {
+    return this.issueToken(user, await this.sessions.start(user.id, isStaff(user.role) && !asMember, device));
+  }
+
+  /** The token for a signed-in device's cookie. It expires together with the session. */
+  private async issueToken(user: User, session: Session): Promise<SessionToken> {
+    const seconds = Math.max(1, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
+    return { token: await this.jwt.signAsync(this.payload(user, session.id, !session.isStaff), { expiresIn: seconds }), expiresAt: session.expiresAt };
+  }
+
+  private payload(user: User, sid: string, asMember: boolean): JwtPayload {
+    const payload: JwtPayload = { sub: user.id, sid, role: user.role, pv: passwordVersion(user.passwordHash) };
+    if (asMember && isStaff(user.role)) payload.as = 'member';
+    return payload;
+  }
+
+  /** Turns "Trust this device" on or off for the device asking, which gets a token with the new lifetime. */
+  async trustDevice(current: AuthUser, trusted: boolean): Promise<SessionToken> {
+    const user = await this.users.findById(current.id);
+    if (!user || !current.sessionId) throw new UnauthorizedException();
+    return this.issueToken(user, await this.sessions.setTrusted(current.sessionId, trusted));
+  }
+
+  /** Ends the session a browser already had, when it signs in again: its cookie is about to be replaced. */
+  async endPrevious(token: string | undefined): Promise<void> {
+    if (!token) return;
+    const payload = await this.jwt.verifyAsync<JwtPayload>(token, { algorithms: ['HS256'] }).catch(() => null);
+    if (payload && !payload.typ && typeof payload.sid === 'string') await this.sessions.end(payload.sid);
   }
 
   /** Short-lived ticket for the WebSocket handshake; the session token itself never goes there. */
   async issueWsTicket(session: AuthUser): Promise<{ ticket: string; url: string }> {
     const user = await this.users.findById(session.id);
-    if (!user) throw new UnauthorizedException();
-    const payload: JwtPayload = { sub: user.id, role: user.role, pv: passwordVersion(user.passwordHash), typ: 'ws' };
-    if (isMemberSession(session, user)) payload.as = 'member';
+    if (!user || !session.sessionId) throw new UnauthorizedException();
+    const payload: JwtPayload = { ...this.payload(user, session.sessionId, isMemberSession(session, user)), typ: 'ws' };
     return {
       ticket: await this.jwt.signAsync(payload, { expiresIn: 60 }),
       url: this.config.get('PUBLIC_API_URL', { infer: true }),
@@ -213,8 +244,8 @@ export class AuthService {
   }
 
   /**
-   * Verifies a token and reloads the user on every request, so deactivation, suspension, role
-   * and password changes take effect immediately.
+   * Verifies a token and reloads the session and its user on every request, so signing a device out,
+   * deactivation, suspension, role and password changes take effect immediately.
    */
   async verifyToken(token: string, expectType?: 'ws'): Promise<{ user: User; authUser: AuthUser } | null> {
     let payload: JwtPayload;
@@ -224,14 +255,16 @@ export class AuthService {
       return null;
     }
     if ((payload.typ ?? undefined) !== expectType) return null;
-    if (typeof payload.sub !== 'string' || typeof payload.pv !== 'string') return null;
-    const user = await this.users.findById(payload.sub);
-    if (!user || this.users.blockReason(user)) return null;
+    if (typeof payload.sub !== 'string' || typeof payload.sid !== 'string' || typeof payload.pv !== 'string') return null;
+    const session = await this.sessions.load(payload.sid);
+    if (!session || session.userId !== payload.sub) return null;
+    const { user } = session;
+    if (this.users.blockReason(user)) return null;
     if (passwordVersion(user.passwordHash) !== payload.pv) return null;
     // A role change (member ↔ staff) ends old sessions too.
     if (payload.role !== user.role) return null;
     if (payload.as !== undefined && payload.as !== 'member') return null;
-    return { user, authUser: this.users.toAuthUser(user, payload.as === 'member') };
+    return { user, authUser: { ...this.users.toAuthUser(user, payload.as === 'member'), sessionId: session.id } };
   }
 
   async confirmAdult(userId: string): Promise<AuthUser> {

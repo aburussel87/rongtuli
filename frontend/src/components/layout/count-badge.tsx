@@ -1,0 +1,9 @@
+'use client';
+export function CountBadge({ n }: { n?: number }) {
+  if (!n) return null;
+  return (
+    <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#e5542d] px-1 text-[10px] font-bold text-white">
+      {n > 9 ? '9+' : n}
+    </span>
+  );
+}

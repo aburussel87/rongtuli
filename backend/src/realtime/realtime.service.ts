@@ -79,6 +79,10 @@ export class RealtimeService {
     return this.gateway.presence(userId);
   }
 
+  disconnectSessions(sessionIds: string[]): void {
+    this.gateway.disconnectSessions(sessionIds);
+  }
+
   disconnectUser(userId: string): Promise<void> {
     return this.gateway.disconnectUser(userId);
   }

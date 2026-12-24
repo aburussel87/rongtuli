@@ -148,6 +148,14 @@ Members can sign in with Google. The API does the OAuth flow; the browser only s
 
 When you move to your own domain, add its origin and callback URI to the same client (steps 12–13), add the domain under Branding, and update `PUBLIC_SITE_URL`.
 
+## Search by meaning (Cloudflare Workers AI, optional)
+
+Typo-tolerant search needs no setup. Search by meaning is free up to Cloudflare's daily limit (10,000 neurons, roughly 9 million tokens of text):
+
+1. [dash.cloudflare.com](https://dash.cloudflare.com) → the account that holds the R2 bucket → **Workers AI** → **Use REST API** → **Create a Workers AI API Token**.
+2. **Render → API → Environment**: `CLOUDFLARE_AI_TOKEN` = that token. The API logs `Search by meaning on (Cloudflare Workers AI)` at start.
+3. Existing artworks are added within a few minutes: `Search vectors updated for … artwork(s)`.
+
 ## 7. Push notifications (Firebase Cloud Messaging)
 
 Members can get phone and browser notifications for messages, orders and commissions, and comments, reviews and followers, each with a switch in **Settings → Notifications**. Moderation notices are never pushed. Until this is set up, the Notifications section is hidden and nothing is sent.

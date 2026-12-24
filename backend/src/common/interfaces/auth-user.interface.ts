@@ -13,6 +13,8 @@ export interface AuthUser {
   permissions: Permission[];
   /** Staff signed in with a temporary password: only changing it is allowed until they do. */
   mustChangePassword: boolean;
+  /** The signed-in device this request came from. Set by AuthService.verifyToken. */
+  sessionId?: string;
 }
 
 export const STAFF_ROLES: Role[] = ['STAFF', 'SUPER_ADMIN'];

@@ -127,3 +127,13 @@ export const Google = (p: P) => (
     <path d="M12 8v8M8 12h8" />
   </svg>
 );
+export const Laptop = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 5h14v10H5zM2.5 19h19" />
+  </svg>
+);
+export const Phone = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM11 18h2" />
+  </svg>
+);

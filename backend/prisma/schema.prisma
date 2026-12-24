@@ -208,11 +208,33 @@ model User {
   moderationActions   ModerationAction[]   @relation("moderationTarget")
   moderationTaken     ModerationAction[]   @relation("moderationActor")
   pushDevices         PushDevice[]
+  sessions            Session[]
 
   @@index([role])
   @@index([commissionsOpen])
   @@index([createdAt(sort: Desc)])
   @@map("users")
+}
+
+/// A signed-in device. The session cookie carries this id; deleting the row signs the device out.
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  /// Signed in at the admin panel. False on the website, where staff only have member rights.
+  isStaff    Boolean  @default(false) @map("is_staff")
+  /// "Trust this device" was ticked: stays signed in for longer.
+  trusted    Boolean  @default(false)
+  userAgent  String?  @map("user_agent") @db.VarChar(300)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushDevices PushDevice[]
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
 }
 
 /// A browser or phone that gets push notifications (a Firebase Cloud Messaging token).
@@ -223,10 +245,14 @@ model PushDevice {
   userAgent  String?  @map("user_agent") @db.VarChar(300)
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// The signed-in device it belongs to: signing that out stops its notifications too.
+  sessionId  String?  @map("session_id") @db.Uuid
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([sessionId])
   @@map("push_devices")
 }
 
@@ -306,6 +332,7 @@ model Artwork {
   comments Comment[]
   likes    Like[]
   saves    Save[]
+  embedding ArtworkEmbedding?
 
   @@index([artistId, status])
   @@index([status, publishedAt(sort: Desc)])
@@ -313,6 +340,18 @@ model Artwork {
   @@index([status, priceFromCents])
   @@index([tags], type: Gin)
   @@map("artworks")
+}
+
+/// The meaning of an artwork's text, for search. Written and read with raw SQL (Prisma has no vector type).
+model ArtworkEmbedding {
+  artworkId   String                       @id @map("artwork_id") @db.Uuid
+  contentHash String                       @map("content_hash") @db.Char(64)
+  embedding   Unsupported("vector(1024)")
+  checkedAt   DateTime                     @default(now()) @map("checked_at") @db.Timestamptz(3)
+
+  artwork Artwork @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+
+  @@map("artwork_embeddings")
 }
 
 model ArtworkImage {

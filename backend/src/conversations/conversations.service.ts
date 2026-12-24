@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { PushService } from '../push/push.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { SearchService } from '../search/search.service';
 import { isStaff, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { plainText } from '../common/utils/sanitize';
 import { truncate } from '../common/utils/string';
@@ -17,6 +18,7 @@ export class ConversationsService {
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeService,
     private readonly push: PushService,
+    private readonly search: SearchService,
   ) {}
 
   /** Every commission has a private thread between buyer and artist. */
@@ -218,11 +220,17 @@ export class ConversationsService {
     }
     if (rawQuery.trim().replace(/^@/, '').length < 2) return [];
 
-    // Every query word must appear in the username or the display name.
+    // Every query word must appear in the username or the display name, or be a close misspelling of it.
+    const similar = await this.search.people(rawQuery);
     const matches: Prisma.UserWhereInput = {
-      AND: words.map((w) => ({
-        OR: [{ username: { contains: w } }, { displayName: { contains: w, mode: 'insensitive' as const } }],
-      })),
+      OR: [
+        {
+          AND: words.map((w) => ({
+            OR: [{ username: { contains: w } }, { displayName: { contains: w, mode: 'insensitive' as const } }],
+          })),
+        },
+        { id: { in: [...similar.keys()] } },
+      ],
     };
     const network = [...new Set([...ties.chattedAt.keys(), ...ties.following, ...ties.followers])];
     const [close, everyone] = await Promise.all([
@@ -238,7 +246,7 @@ export class ConversationsService {
         take: 50,
       }),
     ]);
-    return rank([...close, ...everyone].map(toCandidate), rawQuery, ties, LIMIT).map((p) => ({ ...p, ...this.realtime.presence(p.id) }));
+    return rank([...close, ...everyone].map(toCandidate), rawQuery, ties, LIMIT, similar).map((p) => ({ ...p, ...this.realtime.presence(p.id) }));
   }
 
   /** Who this person talks to and follows: the signals that put friends above strangers. */

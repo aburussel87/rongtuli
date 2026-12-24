@@ -1,4 +1,4 @@
-import type { CookieOptions } from 'express';
+import type { CookieOptions, Response } from 'express';
 import type { ConfigService } from '@nestjs/config';
 import type { EnvironmentVariables } from '../config/env.validation';
 
@@ -11,7 +11,14 @@ export function durationMs(value: string): number {
   return n * unit;
 }
 
-export function authCookieOptions(config: ConfigService<EnvironmentVariables, true>, withMaxAge = true): CookieOptions {
+/** A signed token and when it stops working; the cookie lasts exactly as long. */
+export interface SessionToken {
+  token: string;
+  expiresAt: Date;
+}
+
+/** Without `expiresAt`: the options for clearing the cookie. */
+export function authCookieOptions(config: ConfigService<EnvironmentVariables, true>, expiresAt?: Date): CookieOptions {
   const domain = config.get('COOKIE_DOMAIN', { infer: true });
   return {
     httpOnly: true,
@@ -19,6 +26,10 @@ export function authCookieOptions(config: ConfigService<EnvironmentVariables, tr
     sameSite: 'lax',
     path: '/',
     ...(domain ? { domain } : {}),
-    ...(withMaxAge ? { maxAge: durationMs(config.get('JWT_EXPIRES_IN', { infer: true })) } : {}),
+    ...(expiresAt ? { maxAge: Math.max(0, expiresAt.getTime() - Date.now()) } : {}),
   };
+}
+
+export function setAuthCookie(res: Response, config: ConfigService<EnvironmentVariables, true>, session: SessionToken): void {
+  res.cookie(config.get('AUTH_COOKIE_NAME', { infer: true }), session.token, authCookieOptions(config, session.expiresAt));
 }

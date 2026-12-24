@@ -16,7 +16,7 @@ function Login() {
   const qc = useQueryClient();
   const logout = useLogout();
   const { me, signedInNonStaff } = useStaff();
-  const [form, setForm] = useState({ login: '', password: '' });
+  const [form, setForm] = useState({ login: '', password: '', trust: false });
   useEffect(() => {
     if (me) router.replace(me.mustChangePassword ? `/change-password?next=${encodeURIComponent(next)}` : next);
   }, [me, next, router]);
@@ -60,6 +60,13 @@ function Login() {
           <Field label="Password" htmlFor="password">
             <input id="password" type="password" className="field" required autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           </Field>
+          <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-primary" checked={form.trust} onChange={(e) => setForm({ ...form, trust: e.target.checked })} />
+            <span>
+              <span className="block font-semibold">Trust this device</span>
+              <span className="block text-xs text-muted">Stay signed in for longer. Only for a device that&apos;s yours.</span>
+            </span>
+          </label>
           <ErrorBox error={m.error} />
           <button className="btn btn-primary w-full" disabled={m.isPending}>
             {m.isPending ? 'Signing in…' : 'Sign in'}

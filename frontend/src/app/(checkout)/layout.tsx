@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Logo } from '@/components/header';
+import { Logo } from '@/components/layout/logo';
 
 export default function CheckoutLayout({ children }: { children: ReactNode }) {
   return (

@@ -88,14 +88,16 @@ export function socialScore(c: Candidate, ties: Ties, now = Date.now()): { score
   return { score, reason };
 }
 
-export function rank(candidates: Candidate[], query: string, ties: Ties, limit: number) {
+/** `similar`: how close misspelt matches are (0 to 1), by person. */
+export function rank(candidates: Candidate[], query: string, ties: Ties, limit: number, similar = new Map<string, number>()) {
   const now = Date.now();
   const seen = new Set<string>();
   const scored: { c: Candidate; total: number; reason: Reason }[] = [];
   for (const c of candidates) {
     if (seen.has(c.id)) continue;
     seen.add(c.id);
-    const text = textScore(c, query);
+    // A misspelt name still counts, but below every name that really contains the query.
+    const text = textScore(c, query) || 20 * (similar.get(c.id) ?? 0);
     if (!text) continue;
     const social = socialScore(c, ties, now);
     scored.push({ c, total: text + social.score, reason: social.reason });

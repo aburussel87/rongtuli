@@ -1,0 +1,53 @@
+'use client';
+import { ErrorBox, PageLoader } from '@/components/ui';
+import { DetailFields } from './detail-fields';
+import { ImagePanel } from './image-panel';
+import { PublishOptions } from './publish-options';
+import { SaleOptions } from './sale-options';
+import { useUploadForm } from './use-upload-form';
+
+export function UploadForm() {
+  const upload = useUploadForm();
+  const { editId, loading, existing, form, set, busy, error, save, dialog } = upload;
+
+  if (loading || (editId && existing.isLoading)) return <PageLoader />;
+  if (editId && existing.data && !existing.data.isOwner) return <p>You can only edit your own work.</p>;
+
+  return (
+    <div>
+      <h1 className="h1">{editId ? 'Edit artwork' : 'Upload art'}</h1>
+      <p className="mt-1 text-sm text-muted">Post it to your followers, and choose whether it's also for sale.</p>
+      <div className="mt-4">
+        <ErrorBox error={error} />
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <ImagePanel upload={upload} />
+
+        <form
+          className="min-w-0 space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save(true);
+          }}
+        >
+          <DetailFields form={form} set={set} />
+          <SaleOptions form={form} set={set} editId={editId} />
+          <PublishOptions form={form} set={set} />
+
+          <div className="flex gap-3 pt-2">
+            <button className="btn btn-primary h-12 min-w-0 flex-1 text-base" disabled={!!busy}>
+              {busy ?? (existing.data?.status === 'PUBLISHED' ? 'Save changes' : 'Publish')}
+            </button>
+            {existing.data?.status !== 'PUBLISHED' && (
+              <button type="button" className="btn btn-soft h-12" disabled={!!busy} onClick={() => void save(false)}>
+                Save draft
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
+      {dialog}
+    </div>
+  );
+}

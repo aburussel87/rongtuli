@@ -1,6 +1,5 @@
-'use client';
-import { RequireLogin } from '@/components/require-login';
-import { Conversations } from '@/components/conversations';
+import { RequireLogin } from '@/features/auth/require-login';
+import { Conversations } from '@/features/messages/conversations';
 
 export default function MessagesPage() {
   return (

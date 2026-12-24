@@ -1,7 +1,7 @@
 'use client';
 import { useParams } from 'next/navigation';
-import { Conversations } from '@/components/conversations';
-import { RequireLogin } from '@/components/require-login';
+import { RequireLogin } from '@/features/auth/require-login';
+import { Conversations } from '@/features/messages/conversations';
 
 export default function ConversationPage() {
   const { id } = useParams<{ id: string }>();

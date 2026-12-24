@@ -1,0 +1,57 @@
+'use client';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Modal } from '@/components/ui';
+import { del, post } from '@/lib/api';
+import { useToast } from '@/lib/toast';
+import type { ArtworkDetail } from '@/lib/types';
+
+export function OwnerTools({ art }: { art: ArtworkDetail }) {
+  const qc = useQueryClient();
+  const router = useRouter();
+  const toast = useToast();
+  const [confirm, setConfirm] = useState(false);
+  const toggle = useMutation({
+    mutationFn: () => post(`/artworks/${art.id}/${art.status === 'PUBLISHED' ? 'unpublish' : 'publish'}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['artwork', art.slug] }),
+    onError: (e) => toast((e as Error).message, { tone: 'bad' }),
+  });
+  const remove = useMutation({
+    mutationFn: () => del(`/artworks/${art.id}`),
+    onSuccess: () => {
+      toast('Artwork deleted', { tone: 'good' });
+      router.push('/studio/artworks');
+    },
+  });
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-primary-soft/60 p-3">
+      <span className="mr-auto text-sm font-semibold text-ink-2">
+        This is your work{art.status !== 'PUBLISHED' && ` · ${art.status === 'DRAFT' ? 'Draft (only you can see it)' : 'Removed by moderators'}`}
+      </span>
+      <Link href={`/upload?edit=${art.id}`} className="btn btn-soft btn-sm">
+        Edit
+      </Link>
+      {art.status !== 'REMOVED' && (
+        <button className="btn btn-soft btn-sm" onClick={() => toggle.mutate()} disabled={toggle.isPending}>
+          {art.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
+        </button>
+      )}
+      <button className="btn btn-ghost btn-sm text-bad" onClick={() => setConfirm(true)}>
+        Delete
+      </button>
+      <Modal open={confirm} onClose={() => setConfirm(false)} title="Delete this artwork?">
+        <p className="text-sm text-ink-2">It disappears from your profile and Explore. Past orders keep their records.</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button className="btn btn-ghost" onClick={() => setConfirm(false)}>
+            Keep it
+          </button>
+          <button className="btn btn-danger" onClick={() => remove.mutate()} disabled={remove.isPending}>
+            Delete
+          </button>
+        </div>
+      </Modal>
+    </div>
+  );
+}

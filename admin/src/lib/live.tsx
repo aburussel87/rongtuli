@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import { post } from './api';
+import { ApiError, post } from './api';
 import { useStaff } from './auth';
 import { useToast } from './toast';
 import { syncPush } from './push';
@@ -58,7 +58,11 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       auth: (cb) => {
         post<{ ticket: string }>('/auth/ws-ticket')
           .then(({ ticket }) => cb({ ticket }))
-          .catch(() => cb({}));
+          .catch((e) => {
+            // Signed out from another device: ask again who is signed in, which shows the page as logged out.
+            if (e instanceof ApiError && e.status === 401) void qc.invalidateQueries({ queryKey: ['me'] });
+            cb({});
+          });
       },
     });
     const reconnect = () => {

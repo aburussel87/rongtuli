@@ -1,0 +1,80 @@
+'use client';
+import { Check, Download } from '@/components/icons';
+import { date, money } from '@/lib/format';
+import type { CommissionDetail } from '@/lib/types';
+import { FilePicker } from './file-picker';
+import { nextStepMessage } from './next-step';
+import type { CommissionState } from './use-commission';
+
+/** What happens next, the latest sketch or final, and the buttons for this step. */
+export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; commission: CommissionState }) {
+  const { act, setModal } = commission;
+  const A = c.actions;
+  const isBuyer = c.role === 'buyer';
+  const sketch = c.assets.filter((a) => a.kind === 'SKETCH').at(-1);
+  const preview = c.assets.filter((a) => a.kind === 'PREVIEW').at(-1);
+  const final = c.assets.find((a) => a.kind === 'FINAL');
+  const showcase = final ?? preview ?? sketch;
+  const busy = act.isPending;
+
+  return (
+    <section className="card p-4 sm:p-5">
+      <p className="rounded-2xl bg-primary-soft/70 px-4 py-3 text-sm font-medium text-ink">{nextStepMessage(c)}</p>
+
+      {showcase && (
+        <figure className="mt-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={showcase.url} alt={`${showcase.kind.toLowerCase()} for ${c.title}`} className="mx-auto max-h-[520px] w-auto rounded-2xl bg-surface-2 object-contain" />
+          <figcaption className="mt-2 text-center text-xs text-muted">
+            {showcase.kind === 'SKETCH' ? 'Latest sketch' : showcase.kind === 'PREVIEW' ? 'Watermarked preview' : 'Final file'} · {date(showcase.createdAt)}
+          </figcaption>
+        </figure>
+      )}
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        {A.accept && (
+          <button className="btn btn-primary" disabled={busy} onClick={() => act.mutate({ path: 'accept' })}>
+            Accept and pay {money(c.depositCents)} deposit
+          </button>
+        )}
+        {A.quote && (
+          <button className="btn btn-primary" onClick={() => setModal('quote')}>
+            {c.status === 'QUOTED' ? 'Change quote' : 'Send quote'}
+          </button>
+        )}
+        {A.uploadSketch && <FilePicker label={sketch ? 'Upload a new sketch' : 'Upload sketch'} busy={busy} onPick={(file) => act.mutate({ path: 'sketch', file })} />}
+        {A.reviewSketch && (
+          <button className="btn btn-good" disabled={busy} onClick={() => act.mutate({ path: 'approve-sketch' })}>
+            <Check size={16} /> Approve sketch
+          </button>
+        )}
+        {A.requestChanges && (
+          <button className="btn btn-soft" onClick={() => setModal('changes')}>
+            Ask for changes
+          </button>
+        )}
+        {A.uploadPreview && <FilePicker label="Upload final" busy={busy} onPick={(file) => act.mutate({ path: 'preview', file })} />}
+        {A.payBalance && (
+          <button className="btn btn-primary" disabled={busy} onClick={() => act.mutate({ path: 'pay-balance' })}>
+            Pay {money(c.balanceCents)} and download
+          </button>
+        )}
+        {final && (isBuyer || c.role === 'artist') && c.status === 'COMPLETED' && (
+          <a className="btn btn-primary" href={`${final.url}?download=1`} download>
+            <Download size={16} /> Download final file
+          </a>
+        )}
+        {A.review && (
+          <button className="btn btn-soft" onClick={() => setModal('review')}>
+            Leave a review
+          </button>
+        )}
+        {A.decline && (
+          <button className="btn btn-ghost" onClick={() => setModal('decline')}>
+            Decline
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

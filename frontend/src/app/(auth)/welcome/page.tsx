@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { WelcomeForm } from '@/components/welcome-form';
+import { WelcomeForm } from '@/features/auth/welcome-form';
 
 export const metadata = { title: 'Welcome', robots: { index: false } };
 export default function WelcomePage() {

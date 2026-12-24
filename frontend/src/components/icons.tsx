@@ -90,6 +90,11 @@ export const Close = (p: P) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </svg>
 );
+export const Menu = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
 export const Flag = (p: P) => (
   <svg {...base(p)}>
     <path d="M5 21V4m0 0h11l-2 4 2 4H5" />
@@ -125,5 +130,15 @@ export const Google = (p: P) => (
   <svg {...base(p)}>
     <circle cx="12" cy="12" r="9" />
     <path d="M12 8v8M8 12h8" />
+  </svg>
+);
+export const Laptop = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 5h14v10H5zM2.5 19h19" />
+  </svg>
+);
+export const Phone = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM11 18h2" />
   </svg>
 );

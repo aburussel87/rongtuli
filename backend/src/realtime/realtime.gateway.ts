@@ -12,7 +12,7 @@ import type { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
 import { isStaff } from '../common/interfaces/auth-user.interface';
 import { PrismaService } from '../database/prisma.service';
-import { roleRoom, STAFF_ROOM, userRoom, type PresencePayload, type TypingPayload } from './realtime.types';
+import { roleRoom, sessionRoom, STAFF_ROOM, userRoom, type PresencePayload, type TypingPayload } from './realtime.types';
 
 const MAX_CONNECTION_MS = 60 * 60_000;
 /** A page reload or the hourly reconnect shouldn't flash "offline" to the other person. */
@@ -66,7 +66,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     }
     const { authUser } = verified;
     socket.data.userId = authUser.id;
-    await socket.join([userRoom(authUser.id), roleRoom(authUser.role)]);
+    await socket.join([userRoom(authUser.id), roleRoom(authUser.role), ...(authUser.sessionId ? [sessionRoom(authUser.sessionId)] : [])]);
     if (isStaff(authUser.role)) await socket.join(STAFF_ROOM);
     this.state.set(socket.id, { userId: authUser.id, conversations: new Map(), lastTyping: new Map(), events: [] });
 
@@ -196,6 +196,11 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     } catch (err) {
       this.logger.warn(`presence broadcast failed: ${(err as Error).message}`);
     }
+  }
+
+  /** Closes the sockets of devices that were signed out. Their next ticket request is refused. */
+  disconnectSessions(sessionIds: string[]): void {
+    if (sessionIds.length) this.server?.in(sessionIds.map(sessionRoom)).disconnectSockets(true);
   }
 
   /** Closes every socket of a user; they reconnect with a fresh ticket and fresh rooms. */

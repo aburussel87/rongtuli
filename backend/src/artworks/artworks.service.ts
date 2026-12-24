@@ -14,6 +14,7 @@ import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
 import { slugify, uniqueSlug } from '../common/utils/slugify';
 import { RealtimeService } from '../realtime/realtime.service';
+import { SearchService, type SearchScores } from '../search/search.service';
 import {
   artistSummarySelect,
   artworkCardInclude,
@@ -40,6 +41,7 @@ export class ArtworksService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly realtime: RealtimeService,
+    private readonly search: SearchService,
   ) {}
 
   /** Visibility rule for anything shown publicly. */
@@ -70,19 +72,8 @@ export class ArtworksService {
         },
       });
     }
-    if (q.q) {
-      const term = q.q;
-      and.push({
-        OR: [
-          { title: { contains: term, mode: 'insensitive' } },
-          { description: { contains: term, mode: 'insensitive' } },
-          { medium: { contains: term, mode: 'insensitive' } },
-          { tags: { has: term.toLowerCase().replace(/^#/, '') } },
-          { artist: { displayName: { contains: term, mode: 'insensitive' } } },
-          { artist: { username: { contains: term.replace(/^@/, ''), mode: 'insensitive' } } },
-        ],
-      });
-    }
+    const matches = q.q ? await this.search.artworks(q.q) : null;
+    if (matches) and.push({ id: { in: [...matches.keys()] } });
     if (q.sort === 'price_asc' || q.sort === 'price_desc') and.push({ priceFromCents: { not: null } });
 
     const orderBy: Prisma.ArtworkOrderByWithRelationInput[] =
@@ -95,6 +86,8 @@ export class ArtworksService {
             : [{ likes: { _count: 'desc' } }, { publishedAt: 'desc' }];
 
     const where: Prisma.ArtworkWhereInput = { AND: and };
+    if (matches && (q.sort ?? 'relevance') === 'relevance') return this.bestMatches(where, matches, q, viewer);
+
     const [rows, total] = await Promise.all([
       this.prisma.artwork.findMany({
         where,
@@ -105,6 +98,17 @@ export class ArtworksService {
       this.prisma.artwork.count({ where }),
     ]);
     return paginate(rows.map(toArtworkCard), total, q.page, q.limit);
+  }
+
+  /** One page of search results, best match first. The order comes from the search, not the database. */
+  private async bestMatches(where: Prisma.ArtworkWhereInput, scores: SearchScores, q: ExploreQueryDto, viewer?: AuthUser) {
+    const found = await this.prisma.artwork.findMany({ where, select: { id: true }, orderBy: { publishedAt: 'desc' } });
+    const ranked = found.sort((a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0));
+    const { skip, take } = skipTake(q.page, q.limit);
+    const ids = ranked.slice(skip, skip + take).map((a) => a.id);
+    const rows = await this.prisma.artwork.findMany({ where: { id: { in: ids } }, include: artworkCardInclude(viewer?.id) });
+    const cards = ids.map((id) => rows.find((r) => r.id === id)).filter((r) => r !== undefined);
+    return paginate(cards.map(toArtworkCard), ranked.length, q.page, q.limit);
   }
 
   /**

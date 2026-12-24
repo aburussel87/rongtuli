@@ -164,7 +164,7 @@ export class CreateArtworkDto {
 
 export class UpdateArtworkDto extends PartialType(CreateArtworkDto) {}
 
-export const EXPLORE_SORTS = ['trending', 'newest', 'price_asc', 'price_desc'] as const;
+export const EXPLORE_SORTS = ['relevance', 'trending', 'newest', 'price_asc', 'price_desc'] as const;
 
 export class ExploreQueryDto extends PaginationQueryDto {
   @Transform(trimOrUndefined)
@@ -206,9 +206,10 @@ export class ExploreQueryDto extends PaginationQueryDto {
   @MaxLength(60)
   tag?: string;
 
+  /** Default: 'relevance' (best match) for a search, otherwise 'trending'. */
   @IsOptional()
   @IsIn(EXPLORE_SORTS)
-  sort: (typeof EXPLORE_SORTS)[number] = 'trending';
+  sort?: (typeof EXPLORE_SORTS)[number];
 }
 
 export class MyArtworksQueryDto extends PaginationQueryDto {

@@ -68,4 +68,5 @@ export interface ReadPayload {
 
 export const STAFF_ROOM = 'staff';
 export const userRoom = (id: string) => `user:${id}`;
+export const sessionRoom = (id: string) => `session:${id}`;
 export const roleRoom = (role: string) => `role:${role}`;

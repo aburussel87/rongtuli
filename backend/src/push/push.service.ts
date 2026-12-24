@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { cert, deleteApp, initializeApp, type App } from 'firebase-admin/app';
 import { getMessaging, type Messaging } from 'firebase-admin/messaging';
 import type { EnvironmentVariables } from '../config/env.validation';
+import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { PrismaService } from '../database/prisma.service';
 import type { PushContent, PushKind } from './push.types';
 
@@ -65,12 +66,12 @@ export class PushService {
 
   // ---- Devices and settings ----
 
-  async register(userId: string, token: string, userAgent?: string) {
+  async register({ id: userId, sessionId }: Pick<AuthUser, 'id' | 'sessionId'>, token: string, userAgent?: string) {
     await this.prisma.pushDevice.upsert({
       where: { token },
       // A token moves to whoever signs in on that browser.
-      update: { userId, userAgent: userAgent?.slice(0, 300), lastSeenAt: new Date() },
-      create: { userId, token, userAgent: userAgent?.slice(0, 300) },
+      update: { userId, sessionId, userAgent: userAgent?.slice(0, 300), lastSeenAt: new Date() },
+      create: { userId, sessionId, token, userAgent: userAgent?.slice(0, 300) },
     });
     const extra = await this.prisma.pushDevice.findMany({
       where: { userId },

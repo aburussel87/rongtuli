@@ -7,6 +7,7 @@ import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
 import { RealtimeService } from '../realtime/realtime.service';
+import { SearchService } from '../search/search.service';
 import { artworkCardInclude, toArtworkCard, NOBODY } from '../artworks/artwork.mapper';
 import type {
   ArtistsQueryDto,
@@ -29,6 +30,7 @@ export class ProfilesService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly realtime: RealtimeService,
+    private readonly search: SearchService,
   ) {}
 
   private async findArtist(username: string) {
@@ -131,15 +133,7 @@ export class ProfilesService {
       ...publicArtist,
       artworks: { some: { status: 'PUBLISHED' } },
       ...(q.commissionsOpen ? { commissionsOpen: true } : {}),
-      ...(q.q
-        ? {
-            OR: [
-              { displayName: { contains: q.q, mode: 'insensitive' } },
-              { username: { contains: q.q.replace(/^@/, ''), mode: 'insensitive' } },
-              { location: { contains: q.q, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
+      ...(q.q ? { id: { in: [...(await this.search.people(q.q, { withLocation: true })).keys()] } } : {}),
     };
     const [rows, total] = await Promise.all([
       this.prisma.user.findMany({
@@ -312,6 +306,7 @@ export class ProfilesService {
       this.prisma.artwork.updateMany({ where: { artistId: user.id, status: 'PUBLISHED' }, data: { status: 'DRAFT' } }),
       this.prisma.user.update({ where: { id: user.id }, data: { isActive: false, commissionsOpen: false } }),
       this.prisma.cartItem.deleteMany({ where: { userId: user.id } }),
+      this.prisma.session.deleteMany({ where: { userId: user.id } }),
     ]);
     await this.realtime.disconnectUser(user.id);
     return { ok: true };

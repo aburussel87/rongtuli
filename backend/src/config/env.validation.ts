@@ -45,8 +45,13 @@ export class EnvironmentVariables {
   @MinLength(32, { message: 'JWT_SECRET must be at least 32 characters' })
   JWT_SECRET!: string;
 
+  /** How long a sign-in lasts. */
   @IsString()
   JWT_EXPIRES_IN = '7d';
+
+  /** How long a sign-in lasts when "Trust this device" is ticked. */
+  @IsString()
+  TRUSTED_DEVICE_EXPIRES_IN = '30d';
 
   @IsString()
   AUTH_COOKIE_NAME = 'rt_session';
@@ -130,6 +135,15 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   FIREBASE_SERVICE_ACCOUNT?: string;
+
+  /**
+   * Cloudflare API token with the "Workers AI" permission, for search by meaning (free up to a daily
+   * limit). Uses the same Cloudflare account as R2. Unset: search matches text only.
+   */
+  @Transform(emptyToUndefined)
+  @IsOptional()
+  @IsString()
+  CLOUDFLARE_AI_TOKEN?: string;
 
   /** Database connections per API instance (Prisma pool). */
   @Transform(({ value }) => (value === undefined || value === '' ? 10 : Number(value)))

@@ -9,6 +9,8 @@ How the main risks are handled, and where to look in the code.
 - **Staff use username + password**, never Google or codes (both refuse staff emails), and members can't use the staff login. Staff passwords are bcrypt (cost 12), 12–72 bytes, three character classes, not containing the username. Unknown usernames are compared against a dummy hash so timing doesn't reveal them; staff login is throttled to 5 per minute per IP and ten failures lock the username for 15 minutes.
 - New staff and password resets get a random temporary password by email and must replace it before any other API call succeeds. Without a mail provider, the temporary password is returned once to the super admin who created it and is never written to logs.
 - Sessions are HS256 JWTs in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production). Each token carries a fingerprint of the password hash and the role, so a password change, reset or role change signs out every session.
+- Each token also names a row in `sessions` (one per signed-in device). Logging out deletes the row, so a copied cookie stops working too. Members and staff can see their devices and sign them out; a staff account signed in on the website can't see or end its admin panel sign-ins from there.
+- "Trust this device" is off unless ticked. It only makes the sign-in last longer (30 days instead of 7).
 - Every request reloads the user: closed, banned or suspended accounts and changed permissions take effect at once.
 - The first super admin is created from the command line (`npm create superadmin`). Super admins add further super admins and staff in the panel. The API never lets the last active super admin be demoted, deactivated or deleted.
 

@@ -1,0 +1,119 @@
+'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { useAdultGate } from '@/features/auth/use-adult-gate';
+import { api, get, post } from '@/lib/api';
+import { useMe } from '@/lib/auth';
+import { IMAGE_TYPES, MAX_IMAGE_MB } from '@/lib/images';
+import { useToast } from '@/lib/toast';
+import type { ArtworkDetail } from '@/lib/types';
+import { fromArtwork, initialFields, type UploadFields } from './form-state';
+import { buildListings, toRequestBody } from './request-body';
+
+/** All state and saving for the upload page, both for new work and for editing (`?edit=<id>`). */
+export function useUploadForm() {
+  const params = useSearchParams();
+  const editId = params.get('edit');
+  const router = useRouter();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const { me, loading } = useMe();
+  const { gate, dialog } = useAdultGate();
+  const [form, setForm] = useState<UploadFields>(initialFields);
+  const [files, setFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  const existing = useQuery({
+    queryKey: ['artwork-edit', editId],
+    queryFn: () => get<ArtworkDetail>(`/artworks/${editId}`),
+    enabled: !!editId,
+  });
+  useEffect(() => {
+    if (existing.data) setForm(fromArtwork(existing.data));
+  }, [existing.data]);
+  useEffect(() => {
+    if (!loading && !me) router.replace(`/login?next=/upload${editId ? `?edit=${editId}` : ''}`);
+  }, [loading, me, router, editId]);
+
+  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
+
+  const set = <K extends keyof UploadFields>(k: K, v: UploadFields[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const existingImages = existing.data?.images ?? [];
+
+  const addFiles = (list: FileList | File[]) => {
+    const accepted: File[] = [];
+    for (const f of Array.from(list)) {
+      if (!IMAGE_TYPES.includes(f.type)) {
+        toast(`${f.name}: only JPG, PNG or WebP`, { tone: 'bad' });
+      } else if (f.size > MAX_IMAGE_MB * 1024 * 1024) {
+        toast(`${f.name} is larger than ${MAX_IMAGE_MB} MB`, { tone: 'bad' });
+      } else accepted.push(f);
+    }
+    setFiles((cur) => [...cur, ...accepted].slice(0, 8 - existingImages.length));
+  };
+
+  async function save(publish: boolean) {
+    setError(null);
+    try {
+      if (!form.confirmed) throw new Error('Please confirm you made this work yourself and it is not AI-generated.');
+      if (publish && files.length === 0 && existingImages.length === 0) throw new Error('Add at least one image before publishing.');
+      const listings = buildListings(form);
+      const body = toRequestBody(form, listings);
+      const run = async () => {
+        setBusy('Saving…');
+        const art = editId
+          ? await api<ArtworkDetail>(`/artworks/${editId}`, { method: 'PATCH', body })
+          : await post<ArtworkDetail>('/artworks', body);
+        if (files.length) {
+          setBusy(`Uploading ${files.length} image${files.length > 1 ? 's' : ''}…`);
+          const fd = new FormData();
+          files.forEach((f) => fd.append('images', f));
+          await api(`/artworks/${art.id}/images`, { method: 'POST', body: fd });
+          setFiles([]);
+        }
+        if (publish && art.status !== 'PUBLISHED') {
+          setBusy('Publishing…');
+          await post(`/artworks/${art.id}/publish`);
+        }
+        await qc.invalidateQueries({ queryKey: ['artwork', art.slug] });
+        void qc.invalidateQueries({ queryKey: ['feed'] });
+        toast(publish ? 'Published! Your followers can see it now.' : 'Saved', { tone: 'good' });
+        router.push(`/art/${art.slug}`);
+      };
+      if (listings.length > 0) gate(() => void run().catch((e) => { setError(e); setBusy(null); }));
+      else await run();
+    } catch (e) {
+      setError(e);
+      setBusy(null);
+      // Draft was created but a later step failed: continue in edit mode so nothing is lost.
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  const removeExisting = async (imageId: string) => {
+    try {
+      await api(`/artworks/${editId}/images/${imageId}`, { method: 'DELETE' });
+      void existing.refetch();
+    } catch (e) {
+      toast((e as Error).message, { tone: 'bad' });
+    }
+  };
+  const uploadDownloadFile = async (f: File) => {
+    const fd = new FormData();
+    fd.append('file', f);
+    try {
+      await api(`/artworks/${editId}/download-file`, { method: 'POST', body: fd });
+      toast('Full-size file uploaded', { tone: 'good' });
+      void existing.refetch();
+    } catch (e) {
+      toast((e as Error).message, { tone: 'bad' });
+    }
+  };
+
+  return { editId, loading, existing, existingImages, form, set, files, setFiles, previews, addFiles, busy, error, save, removeExisting, uploadDownloadFile, dialog };
+}
+
+export type UploadState = ReturnType<typeof useUploadForm>;

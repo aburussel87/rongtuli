@@ -35,7 +35,7 @@ export class PushController {
   @Post('devices')
   @HttpCode(200)
   register(@CurrentUser() user: AuthUser, @Body() dto: DeviceDto, @Headers('user-agent') ua?: string) {
-    return this.push.register(user.id, dto.token, ua);
+    return this.push.register(user, dto.token, ua);
   }
 
   /** Stop pushing to this browser (turned off, or signing out). */

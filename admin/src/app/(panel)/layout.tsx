@@ -125,26 +125,21 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   );
   const account = (
     <div className="mt-6 rounded-2xl bg-white/5 p-3 text-white">
-      <div className="flex items-center gap-2">
+      <Link href="/profile" className="-m-1 flex items-center gap-2 rounded-xl p-1 hover:bg-white/10" title="Your profile and devices">
         <Avatar name={me.displayName} username={me.username} url={me.avatarUrl} size={32} />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{me.displayName}</p>
-          <p className="text-xs text-white/50">{ROLE_LABEL[me.role]}</p>
+          <p className="text-xs text-white/50">{ROLE_LABEL[me.role]} · View profile</p>
         </div>
-      </div>
+      </Link>
       <div className="mt-3 flex items-center justify-between text-xs">
         <span className="flex items-center gap-1.5 text-white/60">
           <span className={`h-2 w-2 rounded-full ${live ? 'bg-[#4ade80]' : 'bg-white/30'}`} />
           {live ? 'Live' : 'Offline'}
         </span>
-        <span className="flex items-center gap-3">
-          <Link href="/change-password" className="font-semibold text-white/80 hover:text-white">
-            Password
-          </Link>
-          <button className="font-semibold text-white/80 hover:text-white" onClick={() => void logout()}>
-            Sign out
-          </button>
-        </span>
+        <button className="font-semibold text-white/80 hover:text-white" onClick={() => void logout()}>
+          Sign out
+        </button>
       </div>
       <NotifyMe me={me} />
       <a href={SITE_URL} target="_blank" rel="noreferrer" className="mt-2 block text-xs text-white/60 hover:text-white">

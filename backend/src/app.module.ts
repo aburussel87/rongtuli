@@ -12,6 +12,8 @@ import { RolesGuard } from './auth/guards/roles.guard';
 import { UsersModule } from './users/users.module';
 import { MailModule } from './mail/mail.module';
 import { StorageModule } from './storage/storage.module';
+import { SessionsModule } from './sessions/sessions.module';
+import { SearchModule } from './search/search.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
@@ -51,6 +53,8 @@ import { SitemapController } from './sitemap.controller';
     AuthModule,
     PushModule,
     RealtimeModule,
+    SessionsModule,
+    SearchModule,
     AuditModule,
     SettingsModule,
     PaymentsModule,

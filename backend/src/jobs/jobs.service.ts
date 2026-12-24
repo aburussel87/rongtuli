@@ -3,6 +3,8 @@ import { PrismaService } from '../database/prisma.service';
 import { PayoutsService } from '../payouts/payouts.service';
 import { CommissionsService } from '../commissions/commissions.service';
 import { OrdersService } from '../shop/orders.service';
+import { SessionsService } from '../auth/sessions.service';
+import { SearchIndexService } from '../search/search-index.service';
 
 const EVERY_MS = 5 * 60_000;
 const AUTO_DELIVER_DAYS = 21;
@@ -23,6 +25,8 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly payouts: PayoutsService,
     private readonly commissions: CommissionsService,
     private readonly orders: OrdersService,
+    private readonly sessions: SessionsService,
+    private readonly searchIndex: SearchIndexService,
   ) {}
 
   onApplicationBootstrap() {
@@ -44,6 +48,7 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
         const expired = await this.commissions.expireUnanswered();
         const unpaid = await this.commissions.expireUnpaidBalances();
         const released = await this.payouts.releaseDue();
+        await this.sessions.removeExpired();
         if (delivered + expired + unpaid + released > 0) {
           this.logger.log(`jobs: delivered=${delivered} expiredRequests=${expired} unpaidBalances=${unpaid} payouts=${released}`);
         }
@@ -51,6 +56,8 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
     } catch (err) {
       this.logger.error(`job cycle failed: ${(err as Error).message}`);
     }
+    // Outside the transaction: this waits on Cloudflare.
+    await this.searchIndex.refresh();
   }
 
   /** Orders shipped long ago with no delivery confirmation are treated as delivered. */

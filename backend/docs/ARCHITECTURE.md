@@ -16,9 +16,10 @@ The panels call the API through their own origin, so the session cookie is first
 
 | Module | Responsibility |
 | --- | --- |
-| `auth` | Member sign-in (Google, email code), staff sign-in and password change, 18+ confirmation, WebSocket tickets, the global JWT and permission guards |
+| `auth`, `sessions` | Member sign-in (Google, email code), staff sign-in and password change, signed-in devices, 18+ confirmation, WebSocket tickets, the global JWT and permission guards |
 | `users`, `profiles` | Accounts, public profiles, follows, avatars and banners, commission packages |
 | `artworks` | Upload, edit, publish, listings (original, print sizes, digital), feed, explore, likes, saves, comments, paid downloads |
+| `search` | Typo-tolerant search and search by meaning for artworks and people |
 | `shop` | Cart, checkout (one order per seller), orders, shipping, delivery, reviews |
 | `commissions` | Request → quote → deposit → sketch review → final preview → balance → files; cancellations |
 | `conversations` | Direct and commission messages |
@@ -40,7 +41,7 @@ Every request passes, in order:
 
 1. `helmet`, cookie parsing, JSON body limit 1 MB. Signed-in requests and writes get `Cache-Control: no-store`; anonymous reads may be cached and revalidated.
 2. `ClientIpThrottlerGuard`: 120 requests per minute per IP, with tighter limits on sign-in codes (5 per minute), staff login (5 per minute), checkout, uploads, comments, messages and reports.
-3. `JwtAuthGuard`: reads the `rt_session` cookie or a Bearer token, reloads the user from the database, and rejects closed or suspended accounts and tokens issued before a password or role change. Staff on a temporary password can only call `@AllowPendingPassword()` routes. Routes marked `@Public()` allow anonymous access but still recognise a signed-in user.
+3. `JwtAuthGuard`: reads the `rt_session` cookie or a Bearer token, reloads the session and its user from the database, and rejects signed-out devices, closed or suspended accounts and tokens issued before a password or role change. Staff on a temporary password can only call `@AllowPendingPassword()` routes. Routes marked `@Public()` allow anonymous access but still recognise a signed-in user.
 4. `RolesGuard`: `@Staff()`, `@SuperAdmin()` and `@RequirePermission(...)` checks. Roles are `USER`, `STAFF` and `SUPER_ADMIN`; staff hold a list of permissions and `SUPER_ADMIN` passes every check.
 5. `ValidationPipe` with whitelisting: unknown fields are rejected.
 6. `AuditInterceptor`: for handlers marked `@Audit(...)`, writes an activity log row and tells staff panels to refresh.
@@ -56,6 +57,21 @@ Every request passes, in order:
 - Database CHECK constraints back up the validation: prices non-negative, sold count within edition, ratings 1–5, discount 1–90%, a single settings row.
 - Row-level security is enabled on every table with no policies, and the Supabase `anon` and `authenticated` roles are revoked (migration `20261217000100_supabase_rls`). Only the API's database user can read data.
 
+### Signed-in devices
+
+- Each sign-in creates a `sessions` row, and the cookie's token carries its id. Deleting the row signs that device out at once: requests are refused, its live connection closes and its push notifications stop.
+- A sign-in lasts `JWT_EXPIRES_IN` (7 days), or `TRUSTED_DEVICE_EXPIRES_IN` (30 days) with "Trust this device" ticked. The device asking can switch this later (`PATCH /api/auth/sessions/current`).
+- Members see their devices in Settings, staff at `/profile` in the panel. Staff signed in on the website see only their website devices there.
+- Signing in again in the same browser replaces its row. An account keeps at most 20; expired rows are removed by the timed jobs.
+
+### Search
+
+- The rules are SQL functions in migration `20261225000000_sessions_and_search`: `search_artworks` and `search_people`. Every word must match the title, medium, category, tags, artist or description. Spelling mistakes and missing accents are allowed, except in the description.
+- With `CLOUDFLARE_AI_TOKEN` set, works close in meaning to the search follow the text matches ("sea at night" finds a harbour painting), in English, Bangla and other languages. Vectors come from the `bge-m3` model on Cloudflare Workers AI and are stored with pgvector in `artwork_embeddings`.
+- The timed jobs add vectors for new and edited artworks, so search by meaning can be up to 5 minutes behind. Text search is immediate.
+- If Cloudflare is slow (over 2 s), down, or the daily free limit is used up, searches go on with text only.
+- The matching thresholds are constants in `search.service.ts`. They were tuned on the 12 demo artworks, so revisit them once there is a real catalogue.
+
 ### Money flow
 
 - **Checkout** creates one order per seller. Digital-only orders are delivered immediately.
@@ -70,7 +86,8 @@ Every 5 minutes, one instance at a time (Postgres advisory lock):
 - mark shipped orders delivered after 21 days;
 - expire commission requests not answered in 3 days;
 - cancel commissions whose balance wasn't paid within 14 days of the final preview;
-- pay out due payouts.
+- pay out due payouts;
+- remove expired sign-ins and update search vectors.
 
 ### Live updates
 
@@ -105,6 +122,20 @@ Chat extras (these carry only IDs, flags and timestamps, and go only to the othe
 ## Frontend and admin
 
 Both are Next.js App Router apps using client components with TanStack Query.
+
+The website (`frontend/src`) is organised by feature:
+
+| Folder | What goes there |
+| --- | --- |
+| `app/` | Routes only: read the URL params, wrap in `RequireLogin` or `Suspense`, render one view from `features/`. Static pages (about, help, legal) keep their content here. |
+| `features/<domain>/` | Everything for one domain (`artworks`, `orders`, `commissions`, `messages`, `upload`…): the view, its parts, and hooks such as `use-order.ts` that hold its data and actions. |
+| `components/ui/` | Generic building blocks, one per file, imported from `@/components/ui`. They know nothing about the domain. |
+| `components/layout/` | Site header, navigation, footer links and the announcement bar. `side-nav.tsx` holds the main links: a fixed left sidebar from 1024 px, and a fold-out drawer (`nav-drawer.tsx`) below that. |
+| `lib/` | API client, session, live updates, formatting, shared types and small helpers. Never imports from `features/`. |
+
+A view that needs many actions keeps them in one hook and passes the result to its parts (see `features/orders/order-view.tsx`).
+
+Shared by both apps, or specific to one where noted:
 
 - `src/lib/api.ts` sends `X-Requested-With: fetch` on every call, which the API requires for cookie-authenticated writes.
 - `src/lib/live.tsx` maps socket topics to query keys and invalidates them, batched every half second.

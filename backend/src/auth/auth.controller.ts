@@ -9,10 +9,11 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { AllowPendingPassword } from '../common/decorators/roles.decorator';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
-import { authCookieOptions } from './auth-cookie';
+import { authCookieOptions, setAuthCookie, type SessionToken } from './auth-cookie';
 import { AuthService } from './auth.service';
 import { EmailCodeService } from './email-code.service';
 import { GoogleService } from './google.service';
+import { SessionsService, type SignInDevice } from './sessions.service';
 import {
   ChangePasswordDto,
   ConfirmAdultDto,
@@ -32,6 +33,7 @@ interface OAuthState {
   n: string; // nonce
   v: string; // PKCE verifier
   x: string; // where to go afterwards
+  t: boolean; // "Trust this device" was ticked
 }
 
 /** Only same-site paths, so the redirect after sign-in can't be pointed at another site. */
@@ -47,6 +49,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly google: GoogleService,
     private readonly codes: EmailCodeService,
+    private readonly sessions: SessionsService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<EnvironmentVariables, true>,
   ) {}
@@ -73,9 +76,9 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('email-code/verify')
   @HttpCode(200)
-  async verifyEmailCode(@Body() dto: VerifyEmailCodeDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.auth.verifyEmailCode(dto.email, dto.code);
-    this.setCookie(res, result.token);
+  async verifyEmailCode(@Body() dto: VerifyEmailCodeDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const result = await this.auth.verifyEmailCode(dto.email, dto.code, this.device(req, dto.trust));
+    await this.signIn(req, res, result.session);
     return { user: result.user, isNew: result.isNew };
   }
 
@@ -88,7 +91,7 @@ export class AuthController {
     const site = this.siteUrl();
     if (!this.google.enabled) return res.redirect(302, `${site}/login?error=${encodeURIComponent('Google sign-in is not set up yet')}`);
     const { url, state, nonce, verifier } = this.google.start(site);
-    const payload: OAuthState = { typ: 'oauth', s: state, n: nonce, v: verifier, x: safeNext(q.next) };
+    const payload: OAuthState = { typ: 'oauth', s: state, n: nonce, v: verifier, x: safeNext(q.next), t: q.trust === true };
     const sealed = await this.jwt.signAsync(payload, { expiresIn: 600 });
     res.cookie(OAUTH_COOKIE, sealed, { ...this.oauthCookieOptions(), maxAge: 600_000 });
     return res.redirect(302, url);
@@ -115,9 +118,9 @@ export class AuthController {
 
     try {
       const profile = await this.google.finish(site, code, saved.v, saved.n);
-      const result = await this.auth.memberSignIn(profile);
+      const result = await this.auth.memberSignIn(profile, this.device(req, saved.t));
       res.clearCookie(OAUTH_COOKIE, this.oauthCookieOptions());
-      this.setCookie(res, result.token);
+      await this.signIn(req, res, result.session);
       const next = safeNext(saved.x);
       return res.redirect(302, result.isNew ? `${site}/welcome?next=${encodeURIComponent(next)}` : `${site}${next}`);
     } catch (err) {
@@ -140,9 +143,9 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('staff/login')
   @HttpCode(200)
-  async staffLogin(@Body() dto: StaffLoginDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.auth.staffLogin(dto);
-    this.setCookie(res, result.token);
+  async staffLogin(@Body() dto: StaffLoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const result = await this.auth.staffLogin(dto, this.device(req, dto.trust));
+    await this.signIn(req, res, result.session);
     return { user: result.user };
   }
 
@@ -156,7 +159,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.auth.changePassword(user, dto);
-    this.setCookie(res, result.token);
+    setAuthCookie(res, this.config, result.session);
     return { user: result.user };
   }
 
@@ -165,8 +168,9 @@ export class AuthController {
   @Public()
   @Post('logout')
   @HttpCode(200)
-  logout(@Res({ passthrough: true }) res: Response) {
-    res.clearCookie(this.config.get('AUTH_COOKIE_NAME', { infer: true }), authCookieOptions(this.config, false));
+  async logout(@CurrentUser() user: AuthUser | undefined, @Res({ passthrough: true }) res: Response) {
+    if (user?.sessionId) await this.sessions.end(user.sessionId);
+    res.clearCookie(this.config.get('AUTH_COOKIE_NAME', { infer: true }), authCookieOptions(this.config));
     return { ok: true };
   }
 
@@ -194,11 +198,16 @@ export class AuthController {
   }
 
   private oauthCookieOptions() {
-    const { maxAge: _ignored, ...base } = authCookieOptions(this.config, false);
-    return { ...base, path: OAUTH_COOKIE_PATH };
+    return { ...authCookieOptions(this.config), path: OAUTH_COOKIE_PATH };
   }
 
-  private setCookie(res: Response, token: string) {
-    res.cookie(this.config.get('AUTH_COOKIE_NAME', { infer: true }), token, authCookieOptions(this.config));
+  private device(req: Request, trust?: boolean): SignInDevice {
+    return { trusted: trust === true, userAgent: req.headers['user-agent'] };
+  }
+
+  /** Hands the browser its new session. The one it had before, if any, ends. */
+  private async signIn(req: Request, res: Response, session: SessionToken) {
+    await this.auth.endPrevious(req.cookies?.[this.config.get('AUTH_COOKIE_NAME', { infer: true })] as string | undefined);
+    setAuthCookie(res, this.config, session);
   }
 }

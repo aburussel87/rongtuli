@@ -1,0 +1,53 @@
+'use client';
+import Link from 'next/link';
+import { Empty, Field, PageLoader } from '@/components/ui';
+import { useAdultGate } from '@/features/auth/use-adult-gate';
+import { CheckoutSummary } from './checkout-summary';
+import { ShippingFields } from './shipping-fields';
+import { useCheckout } from './use-checkout';
+
+export function CheckoutForm() {
+  const checkout = useCheckout();
+  const { loading, quote, codeError, email, setEmail, ship, setShip, pay } = checkout;
+  const { gate, dialog } = useAdultGate();
+
+  if (loading || quote.isLoading) return <PageLoader />;
+  if (quote.error && !codeError) {
+    return <Empty title="We couldn't start checkout" body={(quote.error as Error).message} action={<Link href="/cart" className="btn btn-primary">Back to cart</Link>} />;
+  }
+  const q = quote.data;
+  if (!q) return <PageLoader />;
+
+  return (
+    <form
+      className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        gate(() => pay.mutate());
+      }}
+    >
+      <div className="min-w-0 space-y-6">
+        <h1 className="h1">Checkout</h1>
+        <section className="card space-y-4 p-5">
+          <h2 className="h2">Contact</h2>
+          <Field label="Email for receipts and updates" htmlFor="email">
+            <input id="email" type="email" required className="field" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+          </Field>
+        </section>
+
+        {q.needsShipping && <ShippingFields ship={ship} setShip={setShip} />}
+
+        <section className="card space-y-3 p-5">
+          <h2 className="h2">Payment</h2>
+          <div className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
+            <p className="font-bold">Test mode: no card needed</p>
+            <p className="mt-0.5">This demo store doesn't take real payments. Pressing Pay places the order as if the payment succeeded. Tulio never stores card details.</p>
+          </div>
+        </section>
+      </div>
+
+      <CheckoutSummary q={q} checkout={checkout} />
+      {dialog}
+    </form>
+  );
+}

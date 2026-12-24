@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { EmailCodeService } from './email-code.service';
 import { GoogleService } from './google.service';
 import { LoginAttemptsService } from './login-attempts.service';
+import { SessionsService } from './sessions.service';
 
 @Module({
   imports: [
@@ -24,7 +25,7 @@ import { LoginAttemptsService } from './login-attempts.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, LoginAttemptsService, EmailCodeService, GoogleService],
-  exports: [AuthService],
+  providers: [AuthService, LoginAttemptsService, EmailCodeService, GoogleService, SessionsService],
+  exports: [AuthService, SessionsService],
 })
 export class AuthModule {}
