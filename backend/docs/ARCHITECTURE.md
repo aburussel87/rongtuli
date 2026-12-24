@@ -117,11 +117,14 @@ Chat extras (these carry only IDs, flags and timestamps, and go only to the othe
 
 - Public images are re-encoded to WebP with metadata stripped (no EXIF or GPS) and stored in Cloudflare R2, served straight from the bucket's public URL (`S3_PUBLIC_URL`).
 - R2 folder layout (one folder per kind of image, then `yyyy/mm/<uuid>.<ext>`):
-  - public: `artworks/`, `avatars/`, `banners/`
-  - private (never linked; streamed by the API after an access check): `private/downloads/`, `private/messages/`, `private/commissions/references/`, `private/commissions/sketches/`, `private/commissions/previews/`, `private/commissions/finals/`. Set `S3_PRIVATE_BUCKET_NAME` to keep these in a separate, non-public bucket.
+  - public: `avatars/`, `banners/`
+  - private (never linked; streamed by the API after an access check): `private/artworks/` (pictures as shown), `private/masters/`, `private/downloads/`, `private/messages/`, `private/commissions/references/`, `private/commissions/sketches/`, `private/commissions/previews/`, `private/commissions/finals/`. Set `S3_PRIVATE_BUCKET_NAME` to keep these in a separate, non-public bucket.
 - Nothing is written to the API host's disk, so any number of instances can run.
 - `GET /api/sitemap` lists public artwork slugs and artist usernames; the website turns it into `/sitemap.xml`.
-- Images of works with a digital listing are watermarked. The original is kept in private storage and served by `GET /api/artworks/:id/download` only to buyers and the artist.
+- Each artwork picture is kept in full under `private/masters/` (hidden photo data removed) and never leaves the server. Visitors get a copy in the artist's `displaySize` (600–2000 px) and `watermark`; `ArtworkPicturesService.refresh` makes the copies again when a setting changes. `artwork_images.rendition` says how the current copy was made. Pictures from before this have no master until their first change: then the copy on the site becomes it, so they can't get larger than that, and ones with a watermark baked in stay as they are.
+- Pictures have no file link. Their address is `/api/pictures/:imageId/:version` (`picture-url.ts`), which only the site's own pages can call and which answers with sealed bytes (`seal.util.ts`). With `PICTURES_URL` set, the API's answers carry a signed address on the Cloudflare Worker (`worker/`) instead, which does the same from the bucket directly; `components/picture/` unseals them and draws a canvas. Always show artwork pictures with `<Picture>`, never `<img>`. This stops links, new tabs, "Save image" and copying from the inspector; it can't stop screenshots or someone who writes code against the page.
+- `freeDownload` turns that off for one artwork: the address ends in `.webp` and is a normal image, visitors can save a JPEG (`GET /api/artworks/:id/images/:imageId/download`), and link previews show the artwork instead of the site's picture.
+- With an active digital listing the public copies are at most 1200 px with a repeated watermark and there is no free download. The full file is served by `GET /api/artworks/:id/download` only to buyers and the artist.
 - Commission references, sketches and finals are private and served by `GET /api/commissions/:id/assets/:assetId` to the two parties and staff. Finals are released after the balance is paid.
 - Uploads are checked by magic bytes, not by file name or MIME type.
 
@@ -137,6 +140,7 @@ The website (`frontend/src`) is organised by feature:
 | `features/<domain>/` | Everything for one domain (`artworks`, `orders`, `commissions`, `messages`, `upload`…): the view, its parts, and hooks such as `use-order.ts` that hold its data and actions. |
 | `components/ui/` | Generic building blocks, one per file, imported from `@/components/ui`. They know nothing about the domain. |
 | `components/loader/` | Every loading state, for the site **and** the admin panel. `picture.tsx` is the animated picture, `spinner.tsx` the small one for buttons; `index.tsx` has the ready-made uses (`PageLoader`, `SectionLoader`, `Loader`, `Busy`). Edit it only here: the admin panel's `next.config.ts` copies it into `admin/src/components/loader/` on every `dev` and `build`, and the copy is committed. `loading.tsx` files show it while a page opens. See it at `/dev/loader` (development only). |
+| `components/picture/` | The artwork picture (see Images). Copied into the admin panel the same way as the loader. |
 | `components/layout/` | Site header, navigation, footer links and the announcement bar. `side-nav.tsx` holds the main links: a fixed left sidebar from 1024 px, and a fold-out drawer (`nav-drawer.tsx`) below that. |
 | `lib/` | API client, session, live updates, formatting, shared types and small helpers. Never imports from `features/`. |
 

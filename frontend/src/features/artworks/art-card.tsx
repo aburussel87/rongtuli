@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import Link from 'next/link';
 import { money } from '@/lib/format';
 import type { ArtworkCard } from '@/lib/types';
@@ -14,8 +15,7 @@ export function ArtCard({ art, showArtist = true, priceOnImage = false }: { art:
         style={{ aspectRatio: `1 / ${Math.min(1.6, Math.max(0.6, ratio))}` }}
       >
         {art.image && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={art.image.url} alt={art.title} loading="lazy" className="h-full w-full object-cover" />
+          <Picture src={art.image.url} alt={art.title} className="h-full w-full object-cover" />
         )}
         <span className={`pill absolute ${priceOnImage ? 'bottom-3 left-3' : 'left-3 top-3'} bg-white/95 text-ink shadow-sm`}>{label}</span>
         {art.status !== 'PUBLISHED' && (

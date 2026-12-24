@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import Link from 'next/link';
 import { Busy, ErrorBox } from '@/components/ui';
 import { money } from '@/lib/format';
@@ -16,8 +17,7 @@ export function CheckoutSummary({ q, checkout }: { q: Quote; checkout: CheckoutS
           {q.items.map((i) => (
             <li key={i.listingId} className="flex min-w-0 gap-3">
               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {i.artwork.imageUrl && <img src={i.artwork.imageUrl} alt="" className="h-full w-full object-cover" />}
+                {i.artwork.imageUrl && <Picture src={i.artwork.imageUrl} alt="" className="h-full w-full object-cover" />}
               </div>
               <div className="min-w-0 flex-1 text-sm">
                 <p className="truncate font-bold">{i.artwork.title}</p>

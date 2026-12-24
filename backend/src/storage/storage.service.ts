@@ -6,11 +6,13 @@ import type { EnvironmentVariables } from '../config/env.validation';
 
 /**
  * One folder per kind of image. Public folders are served straight from the bucket's public URL;
- * private ones (paid originals, commission files) are only streamed by the API after an access check.
+ * private ones (artworks, paid originals, commission files) are only handed out by the API after an access check.
  */
-export const PUBLIC_FOLDERS = ['artworks', 'avatars', 'banners'] as const;
+export const PUBLIC_FOLDERS = ['avatars', 'banners'] as const;
 export const PRIVATE_FOLDERS = [
+  'artworks',
   'downloads',
+  'masters',
   'messages',
   'commissions/references',
   'commissions/sketches',
@@ -103,9 +105,20 @@ export class StorageService implements OnModuleInit {
    */
   async privateDownload(path: string): Promise<{ buffer: Buffer }> {
     if (!isPrivateKey(path)) throw new Error('Not a private object');
-    const res = await this.s3.send(new GetObjectCommand({ Bucket: this.privateBucket, Key: path }));
-    const bytes = await res.Body!.transformToByteArray();
-    return { buffer: Buffer.from(bytes) };
+    return { buffer: await this.read(path) };
+  }
+
+  /** Bytes of any stored object, for work inside the API. */
+  async read(path: string): Promise<Buffer> {
+    const get = async (Bucket: string) => Buffer.from(await (await this.s3.send(new GetObjectCommand({ Bucket, Key: path }))).Body!.transformToByteArray());
+    if (!isPrivateKey(path)) return get(this.publicBucket);
+    try {
+      return await get(this.privateBucket);
+    } catch (err) {
+      // Stored before there was a private bucket and not moved yet (npm run storage:make-private).
+      if ((err as Error).name === 'NoSuchKey' && this.privateBucket !== this.publicBucket) return get(this.publicBucket);
+      throw err;
+    }
   }
 
   /**
@@ -114,13 +127,14 @@ export class StorageService implements OnModuleInit {
    */
   async remove(paths: (string | null | undefined)[]): Promise<void> {
     const list = paths.filter((p): p is string => !!p);
-    for (const priv of [false, true]) {
-      const keys = list.filter((k) => isPrivateKey(k) === priv);
+    for (const bucket of new Set([this.publicBucket, this.privateBucket])) {
+      // The public bucket may still hold private files that were not moved yet.
+      const keys = bucket === this.publicBucket ? list : list.filter(isPrivateKey);
       if (!keys.length) continue;
       try {
         await this.s3.send(
           new DeleteObjectsCommand({
-            Bucket: priv ? this.privateBucket : this.publicBucket,
+            Bucket: bucket,
             Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true },
           }),
         );

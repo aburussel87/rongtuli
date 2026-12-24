@@ -17,6 +17,8 @@
     "prisma:migrate": "node scripts/with-env.cjs prisma migrate dev",
     "prisma:deploy": "node scripts/with-env.cjs prisma migrate deploy",
     "seed": "node scripts/with-env.cjs ts-node --transpile-only prisma/seed.ts",
+    "storage:make-private": "node scripts/with-env.cjs ts-node --transpile-only scripts/make-pictures-private.ts",
+    "storage:make-private:live": "node scripts/with-env.cjs --live ts-node --transpile-only scripts/make-pictures-private.ts",
     "storage:move-to-r2": "node scripts/with-env.cjs ts-node --transpile-only scripts/move-local-files-to-r2.ts",
     "smoke": "bash scripts/smoke.sh",
     "test:ws": "node scripts/ws-test.mjs",

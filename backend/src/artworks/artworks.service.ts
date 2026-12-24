@@ -8,13 +8,15 @@ import { Prisma } from '@prisma/client';
 import type { Artwork } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { StorageService } from '../storage/storage.service';
-import { assertImage, EXT_FOR, MIME_FOR, processPublicImage } from '../storage/image.util';
+import { assertImage, EXT_FOR, MIME_FOR } from '../storage/image.util';
 import { can, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
 import { slugify, uniqueSlug } from '../common/utils/slugify';
 import { RealtimeService } from '../realtime/realtime.service';
 import { SearchService, type SearchScores } from '../search/search.service';
+import { removePrivateData } from '../storage/private-data.util';
+import { ArtworkPicturesService, canAdjust } from './artwork-pictures.service';
 import { LikeNoticesService } from './like-notices.service';
 import {
   artistSummarySelect,
@@ -34,7 +36,6 @@ import type {
 import { TtlCache } from '../common/utils/ttl-cache';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAX_IMAGES = 8;
 
 @Injectable()
 export class ArtworksService {
@@ -44,6 +45,7 @@ export class ArtworksService {
     private readonly realtime: RealtimeService,
     private readonly search: SearchService,
     private readonly likeNotices: LikeNoticesService,
+    private readonly pictures: ArtworkPicturesService,
   ) {}
 
   /** Visibility rule for anything shown publicly. */
@@ -170,7 +172,7 @@ export class ArtworksService {
             },
           },
         },
-        images: { orderBy: { position: 'asc' }, select: { id: true, url: true, width: true, height: true } },
+        images: { orderBy: { position: 'asc' }, select: { id: true, url: true, width: true, height: true, masterPath: true, rendition: true } },
         listings: { where: { isActive: true }, orderBy: [{ position: 'asc' }, { priceCents: 'asc' }] },
         _count: { select: { likes: true, saves: true, comments: { where: { isHidden: false } } } },
         likes: { where: { userId: viewerId }, select: { userId: true } },
@@ -195,9 +197,11 @@ export class ArtworksService {
       include: artworkCardInclude(viewer?.id),
     });
 
-    const { artist, listings, _count, likes, saves, downloadPath, ...rest } = artwork;
+    const { artist, listings, _count, likes, saves, downloadPath, images, ...rest } = artwork;
     return {
       ...rest,
+      // The full photo's path stays on the server.
+      images: images.map(({ masterPath, rendition, ...i }) => ({ ...i, ...(isOwner ? { adjustable: canAdjust({ masterPath, rendition }) } : {}) })),
       hasDownloadFile: Boolean(downloadPath),
       isOwner,
       artist: {
@@ -263,6 +267,9 @@ export class ArtworksService {
         shippingDays: dto.shippingDays,
         allowComments: dto.allowComments ?? true,
         isMature: dto.isMature ?? false,
+        displaySize: dto.displaySize,
+        watermark: dto.watermark,
+        freeDownload: dto.freeDownload,
         status: 'DRAFT',
         priceFromCents: lowestAvailablePrice(
           listings.map((l) => ({ ...l, isActive: true, soldCount: 0, editionSize: this.editionFor(l) })),
@@ -302,6 +309,9 @@ export class ArtworksService {
           shippingDays: dto.shippingDays,
           allowComments: dto.allowComments,
           isMature: dto.isMature,
+          displaySize: dto.displaySize,
+          watermark: dto.watermark,
+          freeDownload: dto.freeDownload,
         },
       });
 
@@ -331,52 +341,15 @@ export class ArtworksService {
       await this.refreshPrice(id, tx);
     });
 
+    // Also when a paid download is switched on or off: its preview is smaller and marked.
+    await this.pictures.refresh(id);
     if (artwork.status === 'PUBLISHED') await this.assertPublishable(id);
     return this.detail(id, user);
   }
 
   async addImages(user: AuthUser, id: string, files: Express.Multer.File[]) {
-    const artwork = await this.ownArtwork(user, id);
-    if (!files?.length) throw new BadRequestException('Choose at least one image');
-    const kinds = files.map((f) => assertImage(f));
-    const count = await this.prisma.artworkImage.count({ where: { artworkId: id } });
-    if (count + files.length > MAX_IMAGES) throw new BadRequestException(`An artwork can have at most ${MAX_IMAGES} images`);
-
-    const hasDigital = (await this.prisma.listing.count({ where: { artworkId: id, type: 'DIGITAL', isActive: true } })) > 0;
-    const uploaded: string[] = [];
-    try {
-      let downloadPath = artwork.downloadPath;
-      for (const [i, file] of files.entries()) {
-        // Paid downloads: keep the untouched original privately (the thing buyers pay for) and
-        // show only a smaller, watermarked preview publicly.
-        if (hasDigital && !downloadPath && i === 0) {
-          const priv = await this.storage.upload('downloads', EXT_FOR[kinds[i]], file.buffer, MIME_FOR[kinds[i]]);
-          downloadPath = priv.path;
-        }
-        const img = await processPublicImage(file.buffer, {
-          maxSize: hasDigital ? 1200 : 2000,
-          watermark: hasDigital,
-        });
-        const stored = await this.storage.upload('artworks', img.ext, img.buffer, img.contentType);
-        uploaded.push(stored.path);
-        await this.prisma.artworkImage.create({
-          data: {
-            artworkId: id,
-            path: stored.path,
-            url: stored.publicUrl!,
-            width: img.width,
-            height: img.height,
-            position: count + i,
-          },
-        });
-      }
-      if (downloadPath !== artwork.downloadPath) {
-        await this.prisma.artwork.update({ where: { id }, data: { downloadPath } });
-      }
-    } catch (err) {
-      if (err instanceof BadRequestException) throw err;
-      throw new BadRequestException('One of the images could not be processed. Try a different file.');
-    }
+    await this.ownArtwork(user, id);
+    await this.pictures.add(id, files);
     return this.detail(id, user);
   }
 
@@ -384,7 +357,7 @@ export class ArtworksService {
   async setDownloadFile(user: AuthUser, id: string, file: Express.Multer.File) {
     const artwork = await this.ownArtwork(user, id);
     const kind = assertImage(file);
-    const stored = await this.storage.upload('downloads', EXT_FOR[kind], file.buffer, MIME_FOR[kind]);
+    const stored = await this.storage.upload('downloads', EXT_FOR[kind], await removePrivateData(file.buffer, kind), MIME_FOR[kind]);
     await this.prisma.artwork.update({ where: { id }, data: { downloadPath: stored.path } });
     await this.storage.remove([artwork.downloadPath]);
     return { ok: true };
@@ -399,7 +372,7 @@ export class ArtworksService {
       throw new BadRequestException('A published artwork needs at least one image. Add another first.');
     }
     await this.prisma.artworkImage.delete({ where: { id: imageId } });
-    await this.storage.remove([image.path]);
+    await this.storage.remove([image.path, image.masterPath]);
     return this.detail(id, user);
   }
 
@@ -422,6 +395,7 @@ export class ArtworksService {
       where: { id },
       data: { status: 'PUBLISHED', publishedAt: artwork.publishedAt ?? new Date() },
     });
+    await this.pictures.refresh(id);
     const followers = await this.prisma.follow.findMany({ where: { followeeId: user.id }, select: { followerId: true } });
     this.realtime.usersChanged(followers.map((f) => f.followerId), 'artworks');
     return this.detail(id, user);
@@ -431,15 +405,16 @@ export class ArtworksService {
     const artwork = await this.ownArtwork(user, id);
     if (artwork.status !== 'PUBLISHED') return this.detail(id, user);
     await this.prisma.artwork.update({ where: { id }, data: { status: 'DRAFT' } });
+    await this.pictures.refresh(id);
     return this.detail(id, user);
   }
 
   async remove(user: AuthUser, id: string) {
     const artwork = await this.ownArtwork(user, id);
-    const images = await this.prisma.artworkImage.findMany({ where: { artworkId: id }, select: { path: true } });
+    const images = await this.prisma.artworkImage.findMany({ where: { artworkId: id }, select: { path: true, masterPath: true } });
     // Listings referenced by orders keep the order rows intact via SetNull; snapshots hold the details.
     await this.prisma.artwork.delete({ where: { id } });
-    await this.storage.remove([...images.map((i) => i.path), artwork.downloadPath]);
+    await this.storage.remove([...images.flatMap((i) => [i.path, i.masterPath]), artwork.downloadPath]);
     return { id, title: artwork.title, deleted: true };
   }
 
@@ -517,7 +492,7 @@ export class ArtworksService {
         await this.prisma.orderItem.update({ where: { id: item.id }, data: { downloadedAt: new Date() } });
       }
     }
-    const file = await this.storage.privateDownload(artwork.downloadPath);
+    const file = await this.pictures.readForBuyer(artwork.downloadPath);
     const ext = artwork.downloadPath.split('.').pop() ?? 'jpg';
     return { file, filename: `${artwork.slug}.${ext}` };
   }

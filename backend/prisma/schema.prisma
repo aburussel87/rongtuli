@@ -46,6 +46,16 @@ enum MadeHow {
   DIGITAL_BY_ME
 }
 
+/// The mark on an artwork's public pictures.
+enum Watermark {
+  NONE
+  /// @artist · tulio.bd in the corner
+  SIGNATURE
+  /// @artist across the middle
+  CENTRE
+  TILED
+}
+
 enum Licence {
   PERSONAL
   COMMERCIAL_ON_REQUEST
@@ -320,6 +330,11 @@ model Artwork {
   shippingDays  String?       @map("shipping_days") @db.VarChar(40)
   allowComments Boolean       @default(true) @map("allow_comments")
   isMature      Boolean       @default(false) @map("is_mature")
+  /// Longest side of the public pictures, in pixels.
+  displaySize   Int           @default(1600) @map("display_size")
+  watermark     Watermark     @default(SIGNATURE)
+  /// Visitors may download the public picture (never the full photo).
+  freeDownload  Boolean       @default(false) @map("free_download")
   status        ArtworkStatus @default(DRAFT)
   // Private path of the full-size file for digital downloads; never exposed publicly.
   downloadPath  String?       @map("download_path") @db.VarChar(300)
@@ -363,6 +378,10 @@ model ArtworkImage {
   artworkId String   @map("artwork_id") @db.Uuid
   path      String   @db.VarChar(300)
   url       String   @db.VarChar(500)
+  /// Private path of the artist's full photo; the public picture is made from it. Never exposed.
+  masterPath String? @map("master_path") @db.VarChar(300)
+  /// The size and watermark the public picture was made with, e.g. "1600:SIGNATURE:mira".
+  rendition String?  @db.VarChar(60)
   width     Int
   height    Int
   position  Int      @default(0)

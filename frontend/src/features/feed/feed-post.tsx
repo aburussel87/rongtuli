@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Bubble } from '@/components/icons';
@@ -39,8 +40,7 @@ export function FeedPost({ art }: { art: FeedArt }) {
       </header>
       <Link href={`/art/${art.slug}`} className="block bg-surface-2" style={{ aspectRatio: `1 / ${Math.min(1.35, Math.max(0.56, ratio))}` }}>
         {art.image && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={art.image.url} alt={art.title} loading="lazy" className="h-full w-full object-cover" />
+          <Picture src={art.image.url} alt={art.title} className="h-full w-full object-cover" />
         )}
       </Link>
       <div className="px-4 pb-4 pt-2 sm:px-5">

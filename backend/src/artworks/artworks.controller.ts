@@ -23,6 +23,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
+import { ArtworkPicturesService } from './artwork-pictures.service';
 import { ArtworksService } from './artworks.service';
 import { CommentsService } from './comments.service';
 import { FeedService } from './feed.service';
@@ -35,6 +36,7 @@ export class ArtworksController {
     private readonly artworks: ArtworksService,
     private readonly comments: CommentsService,
     private readonly feed: FeedService,
+    private readonly pictures: ArtworkPicturesService,
   ) {}
 
   @Public()
@@ -164,6 +166,22 @@ export class ArtworksController {
     return this.artworks.setSave(user, id, false);
   }
 
+  /** The public picture as a file, when the artist allows it. */
+  @Public()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Get('artworks/:id/images/:imageId/download')
+  async downloadPicture(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('imageId', ParseUUIDPipe) imageId: string,
+    @Res({ passthrough: true }) res: Response,
+    @CurrentUser() viewer?: AuthUser,
+  ) {
+    const { buffer, filename } = await this.pictures.download(id, imageId, viewer);
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Type', 'image/jpeg');
+    return new StreamableFile(buffer);
+  }
+
   @Get('artworks/:id/download')
   async download(
     @CurrentUser() user: AuthUser,
@@ -173,7 +191,7 @@ export class ArtworksController {
     const { file, filename } = await this.artworks.download(user, id);
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Type', 'application/octet-stream');
-    return new StreamableFile(file.buffer);
+    return new StreamableFile(file);
   }
 
   @Public()

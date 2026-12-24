@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, jsonLd } from '@/lib/seo';
+import { DEFAULT_PREVIEW, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, jsonLd } from '@/lib/seo';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -20,13 +20,13 @@ export const metadata: Metadata = {
     url: '/',
     title: `${SITE_NAME}: ${SITE_TAGLINE.toLowerCase()}`,
     description: SITE_DESCRIPTION,
-    images: [{ url: '/tulio-og.jpg?v=2', width: 1200, height: 630, alt: 'Tulio: a real artist painting on a canvas in a modern studio' }],
+    images: [DEFAULT_PREVIEW],
   },
   twitter: {
     card: 'summary_large_image',
     title: `${SITE_NAME}: ${SITE_TAGLINE.toLowerCase()}`,
     description: SITE_DESCRIPTION,
-    images: [{ url: '/tulio-og.jpg?v=2', width: 1200, height: 630, alt: 'Tulio: a real artist painting on a canvas in a modern studio' }],
+    images: [DEFAULT_PREVIEW],
   },
   // Paste the token from Google Search Console (HTML tag method) into this env var to verify the site.
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),

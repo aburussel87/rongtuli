@@ -1,5 +1,7 @@
 'use client';
+import { Picture } from '@/components/picture';
 import { useState } from 'react';
+import { Download } from '@/components/icons';
 import type { ArtworkDetail } from '@/lib/types';
 
 /** The main image, with thumbnails when there is more than one. */
@@ -10,10 +12,14 @@ export function ArtworkGallery({ art }: { art: ArtworkDetail }) {
     <div className="min-w-0">
       <div className="overflow-hidden rounded-[1.75rem] bg-surface-2 shadow-[var(--shadow-soft)]">
         {image && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image.url} alt={art.title} className="max-h-[78vh] w-full object-contain" />
+          <Picture src={image.url} alt={art.title} width={image.width} height={image.height} className="max-h-[78vh] w-full object-contain" />
         )}
       </div>
+      {image && art.freeDownload && !art.listings.some((l) => l.type === 'DIGITAL') && (
+        <a href={`/api/artworks/${art.id}/images/${image.id}/download`} download className="btn btn-soft btn-sm mt-3">
+          <Download size={16} /> Free download
+        </a>
+      )}
       {art.images.length > 1 && (
         <div className="mt-3 flex flex-wrap gap-3">
           {art.images.map((img, i) => (
@@ -23,8 +29,7 @@ export function ArtworkGallery({ art }: { art: ArtworkDetail }) {
               aria-label={`Image ${i + 1}`}
               className={`h-16 w-16 overflow-hidden rounded-2xl shadow-[var(--shadow-soft)] sm:h-20 sm:w-20 ${i === imageIdx ? 'ring-2 ring-primary ring-offset-2 ring-offset-page' : ''}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt="" className="h-full w-full object-cover" />
+              <Picture src={img.url} alt="" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

@@ -23,14 +23,15 @@ A typical setup is the API on Render (or any Node host), the website and admin p
 
 1. In Cloudflare → **R2**, create a bucket (for example `tulio`). Under **Settings → Public access**, connect a custom domain (recommended) or enable the `r2.dev` URL. That URL is `S3_PUBLIC_URL`.
 2. Under **R2 → Manage API tokens**, create a token with *Object Read & Write* on the bucket. Copy the access key ID, the secret, and the S3 endpoint `https://<account-id>.r2.cloudflarestorage.com`.
-3. Recommended: create a second bucket **without** public access and set `S3_PRIVATE_BUCKET_NAME`, so paid originals and commission files are never reachable by URL. Otherwise, block `/private/*` on the public domain with a WAF rule.
+3. Create a second bucket **without** public access (no custom domain, r2.dev off), give the same API token *Object Read & Write* on it, and set `S3_PRIVATE_BUCKET_NAME`. Artwork pictures, full photos, paid originals, chat and commission files go there. When the variable is added to a site that already has files, run `npm run storage:make-private:live` (dry run), then `npm run storage:make-private:live -- --apply`, and purge the Cloudflare cache of the public domain.
 
 The API writes one folder per kind of image, then `yyyy/mm/<uuid>.<ext>`:
 
 | Folder | What | Served |
 | --- | --- | --- |
-| `artworks/` | Re-encoded (and watermarked) artwork images | Public URL, cached for a year |
 | `avatars/`, `banners/` | Profile pictures and banners | Public URL |
+| `private/artworks/` | Artwork pictures as shown on the site | Through the API; as normal images only when the artist allows downloads |
+| `private/masters/` | Full photos of every artwork, as uploaded | Never sent out; the public copies are made from them |
 | `private/downloads/` | Full-size originals of digital listings | Streamed by the API to buyers only |
 | `private/messages/` | Photos and files sent in chats | Streamed by the API to people in that chat |
 | `private/commissions/references/`, `sketches/`, `previews/`, `finals/` | Commission files | Streamed by the API to the client, artist and staff |
@@ -66,6 +67,7 @@ Environment (see `.env.example` for every key):
 | `OTP_FIXED_CODE` | **Testing only**: every email code is this value and no email is sent. Delete it once Resend works |
 | `PUBLIC_API_URL` | This API's public URL |
 | `COOKIE_DOMAIN` | Leave empty. Each panel proxies `/api`, so cookies stay on the panel's own host |
+| `PICTURES_URL`, `PICTURES_SIGNING_KEY` (optional) | Address and secret of the picture Worker, see `worker/README.md`. Set them only after the files were moved to the private bucket |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_ENDPOINT`, `S3_BUCKET_NAME`, `S3_PUBLIC_URL` (+ optional `S3_PRIVATE_BUCKET_NAME`) | From step 2 |
 | `MAIL_DRIVER=resend`, `RESEND_API_KEY`, `MAIL_FROM` | Sign-in codes, staff welcome and password-reset emails |
 | `MAIL_REPLY_TO` | Where replies to our emails go: `support@tulio.bd` |

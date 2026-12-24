@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import { can, useStaff } from '@/lib/auth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -74,8 +75,7 @@ export default function AdminOrderPage() {
               {o.items.map((i) => (
                 <li key={i.id} className="flex min-w-0 gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {i.imageUrl && <img src={i.imageUrl} alt="" className="h-full w-full object-cover" />}
+                    {i.imageUrl && <Picture src={i.imageUrl} alt="" className="h-full w-full object-cover" />}
                   </div>
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="truncate font-bold">{i.artworkTitle}</p>

@@ -18,7 +18,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { ArtworkCategory, ArtworkStatus, Licence, ListingType, MadeHow } from '@prisma/client';
+import { ArtworkCategory, ArtworkStatus, Licence, ListingType, MadeHow, Watermark } from '@prisma/client';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { singleLine, trimOrUndefined } from '../../common/utils/string';
 
@@ -153,6 +153,22 @@ export class CreateArtworkDto {
   @IsOptional()
   @IsBoolean()
   isMature?: boolean;
+
+  /** Longest side of the pictures visitors see, in pixels. */
+  @IsOptional()
+  @IsInt()
+  @Min(600)
+  @Max(2000)
+  displaySize?: number;
+
+  @IsOptional()
+  @IsEnum(Watermark)
+  watermark?: Watermark;
+
+  /** Visitors may download the picture as they see it. */
+  @IsOptional()
+  @IsBoolean()
+  freeDownload?: boolean;
 
   @IsOptional()
   @IsArray()

@@ -1,6 +1,7 @@
 'use client';
 import { Busy, ErrorBox, PageLoader } from '@/components/ui';
 import { DetailFields } from './detail-fields';
+import { DisplayOptions } from './display-options';
 import { ImagePanel } from './image-panel';
 import { PublishOptions } from './publish-options';
 import { SaleOptions } from './sale-options';
@@ -33,6 +34,7 @@ export function UploadForm() {
         >
           <DetailFields form={form} set={set} />
           <SaleOptions form={form} set={set} editId={editId} />
+          <DisplayOptions form={form} set={set} existingImages={upload.existingImages} />
           <PublishOptions form={form} set={set} />
 
           <div className="flex gap-3 pt-2">

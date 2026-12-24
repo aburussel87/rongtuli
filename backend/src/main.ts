@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { signPictures } from './artworks/picture-url';
 import type { EnvironmentVariables } from './config/env.validation';
 import { cacheControl } from './common/middleware/cache-control.middleware';
 import { AppLogger } from './common/logging/app-logger';
@@ -37,7 +38,10 @@ async function bootstrap() {
   // 2. Global prefix.
   app.setGlobalPrefix('api');
 
-  // Images are served by Cloudflare R2's public URL, never from this server's disk.
+  // Avatars and banners come from Cloudflare R2's public URL, artwork pictures from the Worker (worker/).
+
+  const picturesUrl = config.get('PICTURES_URL', { infer: true });
+  if (picturesUrl) app.set('json replacer', signPictures(picturesUrl.replace(/\/+$/, ''), config.get('PICTURES_SIGNING_KEY', { infer: true })!));
 
   // 3. Security headers and cookies.
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));

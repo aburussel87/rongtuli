@@ -35,7 +35,7 @@ How the main risks are handled, and where to look in the code.
 
 ## Files and paid content
 
-- Full-size originals for digital sales and all commission files are stored under `private/` in R2 (or a separate private bucket), streamed through the API only after an ownership or purchase check, with `Cache-Control: private`. Object keys never reach the browser.
+- Full artwork photos, full-size originals for digital sales and all commission files are stored under `private/` in R2 (or a separate private bucket), streamed through the API only after an ownership or purchase check, with `Cache-Control: private`. Object keys never reach the browser.
 - If the public bucket also holds `private/`, anyone who guessed a key could fetch it from the public URL. Keys are random UUIDs, but for defence in depth either set `S3_PRIVATE_BUCKET_NAME` to a bucket with no public access, or add a Cloudflare WAF rule that blocks `/private/*` on the public domain.
 - Public previews of paid downloads are downscaled and watermarked.
 

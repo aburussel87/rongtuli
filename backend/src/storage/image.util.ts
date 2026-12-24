@@ -36,6 +36,30 @@ export interface ProcessedImage {
   ext: string;
 }
 
+/** A watermark with the artist's name, or the repeated one of paid previews. */
+export interface WatermarkSpec {
+  style: 'SIGNATURE' | 'CENTRE' | 'TILED';
+  name: string;
+}
+
+/** The artist's name once: small in the corner, or large and faint across the middle. */
+function nameMarkSvg(width: number, height: number, { style, name }: WatermarkSpec): Buffer {
+  const corner = style === 'SIGNATURE';
+  const text = `@${name.replace(/[<>&]/g, '')}${corner ? ' · tulio.bd' : ''}`;
+  // Letters are a little over half as wide as they are tall; long names shrink to fit.
+  const fit = (share: number) => (width * share) / (text.length * 0.6);
+  const size = Math.round(corner ? Math.min(Math.max(14, Math.min(width, height) / 32), fit(0.9)) : Math.min(height / 6, fit(0.8)));
+  const place = corner
+    ? `x="${width - size}" y="${height - size}" text-anchor="end" fill-opacity="0.9" stroke-opacity="0.45" stroke-width="${Math.max(2, size / 10)}"`
+    : `x="${width / 2}" y="${height / 2}" dy="0.35em" text-anchor="middle" fill-opacity="0.34" stroke-opacity="0.22" stroke-width="${Math.max(1, size / 40)}"`;
+  return Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+      <text ${place} font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="${size}"
+        fill="#ffffff" stroke="#1f1b3f" paint-order="stroke">${text}</text>
+    </svg>`,
+  );
+}
+
 function watermarkSvg(width: number, height: number): Buffer {
   const fontSize = Math.max(16, Math.round(Math.min(width, height) / 18));
   const text = 'tulio · preview';
@@ -63,7 +87,7 @@ function watermarkSvg(width: number, height: number): Buffer {
  */
 export async function processPublicImage(
   input: Buffer,
-  opts: { maxSize?: number; watermark?: boolean } = {},
+  opts: { maxSize?: number; watermark?: boolean | WatermarkSpec } = {},
 ): Promise<ProcessedImage> {
   const maxSize = opts.maxSize ?? 2000;
   let pipeline = sharp(input, { failOn: 'error', limitInputPixels: 100_000_000 })
@@ -72,7 +96,9 @@ export async function processPublicImage(
 
   if (opts.watermark) {
     const { data, info } = await pipeline.toBuffer({ resolveWithObject: true });
-    pipeline = sharp(data).composite([{ input: watermarkSvg(info.width, info.height), top: 0, left: 0 }]);
+    const spec = opts.watermark;
+    const mark = typeof spec === 'object' && spec.style !== 'TILED' ? nameMarkSvg(info.width, info.height, spec) : watermarkSvg(info.width, info.height);
+    pipeline = sharp(data).composite([{ input: mark, top: 0, left: 0 }]);
   }
 
   const { data, info } = await pipeline.webp({ quality: 84 }).toBuffer({ resolveWithObject: true });

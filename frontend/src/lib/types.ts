@@ -65,6 +65,8 @@ export interface Listing {
   returnDays: number | null;
 }
 
+export type Watermark = 'NONE' | 'SIGNATURE' | 'CENTRE' | 'TILED';
+
 export interface ArtworkDetail {
   id: string;
   slug: string;
@@ -83,9 +85,14 @@ export interface ArtworkDetail {
   isMature: boolean;
   status: 'DRAFT' | 'PUBLISHED' | 'REMOVED';
   publishedAt: string | null;
+  /** Longest side of the public pictures, in pixels. */
+  displaySize: number;
+  watermark: Watermark;
+  freeDownload: boolean;
   hasDownloadFile: boolean;
   isOwner: boolean;
-  images: { id: string; url: string; width: number; height: number }[];
+  /** `adjustable` is only there for the artist: false when the old mark can't be removed. */
+  images: { id: string; url: string; width: number; height: number; adjustable?: boolean }[];
   artist: ArtistSummary & { followerCount: number; isFollowing: boolean; commissionFromCents: number | null };
   listings: Listing[];
   likeCount: number;

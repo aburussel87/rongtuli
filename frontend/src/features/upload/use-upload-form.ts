@@ -8,7 +8,7 @@ import { useMe } from '@/lib/auth';
 import { IMAGE_TYPES, MAX_IMAGE_MB } from '@/lib/images';
 import { useToast } from '@/lib/toast';
 import type { ArtworkDetail } from '@/lib/types';
-import { fromArtwork, initialFields, type UploadFields } from './form-state';
+import { fromArtwork, initialFields, MAX_DISPLAY_SIZE, MIN_DISPLAY_SIZE, type UploadFields } from './form-state';
 import { buildListings, toRequestBody } from './request-body';
 
 /** All state and saving for the upload page, both for new work and for editing (`?edit=<id>`). */
@@ -60,6 +60,8 @@ export function useUploadForm() {
     try {
       if (!form.confirmed) throw new Error('Please confirm you made this work yourself and it is not AI-generated.');
       if (publish && files.length === 0 && existingImages.length === 0) throw new Error('Add at least one image before publishing.');
+      const px = Number(form.displaySize);
+      if (px < MIN_DISPLAY_SIZE || px > MAX_DISPLAY_SIZE) throw new Error(`The picture size must be between ${MIN_DISPLAY_SIZE} and ${MAX_DISPLAY_SIZE} pixels.`);
       const listings = buildListings(form);
       const body = toRequestBody(form, listings);
       const run = async () => {
@@ -79,6 +81,7 @@ export function useUploadForm() {
           await post(`/artworks/${art.id}/publish`);
         }
         await qc.invalidateQueries({ queryKey: ['artwork', art.slug] });
+        qc.removeQueries({ queryKey: ['artwork-edit', art.id] });
         void qc.invalidateQueries({ queryKey: ['feed'] });
         toast(publish ? 'Published! Your followers can see it now.' : 'Saved', { tone: 'good' });
         router.push(`/art/${art.slug}`);

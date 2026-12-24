@@ -64,6 +64,9 @@ export function toRequestBody(form: UploadFields, listings: Record<string, unkno
     shippingDays: form.shippingDays || undefined,
     allowComments: form.allowComments,
     isMature: form.isMature,
+    displaySize: Number(form.displaySize),
+    watermark: form.watermark,
+    freeDownload: form.freeDownload,
     listings,
   };
 }

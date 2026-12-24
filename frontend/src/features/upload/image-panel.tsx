@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import { useRef, useState } from 'react';
 import { Trash, Upload } from '@/components/icons';
 import { IMAGE_ACCEPT, MAX_IMAGE_MB } from '@/lib/images';
@@ -26,8 +27,7 @@ export function ImagePanel({ upload }: { upload: UploadState }) {
         className={`flex aspect-[4/5] max-h-[560px] w-full flex-col items-center justify-center rounded-[1.75rem] bg-surface-2 p-6 text-center shadow-[var(--shadow-inset)] transition ${dragging ? 'ring-2 ring-primary' : ''}`}
       >
         {previews[0] || existingImages[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={existingImages[0]?.url ?? previews[0]} alt="" className="max-h-full max-w-full rounded-2xl object-contain" />
+          <Picture key={existingImages[0]?.url ?? previews[0]} src={existingImages[0]?.url ?? previews[0]} alt="" width={existingImages[0]?.width} height={existingImages[0]?.height} className="max-h-full max-w-full rounded-2xl object-contain" />
         ) : (
           <>
             <Upload size={30} className="text-primary" />
@@ -43,8 +43,7 @@ export function ImagePanel({ upload }: { upload: UploadState }) {
       <div className="mt-3 flex flex-wrap gap-3">
         {existingImages.map((img, i) => (
           <div key={img.id} className="group relative h-20 w-20 overflow-hidden rounded-2xl shadow-[var(--shadow-soft)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={img.url} alt="" className="h-full w-full object-cover" />
+            <Picture src={img.url} alt="" className="h-full w-full object-cover" />
             {i === 0 && <span className="pill absolute bottom-1 left-1 h-5 bg-white/90 px-2 text-[10px] text-ink">Cover</span>}
             <button type="button" onClick={() => removeExisting(img.id)} className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-bad" aria-label="Remove image">
               <Trash size={14} />
@@ -62,7 +61,7 @@ export function ImagePanel({ upload }: { upload: UploadState }) {
         ))}
       </div>
       <p className="mt-3 text-xs text-muted">
-        Paid downloads show a smaller, watermarked preview. The full-size file is only released after purchase. Photos are re-encoded and location data is removed.
+        Your full photo is kept private. Visitors see a copy in the size and with the watermark you choose. Hidden data such as the place it was taken is removed.
       </p>
       {editId && form.digital.on && (
         <div className="mt-4 rounded-2xl bg-surface p-4 text-sm shadow-[var(--shadow-soft)]">

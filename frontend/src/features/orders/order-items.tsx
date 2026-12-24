@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import Link from 'next/link';
 import { Download } from '@/components/icons';
 import { money } from '@/lib/format';
@@ -12,8 +13,7 @@ export function OrderItems({ o, as }: { o: Order; as: OrderSide }) {
         {o.items.map((i) => (
           <li key={i.id} className="flex min-w-0 gap-4 py-3 first:pt-0 last:pb-0">
             <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-surface-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {i.imageUrl && <img src={i.imageUrl} alt="" className="h-full w-full object-cover" />}
+              {i.imageUrl && <Picture src={i.imageUrl} alt="" className="h-full w-full object-cover" />}
             </div>
             <div className="min-w-0 flex-1">
               {i.artworkSlug ? (

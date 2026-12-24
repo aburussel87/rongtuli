@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { FooterLinks } from '@/components/layout/footer-links';
@@ -40,8 +41,7 @@ export function RightRail() {
             {trending.data.slice(0, 6).map((a) => (
               <Link key={a.id} href={`/art/${a.slug}`} className="aspect-square overflow-hidden rounded-xl bg-surface-2" title={a.title}>
                 {a.image && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={a.image.url} alt={a.title} className="h-full w-full object-cover" loading="lazy" />
+                  <Picture src={a.image.url} alt={a.title} className="h-full w-full object-cover" />
                 )}
               </Link>
             ))}

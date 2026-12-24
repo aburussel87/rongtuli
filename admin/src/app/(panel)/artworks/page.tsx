@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Filters, NoteDialog, PageHeader, Pager, Select, StatusPill, useDebounced, useList } from '@/components/admin';
@@ -56,8 +57,7 @@ export default function ArtworksPage() {
               {q.data.data.map((a) => (
                 <li key={a.id} className="card flex min-w-0 gap-3 p-3">
                   <a href={`${SITE_URL}/art/${a.slug}`} target="_blank" rel="noreferrer" className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-surface-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {a.images[0] && <img src={a.images[0].url} alt="" className="h-full w-full object-cover" />}
+                    {a.images[0] && <Picture src={a.images[0].url} alt="" className="h-full w-full object-cover" />}
                   </a>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex items-start justify-between gap-2">

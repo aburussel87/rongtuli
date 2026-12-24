@@ -10,6 +10,7 @@ import {
   Max,
   Min,
   MinLength,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
@@ -86,6 +87,18 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   S3_PRIVATE_BUCKET_NAME?: string;
+
+  /** Cloudflare Worker that hands out artwork pictures (worker/). Without it this API does. */
+  @Transform(emptyToUndefined)
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  PICTURES_URL?: string;
+
+  /** Shared with the Worker. Required with PICTURES_URL. */
+  @ValidateIf((e: EnvironmentVariables) => !!e.PICTURES_URL)
+  @IsString()
+  @MinLength(32)
+  PICTURES_SIGNING_KEY?: string;
 
   /** https://<account id>.r2.cloudflarestorage.com */
   @IsUrl({ require_tld: false })

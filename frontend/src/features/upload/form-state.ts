@@ -1,4 +1,4 @@
-import type { ArtworkDetail } from '@/lib/types';
+import type { ArtworkDetail, Watermark } from '@/lib/types';
 
 export interface PrintRow {
   id?: string;
@@ -8,6 +8,10 @@ export interface PrintRow {
   shipping: string;
   edition: string;
 }
+
+/** Limits of the picture size, the same as in the API. */
+export const MIN_DISPLAY_SIZE = 600;
+export const MAX_DISPLAY_SIZE = 2000;
 
 export interface UploadFields {
   title: string;
@@ -27,6 +31,9 @@ export interface UploadFields {
   shippingDays: string;
   allowComments: boolean;
   isMature: boolean;
+  displaySize: string;
+  watermark: Watermark;
+  freeDownload: boolean;
 }
 
 export const emptyPrint = (): PrintRow => ({ name: 'Giclée print, A3', details: 'Cotton rag paper · signed', price: '', shipping: '', edition: '50' });
@@ -52,6 +59,9 @@ export function initialFields(): UploadFields {
     shippingDays: '',
     allowComments: true,
     isMature: false,
+    displaySize: '1600',
+    watermark: 'SIGNATURE',
+    freeDownload: false,
   };
 }
 
@@ -82,5 +92,8 @@ export function fromArtwork(a: ArtworkDetail): UploadFields {
     shippingDays: a.shippingDays ?? '',
     allowComments: a.allowComments,
     isMature: a.isMature,
+    displaySize: String(a.displaySize),
+    watermark: a.watermark,
+    freeDownload: a.freeDownload,
   };
 }

@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import Link from 'next/link';
 import { Trash } from '@/components/icons';
 import { money } from '@/lib/format';
@@ -8,8 +9,7 @@ export function CartItemRow({ item: i, onQuantity, onRemove }: { item: CartItem;
   return (
     <li className={`card flex min-w-0 gap-4 p-3 sm:p-4 ${i.available ? '' : 'opacity-70'}`}>
       <Link href={`/art/${i.artwork.slug}`} className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-surface-2 sm:h-24 sm:w-24">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {i.artwork.imageUrl && <img src={i.artwork.imageUrl} alt="" className="h-full w-full object-cover" />}
+        {i.artwork.imageUrl && <Picture src={i.artwork.imageUrl} alt="" className="h-full w-full object-cover" />}
       </Link>
       <div className="min-w-0 flex-1">
         <Link href={`/art/${i.artwork.slug}`} className="block truncate font-bold hover:underline">

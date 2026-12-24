@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Empty, ErrorBox, LoadMore, PageLoader } from '@/components/ui';
@@ -29,8 +30,7 @@ export function OrderList() {
               <div className="flex shrink-0 -space-x-6">
                 {o.items.slice(0, 3).map((i) => (
                   <div key={i.id} className="h-16 w-16 overflow-hidden rounded-2xl bg-surface-2 ring-2 ring-surface">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {i.imageUrl && <img src={i.imageUrl} alt="" className="h-full w-full object-cover" />}
+                    {i.imageUrl && <Picture src={i.imageUrl} alt="" className="h-full w-full object-cover" />}
                   </div>
                 ))}
               </div>

@@ -7,6 +7,7 @@ The UI screens and policies this project follows are in [docs/Studiolane-UI-scre
 | Folder | What it is | Port |
 | --- | --- | --- |
 | [backend/](backend) | REST + WebSocket API: NestJS 11, Prisma 6, PostgreSQL | 4000 |
+| [worker/](worker) | Cloudflare Worker that serves artwork pictures from the private bucket (live site only) | |
 | [frontend/](frontend) | Public website: Next.js 15, React 19, Tailwind 4 | 3000 |
 | [admin/](admin) | Staff panel: moderation, disputes, orders, payouts, settings | 3001 |
 
@@ -70,9 +71,9 @@ Discount code `WELCOME10` gives 10% off.
 ## Things to know
 
 - **Payments are in test mode.** Checkout never asks for card details; orders are placed as if payment succeeded. Connect a real provider in `backend/src/payments/payments.service.ts` before launch.
-- **Images live in Cloudflare R2**, never on local disk: public `artworks/`, `avatars/`, `banners/`; private `private/downloads/` and `private/commissions/{references,sketches,previews,finals}/`. Set the `S3_*` keys in `backend/.env` (see `.env.example`).
+- **Images live in Cloudflare R2**, never on local disk: public `avatars/`, `banners/`; private `private/artworks/`, `private/masters/`, `private/downloads/` and `private/commissions/{references,sketches,previews,finals}/`. Set the `S3_*` keys in `backend/.env` (see `.env.example`).
 - **Moving older local files to R2:** `cd backend && npm run storage:move-to-r2` shows what would move; add `-- --apply` to upload them and rewrite the image links in the database.
-- **Search and link previews:** the website serves `/sitemap.xml` (submit it in Google Search Console), `/robots.txt`, a web manifest, tab icons and Open Graph images; artwork and artist pages use their own image and text in link previews.
+- **Search and link previews:** the website serves `/sitemap.xml` (submit it in Google Search Console), `/robots.txt`, a web manifest, tab icons and Open Graph images; artist pages use their own image and text in link previews; artwork pages use the artwork itself only when its artist allows free downloads.
 - **Emails are printed to the API log** by default. Set `MAIL_DRIVER=resend` and `RESEND_API_KEY` to send them. Until then, a new staff member's temporary password is shown once on the Staff page (never logged) so you can pass it on.
 - **The fixed `12345` code is for testing only.** While `OTP_FIXED_CODE` is set, anyone who knows a member's email can sign in as them. Staff accounts are never affected.
 - **Policies are drafts.** Items highlighted on the `/legal/*` pages (company name, jurisdiction, contact emails) must be filled in before launch.

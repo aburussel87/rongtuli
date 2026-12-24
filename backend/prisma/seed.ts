@@ -11,6 +11,7 @@ import sharp from 'sharp';
 import { randomUUID } from 'node:crypto';
 import { validateEnv } from '../src/config/env.validation';
 import { runtimeDatabaseUrl } from '../src/database/database-url';
+import { pictureUrl } from '../src/artworks/picture-url';
 import { StorageService } from '../src/storage/storage.service';
 import { artSvg, type ArtKey } from './seed-art';
 
@@ -394,7 +395,8 @@ async function upsertArtworks(ids: Record<string, string>) {
     for (const [i, key] of keys.entries()) {
       const img = await renderArt(key, hasDigital);
       const stored = await storage.upload('artworks', 'webp', img.buffer, 'image/webp');
-      images.push({ path: stored.path, url: stored.publicUrl!, width: img.width, height: img.height, position: i });
+      const id = randomUUID();
+      images.push({ id, path: stored.path, url: pictureUrl(id, stored.path, false), width: img.width, height: img.height, position: i, rendition: hasDigital ? '1200:TILED' : '2000:NONE' });
     }
     let downloadPath: string | null = null;
     if (hasDigital) {
@@ -428,6 +430,8 @@ async function upsertArtworks(ids: Record<string, string>) {
         licence: a.licence ?? 'PERSONAL',
         shipsFrom: a.shipsFrom,
         shippingDays: a.shippingDays,
+        displaySize: 2000,
+        watermark: 'NONE',
         status: 'PUBLISHED',
         publishedAt,
         createdAt: publishedAt,

@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { ArtworkPicturesService } from '../artworks/artwork-pictures.service';
 import { PrismaService } from '../database/prisma.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { ModerationService } from '../reports/moderation.service';
@@ -19,6 +20,7 @@ export class AdminService {
     private readonly prisma: PrismaService,
     private readonly moderation: ModerationService,
     private readonly realtime: RealtimeService,
+    private readonly pictures: ArtworkPicturesService,
   ) {}
 
   /** Staff home page: everything that needs attention, in one round of parallel queries. */
@@ -225,6 +227,8 @@ export class AdminService {
       where: { id },
       data: { status, ...(status === 'PUBLISHED' && !artwork.publishedAt ? { publishedAt: new Date() } : {}) },
     });
+    // Closes the links of removed work. A storage hiccup is logged there and must not stop the moderation.
+    await this.pictures.refresh(id).catch(() => {});
     await this.prisma.moderationAction.create({
       data: {
         userId: artwork.artistId,

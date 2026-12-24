@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -71,8 +72,7 @@ export function StudioArtworks() {
           return (
             <li key={a.id} className="card flex min-w-0 gap-3 p-3">
               <Link href={`/art/${a.slug}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-surface-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {a.image && <img src={a.image.url} alt="" className="h-full w-full object-cover" />}
+                {a.image && <Picture src={a.image.url} alt="" className="h-full w-full object-cover" />}
               </Link>
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-start justify-between gap-2">

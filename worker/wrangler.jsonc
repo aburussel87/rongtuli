@@ -1,0 +1,12 @@
+{
+  // Hands out artwork pictures from the private bucket at pictures.tulio.bd. See README.md.
+  "name": "tulio-pictures",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "pictures.tulio.bd", "custom_domain": true }],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "tulio-private" }],
+  "vars": { "SITES": "https://tulio.bd,https://www.tulio.bd,https://admin.tulio.bd" }
+  // Secret: PICTURES_SIGNING_KEY, the same value as on the API.
+}

@@ -1,4 +1,5 @@
 'use client';
+import { Picture } from '@/components/picture';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -115,8 +116,7 @@ export default function MemberPage() {
                   <li key={a.id} className="min-w-0">
                     <a href={`${SITE_URL}/art/${a.slug}`} target="_blank" rel="noreferrer" className="block">
                       <div className="aspect-square overflow-hidden rounded-xl bg-surface-2">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {a.images[0] && <img src={a.images[0].url} alt="" className="h-full w-full object-cover" />}
+                        {a.images[0] && <Picture src={a.images[0].url} alt="" className="h-full w-full object-cover" />}
                       </div>
                       <p className="mt-1 truncate text-xs font-semibold">{a.title}</p>
                     </a>
