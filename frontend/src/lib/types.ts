@@ -65,6 +65,7 @@ export interface Listing {
   returnDays: number | null;
 }
 
+export type MarkCorner = 'TOP_LEFT' | 'TOP_RIGHT' | 'BOTTOM_LEFT' | 'BOTTOM_RIGHT';
 export type Watermark = 'NONE' | 'SIGNATURE' | 'CENTRE' | 'TILED';
 
 export interface ArtworkDetail {
@@ -87,6 +88,9 @@ export interface ArtworkDetail {
   publishedAt: string | null;
   /** Longest side of the public pictures, in pixels. */
   displaySize: number;
+  displayQuality: number;
+  markStrength: number;
+  markCorner: MarkCorner;
   watermark: Watermark;
   freeDownload: boolean;
   hasDownloadFile: boolean;

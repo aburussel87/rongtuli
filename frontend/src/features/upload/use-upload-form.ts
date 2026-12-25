@@ -9,7 +9,8 @@ import { useMe } from '@/lib/auth';
 import { IMAGE_TYPES, MAX_IMAGE_MB } from '@/lib/images';
 import { useToast } from '@/lib/toast';
 import type { ArtworkDetail } from '@/lib/types';
-import { fromArtwork, initialFields, MAX_DISPLAY_SIZE, MIN_DISPLAY_SIZE, type UploadFields } from './form-state';
+import { fromArtwork, initialFields, type UploadFields } from './form-state';
+import { lastSettings, rememberSettings, SIZE, validSize } from './picture-settings';
 import { buildListings, toRequestBody } from './request-body';
 
 /** All state and saving for the upload page, both for new work and for editing (`?edit=<id>`). */
@@ -33,6 +34,11 @@ export function useUploadForm() {
     queryFn: () => get<ArtworkDetail>(`/artworks/${editId}`),
     enabled: !!editId,
   });
+  // New work starts with the picture settings of the last upload.
+  useEffect(() => {
+    const last = editId ? null : lastSettings();
+    if (last) setForm((f) => ({ ...f, ...last }));
+  }, [editId]);
   useEffect(() => {
     if (existing.data) setForm(fromArtwork(existing.data));
   }, [existing.data]);
@@ -68,8 +74,7 @@ export function useUploadForm() {
     try {
       if (!form.confirmed) throw new Error('Please confirm you made this work yourself and it is not AI-generated.');
       if (publish && files.length === 0 && existingImages.length === 0) throw new Error('Add at least one image before publishing.');
-      const px = Number(form.displaySize);
-      if (px < MIN_DISPLAY_SIZE || px > MAX_DISPLAY_SIZE) throw new Error(`The picture size must be between ${MIN_DISPLAY_SIZE} and ${MAX_DISPLAY_SIZE} pixels.`);
+      if (!validSize(form.displaySize)) throw new Error(`The picture size must be between ${SIZE.min} and ${SIZE.max} pixels.`);
       const listings = buildListings(form);
       const body = toRequestBody(form, listings);
       const run = async () => {
@@ -88,6 +93,7 @@ export function useUploadForm() {
           setBusy('Publishing…');
           await post(`/artworks/${art.id}/publish`);
         }
+        if (!editId && !form.digital.on) rememberSettings(form);
         await qc.invalidateQueries({ queryKey: ['artwork', art.slug] });
         qc.removeQueries({ queryKey: ['artwork-edit', art.id] });
         void qc.invalidateQueries({ queryKey: ['feed'] });
@@ -121,7 +127,7 @@ export function useUploadForm() {
     }
   };
 
-  return { editId, loading, plan, existing, existingImages, form, set, files, setFiles, previews, addFiles, busy, save, removeExisting, uploadDownloadFile, dialog };
+  return { editId, loading, plan, existing, existingImages, form, set, setForm, files, setFiles, previews, addFiles, busy, save, removeExisting, uploadDownloadFile, dialog };
 }
 
 export type UploadState = ReturnType<typeof useUploadForm>;

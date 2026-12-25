@@ -18,7 +18,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { ArtworkCategory, ArtworkStatus, Licence, ListingType, MadeHow, Watermark } from '@prisma/client';
+import { ArtworkCategory, ArtworkStatus, Licence, ListingType, MadeHow, MarkCorner, Watermark } from '@prisma/client';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { singleLine, trimOrUndefined } from '../../common/utils/string';
 
@@ -164,6 +164,24 @@ export class CreateArtworkDto {
   @IsOptional()
   @IsEnum(Watermark)
   watermark?: Watermark;
+
+  /** How much the pictures are compressed: lower makes smaller, less useful copies. */
+  @IsOptional()
+  @IsInt()
+  @Min(40)
+  @Max(95)
+  displayQuality?: number;
+
+  /** Percent of the watermark's normal strength. */
+  @IsOptional()
+  @IsInt()
+  @Min(50)
+  @Max(200)
+  markStrength?: number;
+
+  @IsOptional()
+  @IsEnum(MarkCorner)
+  markCorner?: MarkCorner;
 
   /** Visitors may download the picture as they see it. */
   @IsOptional()

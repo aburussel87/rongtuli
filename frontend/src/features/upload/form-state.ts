@@ -1,4 +1,5 @@
-import type { ArtworkDetail, Watermark } from '@/lib/types';
+import type { ArtworkDetail } from '@/lib/types';
+import { DEFAULT_SETTINGS, settingsOf, type PictureSettings } from './picture-settings';
 
 export interface PrintRow {
   id?: string;
@@ -9,11 +10,7 @@ export interface PrintRow {
   edition: string;
 }
 
-/** Limits of the picture size, the same as in the API. */
-export const MIN_DISPLAY_SIZE = 600;
-export const MAX_DISPLAY_SIZE = 2000;
-
-export interface UploadFields {
+export interface UploadFields extends PictureSettings {
   title: string;
   description: string;
   category: string;
@@ -31,8 +28,6 @@ export interface UploadFields {
   shippingDays: string;
   allowComments: boolean;
   isMature: boolean;
-  displaySize: string;
-  watermark: Watermark;
   freeDownload: boolean;
 }
 
@@ -59,8 +54,7 @@ export function initialFields(): UploadFields {
     shippingDays: '',
     allowComments: true,
     isMature: false,
-    displaySize: '1600',
-    watermark: 'SIGNATURE',
+    ...DEFAULT_SETTINGS,
     freeDownload: false,
   };
 }
@@ -92,8 +86,7 @@ export function fromArtwork(a: ArtworkDetail): UploadFields {
     shippingDays: a.shippingDays ?? '',
     allowComments: a.allowComments,
     isMature: a.isMature,
-    displaySize: String(a.displaySize),
-    watermark: a.watermark,
+    ...settingsOf(a),
     freeDownload: a.freeDownload,
   };
 }

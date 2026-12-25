@@ -47,6 +47,13 @@ enum MadeHow {
 }
 
 /// The mark on an artwork's public pictures.
+enum MarkCorner {
+  BOTTOM_RIGHT
+  BOTTOM_LEFT
+  TOP_RIGHT
+  TOP_LEFT
+}
+
 enum Watermark {
   NONE
   /// @artist · tulio.bd in the corner
@@ -393,7 +400,13 @@ model Artwork {
   isMature      Boolean       @default(false) @map("is_mature")
   /// Longest side of the public pictures, in pixels.
   displaySize   Int           @default(1600) @map("display_size")
+  /// Compression of the public pictures: 40 (small file) to 95 (best).
+  displayQuality Int          @default(84) @map("display_quality")
   watermark     Watermark     @default(SIGNATURE)
+  /// Percent of the watermark's normal strength, 50 to 200.
+  markStrength  Int           @default(100) @map("mark_strength")
+  /// Where the signature goes.
+  markCorner    MarkCorner    @default(BOTTOM_RIGHT) @map("mark_corner")
   /// Visitors may download the public picture (never the full photo).
   freeDownload  Boolean       @default(false) @map("free_download")
   status        ArtworkStatus @default(DRAFT)

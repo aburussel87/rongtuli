@@ -1,5 +1,6 @@
 import { toPaisa } from '@/lib/format';
 import type { ListingType } from '@/lib/types';
+import { settingsOf } from './picture-settings';
 import type { UploadFields } from './form-state';
 
 /** The listings to create or update. Throws a readable message when a price or name is missing. */
@@ -64,8 +65,7 @@ export function toRequestBody(form: UploadFields, listings: Record<string, unkno
     shippingDays: form.shippingDays || undefined,
     allowComments: form.allowComments,
     isMature: form.isMature,
-    displaySize: Number(form.displaySize),
-    watermark: form.watermark,
+    ...settingsOf(form),
     freeDownload: form.freeDownload,
     listings,
   };

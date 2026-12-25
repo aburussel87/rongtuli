@@ -42,7 +42,7 @@ export function UploadForm() {
         >
           <DetailFields form={form} set={set} />
           <SaleOptions form={form} set={set} editId={editId} />
-          <DisplayOptions form={form} set={set} existingImages={upload.existingImages} />
+          <DisplayOptions upload={upload} />
           <PublishOptions form={form} set={set} />
 
           <div className="flex gap-3 pt-2">

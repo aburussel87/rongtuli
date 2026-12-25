@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -28,6 +29,7 @@ import { ArtworksService } from './artworks.service';
 import { CommentsService } from './comments.service';
 import { FeedService } from './feed.service';
 import { CommentDto, CreateArtworkDto, ExploreQueryDto, FeedQueryDto, MyArtworksQueryDto, UpdateArtworkDto } from './dto/artwork.dto';
+import { PicturePreviewDto } from './dto/picture-preview.dto';
 
 @ApiTags('artworks')
 @Controller()
@@ -78,6 +80,25 @@ export class ArtworksController {
   @Post('artworks')
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateArtworkDto) {
     return this.artworks.create(user, dto);
+  }
+
+  /** Shows an artist what visitors would get, while they choose size, quality and watermark. */
+  @Throttle({ default: { limit: 40, ttl: 60_000 } })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('image'))
+  @Post('artworks/picture-preview')
+  @HttpCode(200)
+  async picturePreview(
+    @CurrentUser() user: AuthUser,
+    @Body() { paid, imageId, ...settings }: PicturePreviewDto,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const source = file ?? (imageId ? { imageId } : null);
+    if (!source) throw new BadRequestException('Choose a picture first');
+    const picture = await this.pictures.preview(user, settings, paid, source);
+    res.setHeader('Cache-Control', 'no-store');
+    return new StreamableFile(picture, { type: 'image/webp' });
   }
 
   @Patch('artworks/:id')

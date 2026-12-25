@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { Prisma, Watermark } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { can, isStaff, type AuthUser } from '../common/interfaces/auth-user.interface';
@@ -7,22 +7,10 @@ import { PrismaService } from '../database/prisma.service';
 import { assertImage, EXT_FOR, MIME_FOR, processPublicImage, sniffImage } from '../storage/image.util';
 import { removePrivateData } from '../storage/private-data.util';
 import { StorageService } from '../storage/storage.service';
+import { displayOf, imageOptions, renditionOf, type Display, type DisplaySettings } from './display';
 import { pictureUrl } from './picture-url';
 
 const MAX_IMAGES = 8;
-/** What visitors see of a paid download, whatever the artist chose for the rest. */
-const PAID_PREVIEW = { size: 1200, mark: 'TILED' } as const;
-
-interface Display {
-  size: number;
-  mark: Watermark;
-  /** Name in the mark. */
-  name: string;
-}
-
-/** Names a public copy, so it is only made again when something about it changed. */
-const renditionOf = (d: Display) => [d.size, d.mark, ...(d.mark === 'SIGNATURE' || d.mark === 'CENTRE' ? [d.name] : [])].join(':');
-
 /** Copies made before the full photo was kept can only be changed when they have no mark in them. */
 export const canAdjust = (i: { masterPath: string | null; rendition: string | null }) => !!i.masterPath || !i.rendition || i.rendition.endsWith(':NONE');
 
@@ -71,6 +59,24 @@ export class ArtworkPicturesService {
         await this.storage.remove(stored);
         throw new BadRequestException('One of the images could not be processed. Try a different file.');
       }
+    }
+  }
+
+  /** The copy visitors would get with these settings. Nothing is stored. Without a file: of a picture already uploaded. */
+  async preview(user: AuthUser, settings: DisplaySettings, paid: boolean, source: Express.Multer.File | { imageId: string }): Promise<Buffer> {
+    let full: Buffer;
+    if ('imageId' in source) {
+      const image = await this.prisma.artworkImage.findFirst({ where: { id: source.imageId, artwork: { artistId: user.id } } });
+      if (!image) throw new NotFoundException('Picture not found');
+      full = await this.storage.read(canAdjust(image) ? (image.masterPath ?? image.path) : image.path);
+    } else {
+      assertImage(source);
+      full = source.buffer;
+    }
+    try {
+      return (await processPublicImage(full, imageOptions(displayOf(settings, user.username, paid)))).buffer;
+    } catch {
+      throw new BadRequestException('This picture could not be read. Try a different file.');
     }
   }
 
@@ -206,7 +212,7 @@ export class ArtworkPicturesService {
   }
 
   private async publicCopy(full: Buffer, d: Display) {
-    const img = await processPublicImage(full, { maxSize: d.size, watermark: d.mark === 'NONE' ? undefined : { style: d.mark, name: d.name } });
+    const img = await processPublicImage(full, imageOptions(d));
     const { path } = await this.storage.upload('artworks', img.ext, img.buffer, img.contentType);
     return { path, width: img.width, height: img.height, rendition: renditionOf(d) };
   }
@@ -221,11 +227,7 @@ export class ArtworkPicturesService {
       },
     });
     const paid = artwork.listings.length > 0;
-    const display: Display = {
-      size: paid ? Math.min(artwork.displaySize, PAID_PREVIEW.size) : artwork.displaySize,
-      mark: paid ? PAID_PREVIEW.mark : artwork.watermark,
-      name: artwork.artist.username,
-    };
+    const display = displayOf(artwork, artwork.artist.username, paid);
     return { artwork, display, paid, open: artwork.freeDownload && !paid && artwork.status === 'PUBLISHED' };
   }
 }

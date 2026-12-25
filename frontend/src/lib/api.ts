@@ -38,6 +38,13 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
   return data as T;
 }
 
+/** Sends a form and gets a file back. */
+export async function blob(path: string, form: FormData, signal?: AbortSignal): Promise<Blob> {
+  const res = await fetch(`/api${path}`, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' }, body: form, signal });
+  if (!res.ok) throw new ApiError(res.status, messageFrom(await res.json().catch(() => null), res.status));
+  return res.blob();
+}
+
 /** Sends a form with files, reporting how much has gone up (0 to 100). */
 export function upload<T>(path: string, form: FormData, onProgress: (percent: number) => void): Promise<T> {
   return new Promise((resolve, reject) => {
