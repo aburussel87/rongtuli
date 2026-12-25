@@ -47,7 +47,7 @@ export class JobModerationService {
       return true;
     });
     if (!done) return false;
-    await this.realtime.notify(job.posterId, { text: `Your job “${job.title}” was removed by moderators: ${note}`, link: `/jobs/${id}`, topic: 'jobs', push: false });
+    await this.realtime.notify(job.posterId, { text: `Your job “${job.title}” was removed by moderators: ${note}`, link: `/jobs/${id}`, topic: 'jobs', push: 'always' });
     for (const a of job.applications.filter((x) => x.status === 'SENT')) {
       const credits = a.creditsUsed ? ` Your ${a.creditsUsed === 1 ? 'credit is' : 'credits are'} back.` : '';
       await this.realtime.notify(a.artistId, { text: `The job “${job.title}” was removed by Tulio.${credits}`, link: '/jobs', topic: 'jobs' });

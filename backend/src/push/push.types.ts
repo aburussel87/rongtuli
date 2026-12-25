@@ -1,4 +1,4 @@
-/** Which settings switch a push belongs to. Moderation notices are never pushed. */
+/** Which settings switch a push belongs to. Notices from moderators have none: they are always sent. */
 export type PushKind = 'messages' | 'orders' | 'social';
 
 /** Staff-panel topics worth an alert, and the word for one of them. Each is also the permission that gets it. */

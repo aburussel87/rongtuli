@@ -23,19 +23,33 @@ import {
   ArtistWorksQueryDto,
   CommissionPackageDto,
   UpdateCommissionPackageDto,
+  PeopleSearchDto,
   UpdateProfileDto,
 } from './dto/profile.dto';
+import { Throttle } from '@nestjs/throttler';
+import { ConversationsService } from '../conversations/conversations.service';
 import { ProfilesService } from './profiles.service';
 
 @ApiTags('artists')
 @Controller()
 export class ProfilesController {
-  constructor(private readonly profiles: ProfilesService) {}
+  constructor(
+    private readonly profiles: ProfilesService,
+    private readonly conversations: ConversationsService,
+  ) {}
 
   @Public()
   @Get('artists')
   list(@Query() q: ArtistsQueryDto, @CurrentUser() viewer?: AuthUser) {
     return this.profiles.list(q, viewer);
+  }
+
+  /** Members whose name or username matches, for the site's search. Their profiles are public. */
+  @Public()
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Get('people')
+  people(@Query() { q }: PeopleSearchDto, @CurrentUser() viewer?: AuthUser) {
+    return this.conversations.findPeople(q, viewer, true);
   }
 
   @Public()

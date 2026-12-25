@@ -169,6 +169,15 @@ export class PushService {
     })();
   }
 
+  /** A notice from Tulio's moderators. No settings switch turns it off. Never throws. */
+  async notice(userId: string, content: PushContent): Promise<void> {
+    try {
+      await this.deliver(userId, content, this.site);
+    } catch (err) {
+      this.logger.error(`Push failed: ${(err as Error).message}`);
+    }
+  }
+
   /** Sends to all of a member's devices, if they want this kind. Never throws. */
   async send(userId: string, kind: PushKind, content: PushContent): Promise<void> {
     if (!this.messaging) return;

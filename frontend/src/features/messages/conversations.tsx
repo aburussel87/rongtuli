@@ -6,7 +6,9 @@ import { ErrorBox, Modal, PageLoader } from '@/components/ui';
 import { PushPrompt } from '@/features/push/push-prompt';
 import { useMe } from '@/lib/auth';
 import { fetchConversations } from '@/lib/chat';
+import { useDebounced } from '@/lib/use-debounced';
 import { ConversationRow } from './conversation-row';
+import { MorePeople, isLongEnough, usePeople } from './found-people';
 import { PeopleSearch } from './people-search';
 import { ThreadView } from './thread-view';
 import { useVisibleArea } from './use-visible-area';
@@ -22,8 +24,14 @@ export function Conversations({ activeId }: { activeId?: string }) {
   const [q, setQ] = useState('');
   const [newChat, setNewChat] = useState(false);
   const area = useVisibleArea();
+  const search = useDebounced(q.trim(), 200);
+  const people = usePeople(search, false);
   const words = q.trim().toLowerCase();
   const shown = list.data?.filter((c) => !words || [c.with[0]?.displayName, c.with[0]?.username, c.commission?.title].some((t) => t?.toLowerCase().includes(words)));
+  // Someone whose chat is already listed isn't repeated; a commission's chat is another one.
+  const listed = new Set(shown?.filter((c) => !c.commission).map((c) => c.with[0]?.username));
+  const searching = isLongEnough(words) && (q.trim() !== search || people.isFetching);
+  const more = isLongEnough(words) ? (people.data ?? []).filter((p) => !listed.has(p.username)) : [];
 
   return (
     <div className="-mx-4 -mt-6 flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] overflow-hidden bg-surface font-chat sm:mx-0 sm:mt-0 sm:h-[calc(100dvh-10.5rem)] sm:rounded-[var(--radius-card)] sm:border sm:border-line lg:h-(--panel-h)">
@@ -51,7 +59,7 @@ export function Conversations({ activeId }: { activeId?: string }) {
             <ErrorBox error={list.error} />
           </div>
           {list.isLoading && <PageLoader />}
-          {list.data?.length === 0 && (
+          {list.data?.length === 0 && !words && (
             <div className="px-4 py-10 text-center">
               <Bubble size={40} className="mx-auto text-primary/50" />
               <p className="mt-3 font-semibold">No chats yet</p>
@@ -61,7 +69,7 @@ export function Conversations({ activeId }: { activeId?: string }) {
               </button>
             </div>
           )}
-          {!!list.data?.length && !shown?.length && <p className="px-4 py-8 text-center text-sm text-muted">No chats match.</p>}
+          {!!words && !!list.data && !shown?.length && !more.length && <p className="px-4 py-8 text-center text-sm text-muted">{searching ? 'Searching…' : 'No chats or people match.'}</p>}
           <ul>
             {shown?.map((c) => (
               <li key={c.id}>
@@ -69,6 +77,7 @@ export function Conversations({ activeId }: { activeId?: string }) {
               </li>
             ))}
           </ul>
+          <MorePeople people={more} />
         </div>
       </aside>
 

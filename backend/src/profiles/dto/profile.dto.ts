@@ -79,6 +79,12 @@ export class ArtistWorksQueryDto extends PaginationQueryDto {
   tab: 'works' | 'for-sale' = 'works';
 }
 
+export class PeopleSearchDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().slice(0, 60) : value))
+  @IsString()
+  q!: string;
+}
+
 export class ArtistsQueryDto extends PaginationQueryDto {
   @Transform(trimOrUndefined)
   @IsOptional()

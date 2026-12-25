@@ -3,6 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/layout/page-header';
 import { Empty, LoadMore, PageLoader } from '@/components/ui';
+import { PeopleFound, usePeopleFound } from '@/features/artists/people-found';
 import { Masonry } from '@/features/artworks/masonry';
 import { PromotedCard } from '@/features/promotions/promoted-card';
 import { usePlacements } from '@/features/promotions/use-placements';
@@ -59,6 +60,8 @@ export function ExploreView() {
   // Promotions fit a search and a category; other filters could show one that doesn't match, so not there.
   const plain = !filters.type && !filters.maxPriceCents && !filters.commissionsOpen;
   const promoted = usePlacements('explore', { q, category: filters.category }, plain);
+  // A name search. The filters are about artworks, so people only show without them.
+  const people = usePeopleFound(q, plain && !filters.category);
   const promotedArt = new Set(promoted.map((p) => p.artwork?.id));
   const items = (list.data?.pages.flatMap((p) => p.data) ?? []).filter((a) => !promotedArt.has(a.id));
   const total = list.data?.pages[0]?.meta.total;
@@ -69,7 +72,7 @@ export function ExploreView() {
         title={q ? `“${q}”` : 'Explore'}
         note={
           q
-            ? `${total ?? '…'} result${total === 1 ? '' : 's'}`
+            ? `${total ?? '…'} artwork${total === 1 ? '' : 's'}`
             : 'Original work from independent artists. Buy it, save it, or ask for something made for you.'
         }
         action={
@@ -102,10 +105,11 @@ export function ExploreView() {
           </button>
         )}
       </div>
+      <PeopleFound people={people} />
       {list.isLoading ? (
         <PageLoader />
       ) : items.length === 0 && !promoted.length ? (
-        <Empty title="No work matches" body="Try another filter or search term." />
+        <Empty title={people.length ? 'No artworks match' : 'No work matches'} body={people.length ? 'Only people were found for this search.' : 'Try another filter or search term.'} />
       ) : (
         <Masonry items={items} lead={promoted.map((p) => <PromotedCard key={p.id} p={p} />)} />
       )}

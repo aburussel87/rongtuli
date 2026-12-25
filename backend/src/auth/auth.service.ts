@@ -105,19 +105,23 @@ export class AuthService {
       user = await this.createMember(email, profile.name);
       isNew = true;
     }
-    this.refuseBlocked(user);
+    await this.refuseBlocked(user);
     return { user, isNew };
   }
 
   private async startMember(user: User, isNew: boolean, device: SignInDevice): Promise<SignInResult> {
-    this.refuseBlocked(user);
+    await this.refuseBlocked(user);
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     return { user: this.users.toAuthUser(user), session: await this.startSession(user, device), isNew };
   }
 
-  private refuseBlocked(user: User) {
+  /** They have proved who they are, so they may also hear why. */
+  private async refuseBlocked(user: User): Promise<void> {
     const blocked = this.users.blockReason(user);
-    if (blocked) throw new ForbiddenException(blocked);
+    if (!blocked) return;
+    if (!user.isActive) throw new ForbiddenException(blocked);
+    const last = await this.prisma.moderationAction.findFirst({ where: { userId: user.id, type: 'SUSPENSION' }, orderBy: { createdAt: 'desc' }, select: { reason: true } });
+    throw new ForbiddenException(last ? `${blocked}. Reason: ${last.reason.slice(0, 300)}` : blocked);
   }
 
   private findMember(email: string): Promise<User | null> {

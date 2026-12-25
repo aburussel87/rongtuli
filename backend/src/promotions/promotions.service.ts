@@ -173,7 +173,7 @@ export class PromotionsService {
       text: `Your promotion was ${waiting ? 'not approved' : 'removed'}: ${dto.note}${refundCents ? ` You get ${formatMoney(refundCents)} back.` : ''}`,
       link: LINK,
       topic: 'promotions',
-      push: false,
+      push: 'always',
     });
     return { id, name: p.headline ?? p.kind };
   }

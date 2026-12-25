@@ -16,9 +16,10 @@ import 'widgets.dart';
 
 const _reasons = {'chatted': 'You’ve messaged', 'mutual': 'You follow each other', 'following': 'You follow', 'follows_you': 'Follows you'};
 
-typedef _Found = ({ThreadPerson person, String? why});
+typedef FoundPerson = ({ThreadPerson person, String? why});
 
-final _peopleProvider = FutureProvider.autoDispose.family<List<_Found>, String>((ref, q) async {
+/// People to message, best match first. An empty search gives suggestions.
+final peopleProvider = FutureProvider.autoDispose.family<List<FoundPerson>, String>((ref, q) async {
   final list = listOf(await ref.fetch<List<dynamic>>('/conversations/people${qs({'q': q})}'), (j) => (person: ThreadPerson.fromJson(j), why: _reasons[j['reason']]));
   if (ref.mounted) ref.read(presenceProvider.notifier).seed(list.map((f) => f.person));
   return list;
@@ -37,7 +38,7 @@ class _PeopleSearchState extends ConsumerState<PeopleSearch> {
   final _focus = FocusNode();
   Timer? _pause;
   String _q = '';
-  List<_Found> _shown = const [];
+  List<FoundPerson> _shown = const [];
   String? _opening;
 
   @override
@@ -73,8 +74,8 @@ class _PeopleSearchState extends ConsumerState<PeopleSearch> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final short = _q.isNotEmpty && _q.replaceFirst('@', '').length < 2;
-    final people = short ? null : ref.watch(_peopleProvider(_q));
+    final short = _q.isNotEmpty && !isLongEnough(_q);
+    final people = short ? null : ref.watch(peopleProvider(_q));
     // While the next answer is on its way, the last one stays.
     if (people?.value case final list?) _shown = list;
     final waiting = people != null && !people.hasValue && !people.hasError;
@@ -102,28 +103,39 @@ class _PeopleSearchState extends ConsumerState<PeopleSearch> {
           else if (_shown.isEmpty)
             note(waiting ? 'Searching…' : (_q.isEmpty ? 'Search by name or @username.' : 'No one found for “$_q”.'))
           else
-            for (final f in _shown) Opacity(opacity: waiting ? 0.7 : 1, child: _row(f)),
+            for (final f in _shown) Opacity(opacity: waiting ? 0.7 : 1, child: FoundPersonRow(f, opening: _opening == f.person.author.username, onTap: () => _start(f.person.author.username))),
         ]),
       ),
     ]);
   }
+}
 
-  Widget _row(_Found f) {
-    final who = f.person.author;
+/// People are found from two letters on.
+bool isLongEnough(String q) => q.replaceFirst('@', '').length >= 2;
+
+class FoundPersonRow extends StatelessWidget {
+  const FoundPersonRow(this.found, {super.key, required this.opening, required this.onTap});
+  final FoundPerson found;
+  final bool opening;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final who = found.person.author;
     final c = context.c;
     return Tap(
       label: who.displayName,
-      onTap: () => _start(who.username),
+      onTap: onTap,
       builder: (context, hover, child) => Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: hover ? c.primarySoft : null, borderRadius: BorderRadius.circular(12)), child: child),
       child: Row(spacing: 12, children: [
         PersonPhoto(who),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(who.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(16, weight: 600)),
-            Text('@${who.username}${f.why == null ? '' : ' · ${f.why}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(12, colour: c.muted)),
+            Text('@${who.username}${found.why == null ? '' : ' · ${found.why}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(12, colour: c.muted)),
           ]),
         ),
-        if (_opening == who.username) Spinner(colour: c.primaryText),
+        if (opening) Spinner(colour: c.primaryText),
       ]),
     );
   }

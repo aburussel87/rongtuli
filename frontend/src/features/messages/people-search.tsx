@@ -1,64 +1,25 @@
 'use client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
-import { Avatar, Spinner } from '@/components/ui';
-import { get, post, qs } from '@/lib/api';
-import { seedPresence } from '@/lib/presence';
+import { Spinner } from '@/components/ui';
 import { useDebounced } from '@/lib/use-debounced';
-import { PresenceDot } from './presence';
-
-interface FoundPerson {
-  id: string;
-  username: string;
-  displayName: string;
-  avatarUrl: string | null;
-  reason: 'chatted' | 'mutual' | 'following' | 'follows_you' | null;
-  online: boolean;
-  lastSeenAt: string | null;
-}
-
-const REASON: Record<NonNullable<FoundPerson['reason']>, string> = {
-  chatted: 'You’ve messaged',
-  mutual: 'You follow each other',
-  following: 'You follow',
-  follows_you: 'Follows you',
-};
+import { FoundPersonRow, isLongEnough, usePeople, useStartChat } from './found-people';
 
 /**
  * Finds someone to message, in the "New chat" dialog. Starts with suggestions (recent chats, people
  * you follow); typing ranks everyone by name match and how close they are to you. Arrow keys + Enter work.
  */
 export function PeopleSearch({ onDone }: { onDone: () => void }) {
-  const router = useRouter();
-  const qc = useQueryClient();
   const listId = useId();
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
   const q = useDebounced(text.trim(), 200);
   const typing = text.trim() !== q;
 
-  const people = useQuery({
-    queryKey: ['people', q],
-    queryFn: () => get<FoundPerson[]>(`/conversations/people${qs({ q })}`),
-    enabled: q.length === 0 || q.replace(/^@/, '').length >= 2,
-    staleTime: 30_000,
-    placeholderData: (prev) => prev,
-  });
+  const people = usePeople(q);
   const results = people.data ?? [];
-  useEffect(() => {
-    if (people.data) seedPresence(people.data);
-  }, [people.data]);
   useEffect(() => setActive(0), [q]);
 
-  const start = useMutation({
-    mutationFn: (username: string) => post<{ id: string }>(`/conversations/with/${encodeURIComponent(username)}`),
-    onSuccess: ({ id }) => {
-      onDone();
-      void qc.invalidateQueries({ queryKey: ['conversations'] });
-      router.push(`/messages/${id}`);
-    },
-  });
+  const start = useStartChat(onDone);
 
   function onKey(e: React.KeyboardEvent<HTMLInputElement>) {
     if (!results.length) return;
@@ -75,7 +36,7 @@ export function PeopleSearch({ onDone }: { onDone: () => void }) {
     }
   }
 
-  const tooShort = q.length > 0 && q.replace(/^@/, '').length < 2;
+  const tooShort = q.length > 0 && !isLongEnough(q);
 
   return (
     <div className="font-chat">
@@ -126,18 +87,7 @@ export function PeopleSearch({ onDone }: { onDone: () => void }) {
                 onClick={() => start.mutate(p.username)}
                 className={`mx-2 flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 ${i === active ? 'bg-primary/10' : ''}`}
               >
-                <span className="relative shrink-0">
-                  <Avatar name={p.displayName} username={p.username} url={p.avatarUrl} size={40} />
-                  <PresenceDot userId={p.id} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{p.displayName}</span>
-                  <span className="block truncate text-xs text-muted">
-                    @{p.username}
-                    {p.reason && ` · ${REASON[p.reason]}`}
-                  </span>
-                </span>
-                {start.isPending && start.variables === p.username && <Spinner className="text-primary" />}
+                <FoundPersonRow p={p} opening={start.isPending && start.variables === p.username} />
               </li>
             ))}
           </ul>

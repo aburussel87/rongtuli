@@ -50,7 +50,7 @@ export default function MemberPage() {
   const moderate = useMutation({
     mutationFn: (reason: string) => post(`/admin/users/${id}/moderate`, { type: act, reason, ...(act === 'SUSPENSION' ? { days: Number(days) } : {}) }),
     onSuccess: () => {
-      toast('Done. The member has been told.', { tone: 'good' });
+      toast(act === 'BAN' ? 'Account closed. They get an email.' : act === 'RESTORE' ? 'Account restored.' : 'Done. The member has been told.', { tone: 'good' });
       setAct(null);
       void qc.invalidateQueries({ queryKey: ['user', id] });
       void qc.invalidateQueries({ queryKey: ['users'] });
@@ -205,7 +205,7 @@ export default function MemberPage() {
       <NoteDialog
         open={!!act}
         title={act ? LABEL[act] : ''}
-        body={act === 'BAN' ? 'The account is closed and signed out everywhere. Their published work is hidden.' : act === 'RESTORE' ? 'Lifts any suspension or ban.' : 'The member is notified with your note.'}
+        body={act === 'BAN' ? 'The account is closed and signed out everywhere. Their published work is hidden. They get an email with your note and how to contact Tulio, and no other notice.' : act === 'RESTORE' ? 'Lifts any suspension or ban.' : 'The member is notified with your note.'}
         confirm={act ? LABEL[act] : 'Confirm'}
         danger={act === 'BAN' || act === 'SUSPENSION'}
         pending={moderate.isPending}

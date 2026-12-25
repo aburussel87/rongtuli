@@ -154,7 +154,7 @@ export class ReportsService {
           await this.prisma.moderationAction.create({
             data: { userId: ownerId, actorId: actor.id, type: 'CONTENT_REMOVAL', reason: dto.note },
           });
-          await this.realtime.notify(ownerId, { text: `Your content was removed by moderators: ${dto.note}` }, actor.id);
+          await this.realtime.notify(ownerId, { text: `Your content was removed by moderators: ${dto.note}`, push: 'always' }, actor.id);
         } else {
           const type = dto.action === 'warn' ? 'WARNING' : dto.action === 'suspend' ? 'SUSPENSION' : 'BAN';
           await this.moderation.act(actor, ownerId, type, dto.note, dto.days);

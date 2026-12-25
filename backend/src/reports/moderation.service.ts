@@ -1,8 +1,16 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { ModerationActionType } from '@prisma/client';
+import { dayText } from '../common/utils/day';
+import type { EnvironmentVariables } from '../config/env.validation';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../database/prisma.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { can, type AuthUser } from '../common/interfaces/auth-user.interface';
+import { banEmail } from './ban-email';
+
+/** Where people write to us, unless MAIL_REPLY_TO says otherwise. The same address as on the website. */
+const SUPPORT_EMAIL = 'support@tulio.bd';
 
 /**
  * Account-level enforcement (warning → removal → suspension → ban), shared by report handling and
@@ -13,6 +21,8 @@ export class ModerationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeService,
+    private readonly mail: MailService,
+    private readonly config: ConfigService<EnvironmentVariables, true>,
   ) {}
 
   async act(actor: AuthUser, userId: string, type: ModerationActionType, reason: string, days?: number) {
@@ -39,10 +49,18 @@ export class ModerationService {
       }
     });
 
-    if (type === 'SUSPENSION' || type === 'BAN') await this.realtime.disconnectUser(userId);
     if (type === 'WARNING') {
-      await this.realtime.notify(userId, { text: `Warning from Tulio moderators: ${reason}`, link: '/settings' }, actor.id);
+      await this.realtime.notify(userId, { text: `Warning from Tulio moderators: ${reason}`, link: '/settings', push: 'always' }, actor.id);
+    } else if (until) {
+      const text = `Your account is suspended until ${dayText(until)}`;
+      // They can't open Tulio until then; signing in tells them the reason.
+      await this.realtime.notify(userId, { text: `${text}: ${reason}`, push: 'always', alert: { text: `${text}. Tap to see why.`, link: '/login' } }, actor.id);
+    } else if (type === 'BAN') {
+      // By email only. It is sent in the background: a slow mail provider must not hold up the ban.
+      const site = this.config.get('PUBLIC_SITE_URL', { infer: true }).replace(/\/+$/, '');
+      void this.mail.send(banEmail(target.email, target.displayName, reason, this.config.get('MAIL_REPLY_TO', { infer: true }) ?? SUPPORT_EMAIL, site));
     }
+    if (type === 'SUSPENSION' || type === 'BAN') await this.realtime.disconnectUser(userId);
     return { id: userId, username: target.username, action: type };
   }
 

@@ -13,6 +13,7 @@ import '../artworks/masonry.dart';
 import '../artworks/models.dart';
 import '../promotions/placements.dart';
 import '../promotions/promoted_card.dart';
+import 'people_found.dart';
 
 /// `query`: the page's own "?type=…&sort=…", which the API takes as it is.
 final _resultsProvider = AsyncNotifierProvider.autoDispose
@@ -53,6 +54,8 @@ class ExplorePage extends ConsumerWidget {
     // Promotions fit a search and a category; other filters could show one that doesn't match, so not there.
     final plain = const ['type', 'maxPriceCents', 'commissionsOpen'].every((f) => params[f] == null);
     final promoted = plain ? ref.watch(placementsProvider((placement: 'explore', q: q, category: params['category']))).value ?? const <Placement>[] : const <Placement>[];
+    // A name search. The filters are about artworks, so people only show without them.
+    final people = q.isNotEmpty && plain && params['category'] == null ? ref.watch(peopleFoundProvider(q)).value ?? const <Person>[] : const <Person>[];
     final shown = {for (final p in promoted) p.artwork?.id};
     final items = [...?results.value?.items.where((a) => !shown.contains(a.id))];
     final total = results.value?.total;
@@ -63,7 +66,7 @@ class ExplorePage extends ConsumerWidget {
         SliverToBoxAdapter(
           child: PageHeader(
             title: q.isEmpty ? 'Explore' : '“$q”',
-            note: q.isEmpty ? 'Original work from independent artists. Buy it, save it, or ask for something made for you.' : '${total ?? '…'} result${total == 1 ? '' : 's'}',
+            note: q.isEmpty ? 'Original work from independent artists. Buy it, save it, or ask for something made for you.' : '${total ?? '…'} artwork${total == 1 ? '' : 's'}',
             action: SizedBox(
               width: context.isWide ? 236 : double.infinity,
               child: Row(spacing: 8, children: [
@@ -91,10 +94,11 @@ class ExplorePage extends ConsumerWidget {
             ]),
           ),
         ),
+        if (people.isNotEmpty) SliverToBoxAdapter(child: PeopleFound(people)),
         if (!results.hasValue)
           SliverToBoxAdapter(child: Loaded(results, builder: (_) => const SizedBox(), retry: () => ref.invalidate(provider)))
         else if (items.isEmpty && promoted.isEmpty)
-          const SliverToBoxAdapter(child: Empty(title: 'No work matches', body: 'Try another filter or search term.'))
+          SliverToBoxAdapter(child: Empty(title: people.isEmpty ? 'No work matches' : 'No artworks match', body: people.isEmpty ? 'Try another filter or search term.' : 'Only people were found for this search.'))
         else
           Masonry(items: items, lead: [for (final p in promoted) PromotedCard(p, key: ValueKey(p.id))]),
         LoadMore(list: results.value, onMore: ref.read(provider.notifier).loadMore),

@@ -11,11 +11,17 @@ import { TtlCache } from '../common/utils/ttl-cache';
 import { ChatLibraryService, type LibraryKind } from './chat-library.service';
 import { MessageFilesService } from './message-files.service';
 import { messageSelect, personSelect, previewSelect, previewText, toMessage } from './message-view';
-import { rank, tokens, type Candidate, type Ties } from './people-search';
+import { rank, tokens, type Ties } from './people-search';
 import { unreadByConversation } from './unread';
 
 /** How long after sending a message its text can still be changed. */
 const EDIT_WINDOW_MS = 15 * 60_000;
+
+const MAX_PEOPLE = 8;
+const FOUND_PERSON = { id: true, username: true, displayName: true, avatarUrl: true, lastLoginAt: true, _count: { select: { followers: true } } } as const;
+const NO_TIES: Ties = { chattedAt: new Map(), following: new Set(), followers: new Set() };
+/** Open accounts that aren't suspended. */
+const reachable = (): Prisma.UserWhereInput => ({ ...PUBLIC_MEMBER, OR: [{ suspendedUntil: null }, { suspendedUntil: { lt: new Date() } }] });
 
 @Injectable()
 export class ConversationsService {
@@ -305,43 +311,37 @@ export class ConversationsService {
    * capped, so it can't list every account; closed and suspended accounts are left out.
    */
   async searchPeople(user: AuthUser, rawQuery = '') {
-    const LIMIT = 8;
-    // Typing sends a request every pause, so the person's chats/follows are reused for a minute.
-    const ties = await this.tiesCache.get(user.id, () => this.socialTies(user.id));
-    const select = {
-      id: true,
-      username: true,
-      displayName: true,
-      avatarUrl: true,
-      lastLoginAt: true,
-      _count: { select: { followers: true } },
-    } as const;
-    const available: Prisma.UserWhereInput = {
-      id: { not: user.id },
-      ...PUBLIC_MEMBER,
-      OR: [{ suspendedUntil: null }, { suspendedUntil: { lt: new Date() } }],
-    };
-    const toCandidate = (u: Prisma.UserGetPayload<{ select: typeof select }>): Candidate => ({ ...u, followers: u._count.followers });
+    const people = rawQuery.trim() ? await this.findPeople(rawQuery, user) : await this.suggestPeople(user);
+    return people.map((p) => ({ ...p, ...this.realtime.presence(p.id) }));
+  }
 
+  private async suggestPeople(user: AuthUser) {
+    const ties = await this.tiesOf(user.id);
+    const ids = [...new Set([...ties.chattedAt.keys(), ...ties.following])].slice(0, 40);
+    const rows = await this.prisma.user.findMany({ where: { AND: [reachable(), { id: { in: ids, not: user.id } }] }, select: FOUND_PERSON });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return ids
+      .map((id) => byId.get(id))
+      .filter((r) => r !== undefined)
+      .slice(0, MAX_PEOPLE)
+      .map((r) => ({
+        id: r.id,
+        username: r.username,
+        displayName: r.displayName,
+        avatarUrl: r.avatarUrl,
+        reason: ties.chattedAt.has(r.id) ? ('chatted' as const) : ('following' as const),
+      }));
+  }
+
+  /**
+   * Members by name or username, with or without artworks. Needs two letters and gives eight at most, so
+   * it can't list every account. `viewer`: the people they know come first.
+   */
+  async findPeople(rawQuery: string, viewer?: AuthUser, withMe = false) {
     const words = tokens(rawQuery).slice(0, 4);
-    if (!words.length) {
-      const ids = [...ties.chattedAt.keys(), ...ties.following].slice(0, 40);
-      const rows = await this.prisma.user.findMany({ where: { AND: [available, { id: { in: ids } }] }, select });
-      const byId = new Map(rows.map((r) => [r.id, r]));
-      return [...new Set(ids)]
-        .map((id) => byId.get(id))
-        .filter((r) => r !== undefined)
-        .slice(0, LIMIT)
-        .map((r) => ({
-          id: r.id,
-          username: r.username,
-          displayName: r.displayName,
-          avatarUrl: r.avatarUrl,
-          reason: ties.chattedAt.has(r.id) ? ('chatted' as const) : ('following' as const),
-          ...this.realtime.presence(r.id),
-        }));
-    }
-    if (rawQuery.trim().replace(/^@/, '').length < 2) return [];
+    if (!words.length || rawQuery.trim().replace(/^@/, '').length < 2) return [];
+    const ties = viewer ? await this.tiesOf(viewer.id) : NO_TIES;
+    const available: Prisma.UserWhereInput = { AND: [reachable(), ...(viewer && !withMe ? [{ id: { not: viewer.id } }] : [])] };
 
     // Every query word must appear in the username or the display name, or be a close misspelling of it.
     const similar = await this.search.people(rawQuery);
@@ -359,17 +359,28 @@ export class ConversationsService {
     const [close, everyone] = await Promise.all([
       // People you know are always considered, even when many strangers share the name…
       network.length
-        ? this.prisma.user.findMany({ where: { AND: [available, matches, { id: { in: network } }] }, select, take: 50 })
+        ? this.prisma.user.findMany({ where: { AND: [available, matches, { id: { in: network } }] }, select: FOUND_PERSON, take: 50 })
         : Promise.resolve([]),
       // …plus the best-known matches from everyone else.
       this.prisma.user.findMany({
         where: { AND: [available, matches] },
-        select,
+        select: FOUND_PERSON,
         orderBy: { followers: { _count: 'desc' } },
         take: 50,
       }),
     ]);
-    return rank([...close, ...everyone].map(toCandidate), rawQuery, ties, LIMIT, similar).map((p) => ({ ...p, ...this.realtime.presence(p.id) }));
+    return rank(
+      [...close, ...everyone].map((u) => ({ ...u, followers: u._count.followers })),
+      rawQuery,
+      ties,
+      MAX_PEOPLE,
+      similar,
+    );
+  }
+
+  /** Typing sends a request every pause, so the person's chats and follows are reused for a minute. */
+  private tiesOf(userId: string): Promise<Ties> {
+    return this.tiesCache.get(userId, () => this.socialTies(userId));
   }
 
   /** Who this person talks to and follows: the signals that put friends above strangers. */

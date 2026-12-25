@@ -30,10 +30,12 @@ export interface NoticePayload {
   from?: { id: string; username: string; displayName: string; avatarUrl: string | null };
   preview?: string;
   /**
-   * Which push switch this belongs to, or false for never (moderation). Unset: worked out from
-   * the link (orders, commissions, cases → orders; artworks and profiles → social).
+   * Which push switch this belongs to, 'always' for moderators' notices, or false for never. Unset:
+   * worked out from the link (orders, commissions, cases → orders; artworks and profiles → social).
    */
-  push?: PushKind | false;
+  push?: PushKind | 'always' | false;
+  /** With 'always': what the locked screen shows instead of the text, which others could read there. */
+  alert?: { text: string; link: string };
 }
 
 /** "Someone is typing in a conversation you're part of." Sent only to the other participants. */

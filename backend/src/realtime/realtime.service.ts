@@ -45,10 +45,15 @@ export class RealtimeService {
   async notify(userId: string | null | undefined, notice: NoticePayload, actorId?: string): Promise<void> {
     if (!userId || userId === actorId) return;
     try {
-      await this.prisma.notification.create({ data: { userId, text: notice.text, link: notice.link } });
+      await this.prisma.notification.create({ data: { userId, text: shorten(notice.text), link: notice.link } });
       this.gateway.server?.to(userRoom(userId)).emit('notice', notice);
       this.gateway.server?.to(userRoom(userId)).emit('changed', { topic: 'notifications' });
       if (notice.topic) this.usersChanged([userId], notice.topic);
+      if (notice.push === 'always') {
+        const { text, link } = notice.alert ?? PRIVATE_ALERT;
+        void this.push.notice(userId, { title: 'Tulio', body: text, link });
+        return;
+      }
       const kind = notice.push === false ? null : (notice.push ?? pushKindFor(notice.link));
       if (kind) void this.push.send(userId, kind, { title: 'Tulio', body: notice.text, link: notice.link });
     } catch (err) {
@@ -124,6 +129,12 @@ export class RealtimeService {
     return this.gateway.disconnectUser(userId);
   }
 }
+
+/** A phone can lie where others see it, so the reason is only shown inside Tulio. */
+const PRIVATE_ALERT = { text: 'You have a notice from Tulio. Tap to read it.', link: '/notifications' };
+
+/** A stored notification holds 300 characters; moderators may write more. */
+const shorten = (text: string) => (text.length > 300 ? `${text.slice(0, 299)}…` : text);
 
 /** Which push switch a notification falls under, from where it links. Null: don't push. */
 function pushKindFor(link: string | undefined): PushKind | null {

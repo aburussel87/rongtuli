@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type ArtistPlan, type Pricing } from '@prisma/client';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
+import { dayText } from '../common/utils/day';
 import { formatMoney } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { PrismaService } from '../database/prisma.service';
@@ -280,7 +281,7 @@ export class PlansService {
       await this.freePlan.lift(tx, userId);
       return paidUntil;
     });
-    await this.realtime.notify(userId, { text: `Tulio gave you ${days} free ${days === 1 ? 'day' : 'days'} on your plan, until ${paidUntil.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Dhaka' })}.`, link: PLAN_LINK, topic: 'plan' });
+    await this.realtime.notify(userId, { text: `Tulio gave you ${days} free ${days === 1 ? 'day' : 'days'} on your plan, until ${dayText(paidUntil)}.`, link: PLAN_LINK, topic: 'plan' });
     return { id: userId, name: `@${user.username}: ${days} free days`, paidUntil };
   }
 }

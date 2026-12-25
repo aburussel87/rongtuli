@@ -259,7 +259,7 @@ export class AdminService {
           ? `“${artwork.title}” was removed by moderators: ${note}. You can appeal within 14 days.`
           : `“${artwork.title}” was restored.`,
       link: '/studio/artworks',
-      push: false,
+      push: 'always',
     }, actor.id);
     return { id, title: artwork.title, status };
   }

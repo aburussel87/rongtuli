@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/data/json.dart';
 import '../../core/nav.dart';
+import '../../core/providers.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
+import '../../core/toasts.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/ui/ui.dart';
 import 'conversation_row.dart';
@@ -83,7 +88,35 @@ class _Chats extends ConsumerStatefulWidget {
 }
 
 class _ChatsState extends ConsumerState<_Chats> {
-  String _words = '';
+  String _words = '', _search = '';
+  Timer? _pause;
+  String? _opening;
+
+  @override
+  void dispose() {
+    _pause?.cancel();
+    super.dispose();
+  }
+
+  void _type(String text) {
+    setState(() => _words = text.trim().toLowerCase());
+    _pause?.cancel();
+    _pause = Timer(const Duration(milliseconds: 200), () => setState(() => _search = _words));
+  }
+
+  /// Opens the chat with someone found, new or not.
+  Future<void> _start(String username) async {
+    if (_opening != null) return;
+    setState(() => _opening = username);
+    try {
+      final chat = await ref.read(apiProvider).post<Json>('/conversations/with/${Uri.encodeComponent(username)}');
+      ref.read(conversationsProvider.notifier).refresh();
+      if (mounted) _open(chat['id'] as String);
+    } catch (e) {
+      ref.read(toastsProvider.notifier).bad(e);
+    }
+    if (mounted) setState(() => _opening = null);
+  }
 
   /// Beside the list, one chat takes the place of the other; on phones it goes on top, to come back from.
   void _open(String id) => context.isMedium ? context.go('/messages/$id') : context.open('/messages/$id');
@@ -108,7 +141,7 @@ class _ChatsState extends ConsumerState<_Chats> {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: TextBox(height: 40, size: 14, hint: 'Search chats…', label: 'Search chats', lead: Ico(TIcons.search, size: 16, colour: c.muted), onChanged: (v) => setState(() => _words = v.trim().toLowerCase())),
+        child: TextBox(height: 40, size: 14, hint: 'Search chats…', label: 'Search chats', lead: Ico(TIcons.search, size: 16, colour: c.muted), onChanged: _type),
       ),
       Expanded(
         child: Loaded(
@@ -123,7 +156,7 @@ class _ChatsState extends ConsumerState<_Chats> {
 
   Widget _list(List<Conversation> all) {
     final c = context.c;
-    if (all.isEmpty) {
+    if (all.isEmpty && _words.isEmpty) {
       return SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 40),
         child: Column(children: [
@@ -138,11 +171,24 @@ class _ChatsState extends ConsumerState<_Chats> {
       );
     }
     final shown = [...all.where((chat) => chat.matches(_words))];
-    if (shown.isEmpty) return Padding(padding: const EdgeInsets.symmetric(vertical: 32), child: Text('No chats match.', textAlign: TextAlign.center, style: context.text(14, colour: c.muted)));
+    final found = isLongEnough(_words) && isLongEnough(_search) ? ref.watch(peopleProvider(_search)) : null;
+    // Someone whose chat is already listed isn't repeated; a commission's chat is another one.
+    final listed = {for (final chat in shown) if (chat.commission == null) chat.people.firstOrNull?.author.username};
+    final more = [...?found?.value?.where((f) => !listed.contains(f.person.author.username))];
+    if (shown.isEmpty && more.isEmpty) {
+      final searching = isLongEnough(_words) && (_words != _search || (found?.isLoading ?? false));
+      return Padding(padding: const EdgeInsets.symmetric(vertical: 32), child: Text(searching ? 'Searching…' : 'No chats or people match.', textAlign: TextAlign.center, style: context.text(14, colour: c.muted)));
+    }
+    final before = shown.length + (more.isEmpty ? 0 : 1);
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-      itemCount: shown.length,
-      itemBuilder: (_, i) => ConversationRow(shown[i], key: ValueKey(shown[i].id), active: shown[i].id == widget.open, onTap: () => _open(shown[i].id)),
+      itemCount: before + more.length,
+      itemBuilder: (_, i) {
+        if (i < shown.length) return ConversationRow(shown[i], key: ValueKey(shown[i].id), active: shown[i].id == widget.open, onTap: () => _open(shown[i].id));
+        if (i < before) return Padding(padding: const EdgeInsets.fromLTRB(8, 16, 8, 4), child: Text('MORE PEOPLE ON TULIO', style: context.text(12, weight: 600, colour: c.muted, spacing: 0.025)));
+        final who = more[i - before].person.author.username;
+        return FoundPersonRow(more[i - before], key: ValueKey(who), opening: _opening == who, onTap: () => _start(who));
+      },
     );
   }
 }
