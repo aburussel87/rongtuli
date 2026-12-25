@@ -19,6 +19,8 @@ class SiteShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final laptop = context.isLaptop;
     final here = ref.watch(herePathProvider);
+    // On phones an open chat has the whole screen.
+    final alone = !context.isMedium && here.startsWith('/messages/');
     return PopScope(
       // Android's back button: from any main page to the feed, and from the feed out of the app.
       canPop: here == '/' || GoRouter.of(context).canPop(),
@@ -28,13 +30,13 @@ class SiteShell extends ConsumerWidget {
         body: Stack(children: [
           const Positioned.fill(child: Ambient()),
           Column(children: [
-            const Header(),
-            const Announcement(),
+            if (!alone) const Header(),
+            if (!alone) const Announcement(),
             Expanded(
               child: MediaQuery.removePadding(
                 context: context,
-                removeTop: true,
-                removeBottom: !laptop,
+                removeTop: !alone,
+                removeBottom: !laptop && !alone,
                 child: laptop
                     ? Center(
                         child: ConstrainedBox(
@@ -48,7 +50,7 @@ class SiteShell extends ConsumerWidget {
                     : child,
               ),
             ),
-            if (!laptop && MediaQuery.viewInsetsOf(context).bottom == 0) const MobileNav(),
+            if (!laptop && !alone && MediaQuery.viewInsetsOf(context).bottom == 0) const MobileNav(),
           ]),
         ]),
       ),

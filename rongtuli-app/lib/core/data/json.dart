@@ -6,3 +6,6 @@ List<T> listOf<T>(Object? list, T Function(Json) parse) => [for (final item in l
 T? maybe<T>(Object? value, T Function(Json) parse) => value == null ? null : parse(value as Json);
 
 DateTime? dateOf(Object? iso) => iso == null ? null : DateTime.parse(iso as String).toLocal();
+
+/// A day without a time, the same everywhere in the world.
+DateTime? dayIn(Object? iso) => iso == null ? null : DateTime.parse((iso as String).substring(0, 10));

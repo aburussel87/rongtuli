@@ -6,6 +6,7 @@ import 'core/live/live.dart';
 import 'core/push/push_taps.dart';
 import 'core/theme/screen.dart';
 import 'core/theme/theme.dart';
+import 'features/messages/data/live_chat.dart';
 import 'layout/nav_links.dart';
 import 'routes.dart';
 import 'widgets/ui/toast.dart';
@@ -18,6 +19,7 @@ class TulioApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     // Keeps the live connection open for as long as the app is.
     ref.listen(liveProvider, (_, _) {});
+    ref.listen(liveChatProvider, (_, _) {});
     void open(String path) => isTop(path) ? router.go(path) : router.push(path);
     return MaterialApp.router(
       title: 'Tulio',

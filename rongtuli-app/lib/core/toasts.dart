@@ -32,7 +32,11 @@ class Toasts extends Notifier<List<Toast>> {
   void good(String text, {String? link}) => show(text, link: link, tone: ToastTone.good);
   void bad(Object error) => show('$error', tone: ToastTone.bad);
 
-  void dismiss(Toast toast) => state = [...state.where((t) => t != toast)];
+  void dismiss(Toast toast) {
+    // Its time can run out after the app has closed.
+    if (!ref.mounted) return;
+    state = [...state.where((t) => t != toast)];
+  }
 }
 
 final toastsProvider = NotifierProvider<Toasts, List<Toast>>(Toasts.new);

@@ -1,4 +1,5 @@
 import '../../core/data/json.dart';
+import 'picture_look.dart';
 
 class ArtistSummary {
   ArtistSummary.fromJson(Json j)
@@ -25,8 +26,11 @@ class ArtImage {
       : id = j['id'] as String?,
         url = j['url'] as String,
         width = j['width'] as int,
-        height = j['height'] as int;
+        height = j['height'] as int,
+        adjustable = j['adjustable'] as bool? ?? true;
 
+  /// Only for the artist. False: saved with its mark long ago, so the mark can't be changed.
+  final bool adjustable;
   final String? id;
   final String url;
   final int width, height;
@@ -41,6 +45,7 @@ class ArtworkCard {
         medium = j['medium'] as String,
         status = j['status'] as String,
         hiddenByPlan = j['hiddenByPlan'] as bool? ?? false,
+        isMature = j['isMature'] as bool? ?? false,
         publishedAt = dateOf(j['publishedAt']),
         artist = ArtistSummary.fromJson(j['artist'] as Json),
         image = maybe(j['image'], ArtImage.fromJson),
@@ -55,7 +60,7 @@ class ArtworkCard {
 
   final String id, slug, title, medium, status, badge;
   final String? description;
-  final bool hiddenByPlan, liked, saved;
+  final bool hiddenByPlan, isMature, liked, saved;
 
   /// Only in the feed: from an artist the member doesn't follow.
   final bool suggested;
@@ -86,13 +91,15 @@ class Listing {
         shippingCents = j['shippingCents'] as int? ?? 0,
         remaining = j['remaining'] as int?,
         available = j['available'] as bool,
+        editionSize = j['editionSize'] as int?,
+        commercialLicence = j['commercialLicence'] as bool? ?? false,
         returnDays = j['returnDays'] as int?;
 
   final String id, type, name;
   final String? details;
   final int priceCents, shippingCents;
-  final int? remaining, returnDays;
-  final bool available;
+  final int? remaining, editionSize, returnDays;
+  final bool available, commercialLicence;
 }
 
 class ArtworkDetail {
@@ -116,6 +123,8 @@ class ArtworkDetail {
         hiddenByPlan = j['hiddenByPlan'] as bool? ?? false,
         freeDownload = j['freeDownload'] as bool? ?? false,
         isOwner = j['isOwner'] as bool? ?? false,
+        hasDownloadFile = j['hasDownloadFile'] as bool? ?? false,
+        look = maybe(j['displaySize'] == null ? null : j, PictureLook.fromJson),
         images = listOf(j['images'], ArtImage.fromJson),
         artist = ArtistSummary.fromJson(j['artist'] as Json),
         listings = listOf(j['listings'], Listing.fromJson),
@@ -129,7 +138,10 @@ class ArtworkDetail {
   final String? description, size, shipsFrom, shippingDays;
   final int? year;
   final List<String> tags;
-  final bool byHand, allowComments, isMature, hiddenByPlan, freeDownload, isOwner, liked, saved;
+  final bool byHand, allowComments, isMature, hiddenByPlan, freeDownload, isOwner, hasDownloadFile, liked, saved;
+
+  /// How its pictures are shown.
+  final PictureLook? look;
   final List<ArtImage> images;
   final ArtistSummary artist;
   final List<Listing> listings;
@@ -138,7 +150,9 @@ class ArtworkDetail {
 }
 
 typedef Author = ({String id, String username, String displayName, String? avatarUrl});
-Author authorOf(Json j) => (id: j['id'] as String, username: j['username'] as String, displayName: j['displayName'] as String, avatarUrl: j['avatarUrl'] as String?);
+
+/// Some lists leave the id out: then it is empty.
+Author authorOf(Json j) => (id: j['id'] as String? ?? '', username: j['username'] as String, displayName: j['displayName'] as String, avatarUrl: j['avatarUrl'] as String?);
 
 class Comment {
   Comment.fromJson(Json j)

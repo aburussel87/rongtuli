@@ -11,8 +11,8 @@ import 'core/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Real addresses in a browser, for pages on top of others too.
-  usePathUrlStrategy();
+  // Real addresses in a browser, with the part of the page after "#", for pages on top of others too.
+  setUrlStrategy(PathUrlStrategy(BrowserPlatformLocation(), true));
   GoRouter.optionURLReflectsImperativeAPIs = true;
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final tokens = TokenStore();

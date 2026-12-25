@@ -79,20 +79,24 @@ class TextBox extends StatelessWidget {
 
 /// A named part of a form.
 class Field extends StatelessWidget {
-  const Field({super.key, required this.label, required this.child, this.hint});
+  const Field({super.key, required this.label, required this.child, this.hint, this.group = false});
   final String label;
   final Widget child;
   final String? hint;
 
+  /// Several things to press or fill in, each on its own for screen readers.
+  final bool group;
+
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: context.text(13, weight: 600)),
-          const SizedBox(height: 6),
-          child,
-          if (hint != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(hint!, style: context.text(12, colour: context.c.muted))),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final field = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: context.text(13, weight: 600)),
+      const SizedBox(height: 6),
+      child,
+      if (hint != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(hint!, style: context.text(12, colour: context.c.muted))),
+    ]);
+    return group ? Semantics(container: true, explicitChildNodes: true, child: field) : MergeSemantics(child: field);
+  }
 }
 
 /// Choose one from a list.

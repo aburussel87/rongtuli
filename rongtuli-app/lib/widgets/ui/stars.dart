@@ -12,9 +12,18 @@ class Stars extends StatelessWidget {
         label: '$rating out of 5 stars',
         excludeSemantics: true,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          for (var i = 1; i <= 5; i++) CustomPaint(size: Size.square(size), painter: _Star(i <= rating.round() ? starGold : context.c.line)),
+          for (var i = 1; i <= 5; i++) Star(on: i <= rating.round(), size: size),
         ]),
       );
+}
+
+class Star extends StatelessWidget {
+  const Star({super.key, required this.on, this.size = 14});
+  final bool on;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _Star(on ? starGold : context.c.line));
 }
 
 class _Star extends CustomPainter {

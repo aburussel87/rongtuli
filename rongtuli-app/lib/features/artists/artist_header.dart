@@ -12,6 +12,7 @@ import '../../widgets/motion/paint_pan.dart';
 import '../../widgets/picture/picture.dart';
 import '../../widgets/ui/ui.dart';
 import '../auth/gate.dart';
+import '../profile/edit_profile.dart';
 import 'data.dart';
 import 'follow_button.dart';
 
@@ -59,7 +60,7 @@ class _ArtistHeaderState extends ConsumerState<ArtistHeader> {
     ]);
     final actions = Wrap(spacing: 8, runSpacing: 8, children: [
       if (p.isMe) ...[
-        Button('Edit profile', kind: Btn.soft, onTap: () => context.open('/profile/edit')),
+        Button('Edit profile', kind: Btn.soft, onTap: () => editProfile(context, p.username)),
         Button('Upload', onTap: () => context.open('/upload')),
       ] else ...[
         FollowButton(username: p.username, following: p.isFollowing, kind: Btn.dark, small: false, onChanged: (n) => setState(() => _followers = n)),
@@ -80,7 +81,9 @@ class _ArtistHeaderState extends ConsumerState<ArtistHeader> {
             child: PaintPan(child: p.bannerUrl == null ? const SizedBox.expand() : Picture(p.bannerUrl!)),
           ),
         ),
-        Padding(
+        // Full width, however short the words: the banner follows it.
+        Container(
+          width: double.infinity,
           padding: EdgeInsets.only(top: banner - lift),
           child: context.isMedium
               ? Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 16, children: [photo, Expanded(child: Padding(padding: EdgeInsets.only(top: lift + 12, bottom: 4), child: name)), actions])

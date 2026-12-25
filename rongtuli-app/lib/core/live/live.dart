@@ -8,6 +8,7 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../api/api_error.dart';
 import '../config.dart';
 import '../data/json.dart';
+import '../pricing.dart';
 import '../providers.dart';
 import '../session.dart';
 import '../toasts.dart';
@@ -23,7 +24,7 @@ class Live extends Notifier<io.Socket?> {
   static const _settledTime = Duration(seconds: 5);
 
   io.Socket? _socket;
-  Timer? _next, _settled, _flush;
+  Timer? _next, _settled, _flush, _spread;
   final _pending = <String>{};
   int _retry = 0;
 
@@ -47,7 +48,7 @@ class Live extends Notifier<io.Socket?> {
     _listen(socket);
     ref.onDispose(() {
       _socket = null;
-      for (final timer in [_next, _settled, _flush]) {
+      for (final timer in [_next, _settled, _flush, _spread]) {
         timer?.cancel();
       }
       _flush = null;
@@ -102,7 +103,8 @@ class Live extends Notifier<io.Socket?> {
         socket.emit('delivered', <String, Object?>{});
         state = socket;
         // Events may have been missed while disconnected.
-        _changed(topics);
+        ref.read(livePricesProvider.notifier).set(null);
+        _changed([...topics, 'prices']);
       })
       ..onDisconnect((_) {
         _settled?.cancel();
@@ -114,8 +116,16 @@ class Live extends Notifier<io.Socket?> {
         _reconnect();
       })
       ..on('changed', (e) => _changed([(e as Map)['topic'] as String]))
-      ..on('prices', (_) => _changed(['prices']))
+      ..on('prices', _prices)
       ..on('notice', (e) => _notice(Map<String, dynamic>.from(e as Map)));
+  }
+
+  /// The new prices come with the event. What the server works out from them is asked for a little later, at
+  /// a different moment on every device, so they don't all ask at once.
+  void _prices(Object? prices) {
+    if (prices is Map) ref.read(livePricesProvider.notifier).set(Map<String, dynamic>.from(prices));
+    _spread?.cancel();
+    _spread = Timer(Duration(milliseconds: math.Random().nextInt(3000)), () => _changed(['prices']));
   }
 
   /// Bursts count as one: each topic loads again at most twice a second.

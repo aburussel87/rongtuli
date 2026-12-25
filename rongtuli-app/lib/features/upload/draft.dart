@@ -1,0 +1,232 @@
+import 'package:flutter/widgets.dart';
+
+import '../../core/data/json.dart';
+import '../../core/files.dart';
+import '../../core/money.dart';
+import '../artworks/models.dart';
+import '../artworks/picture_look.dart';
+import '../commissions/quote_form.dart' show inTaka;
+
+/// Something is missing or wrong in a form. `message` is written for people.
+class FormProblem implements Exception {
+  const FormProblem(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+String _taka(int? paisa) => paisa == null ? '' : inTaka(paisa);
+
+/// One size of print.
+class PrintDraft {
+  PrintDraft([String name = 'Giclée print, A3'])
+      : id = null,
+        details = 'Cotton rag paper · signed',
+        name = TextEditingController(text: name),
+        price = TextEditingController(),
+        shipping = TextEditingController(),
+        edition = TextEditingController(text: '50');
+  PrintDraft.of(Listing l)
+      : id = l.id,
+        details = l.details ?? '',
+        name = TextEditingController(text: l.name),
+        price = TextEditingController(text: _taka(l.priceCents)),
+        shipping = TextEditingController(text: _taka(l.shippingCents)),
+        edition = TextEditingController(text: '${l.editionSize ?? ''}');
+
+  final String? id;
+  final String details;
+  final TextEditingController name, price, shipping, edition;
+
+  void dispose() {
+    for (final text in [name, price, shipping, edition]) {
+      text.dispose();
+    }
+  }
+}
+
+/// Everything filled in on the upload page.
+class ArtworkDraft extends ChangeNotifier {
+  ArtworkDraft({this.look = PictureLook.usual}) {
+    year.text = '${DateTime.now().year}';
+    prints.add(PrintDraft());
+  }
+
+  ArtworkDraft.of(ArtworkDetail a) : look = a.look ?? PictureLook.usual {
+    title.text = a.title;
+    description.text = a.description ?? '';
+    medium.text = a.medium;
+    size.text = a.size ?? '';
+    year.text = '${a.year ?? ''}';
+    tags.text = a.tags.join(', ');
+    shipsFrom.text = a.shipsFrom ?? '';
+    category = a.category;
+    byHand = a.byHand;
+    confirmed = true;
+    licence = a.licence;
+    shippingDays = a.shippingDays;
+    allowComments = a.allowComments;
+    isMature = a.isMature;
+    freeDownload = a.freeDownload;
+    images = a.images;
+    hasDownloadFile = a.hasDownloadFile;
+    for (final l in a.listings) {
+      switch (l.type) {
+        case 'ORIGINAL':
+          sellsOriginal = true;
+          _originalId = l.id;
+          originalPrice.text = _taka(l.priceCents);
+          originalShipping.text = _taka(l.shippingCents);
+          returnDays.text = '${l.returnDays ?? ''}';
+        case 'DIGITAL':
+          sellsDigital = true;
+          _digitalId = l.id;
+          digitalPrice.text = _taka(l.priceCents);
+          commercial = l.commercialLicence;
+        default:
+          sellsPrints = true;
+          prints.add(PrintDraft.of(l));
+      }
+    }
+    if (prints.isEmpty) prints.add(PrintDraft());
+  }
+
+  final title = TextEditingController(), description = TextEditingController(), medium = TextEditingController(), size = TextEditingController();
+  final year = TextEditingController(), tags = TextEditingController(), shipsFrom = TextEditingController();
+  final originalPrice = TextEditingController(), originalShipping = TextEditingController(), returnDays = TextEditingController(), digitalPrice = TextEditingController();
+  final prints = <PrintDraft>[];
+
+  String category = 'PAINTING', licence = 'PERSONAL';
+  String? _originalId, _digitalId, shippingDays;
+  bool byHand = true, confirmed = false, sellsOriginal = false, sellsPrints = false, sellsDigital = false, commercial = false;
+  bool allowComments = true, isMature = false, freeDownload = false;
+  PictureLook look;
+
+  /// Pictures already on Tulio, and those chosen now.
+  List<ArtImage> images = const [];
+  List<PickedFile> files = const [];
+
+  /// The actual artwork that buyers of the digital download get.
+  PickedFile? artworkFile;
+  bool hasDownloadFile = false;
+
+  static const mostPictures = 8;
+  int get room => mostPictures - images.length - files.length;
+
+  /// Changes something and shows it.
+  void set(VoidCallback change) {
+    change();
+    notifyListeners();
+  }
+
+  bool _gone = false;
+  @override
+  void notifyListeners() {
+    if (!_gone) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _gone = true;
+    for (final text in [title, description, medium, size, year, tags, shipsFrom, originalPrice, originalShipping, returnDays, digitalPrice]) {
+      text.dispose();
+    }
+    for (final p in prints) {
+      p.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Throws the first [FormProblem] found.
+  void check({required bool publish}) {
+    void unless(bool good, String message) => good ? null : throw FormProblem(message);
+    final years = year.text.trim();
+    if (publish) unless(files.isNotEmpty || images.isNotEmpty, 'Add at least one image before publishing.');
+    unless(title.text.trim().length >= 2, 'Give your artwork a title');
+    unless(medium.text.trim().length >= 2, 'Fill in the medium, e.g. “Gouache on panel”');
+    unless(years.isEmpty || RegExp(r'^\d{4}$').hasMatch(years), 'Write the year with 4 digits');
+    unless(confirmed, 'Please confirm you made this work yourself and it is not AI-generated.');
+    unless(look.validSize, 'The picture size must be between ${PictureLook.minSize} and ${PictureLook.maxSize} pixels.');
+    unless(!publish || !sellsDigital || artworkFile != null || hasDownloadFile, 'Add the actual artwork file under “Digital download”. Buyers get it after paying.');
+  }
+
+  static int _price(TextEditingController text, String what) {
+    final paisa = toPaisa(text.text);
+    return paisa == null || paisa < 1000 ? throw FormProblem('Enter a price of at least ৳10 for $what') : paisa;
+  }
+
+  static int _shipping(TextEditingController text, String what) =>
+      text.text.trim().isEmpty ? 0 : (toPaisa(text.text) ?? (throw FormProblem('Enter the shipping for $what in taka, or leave it empty')));
+
+  static int? _number(TextEditingController text, String what) {
+    final written = text.text.trim();
+    if (written.isEmpty) return null;
+    final n = int.tryParse(written);
+    return n == null || n < 1 ? throw FormProblem('$what must be a number, or empty') : n;
+  }
+
+  /// What is for sale. Throws a [FormProblem] when a price or name is missing.
+  List<Json> listings() {
+    final (measures, days) = (size.text.trim(), sellsOriginal ? _number(returnDays, 'Returns') : null);
+    return [
+      if (sellsOriginal)
+        {
+          'id': ?_originalId,
+          'type': 'ORIGINAL',
+          'name': 'Original, 1 of 1',
+          'details': measures.isEmpty ? '1 of 1' : '$measures · 1 of 1',
+          'priceCents': _price(originalPrice, 'the original'),
+          'shippingCents': _shipping(originalShipping, 'the original'),
+          'returnDays': ?days,
+        },
+      if (sellsPrints) for (final p in prints) _print(p),
+      if (sellsDigital)
+        {
+          'id': ?_digitalId,
+          'type': 'DIGITAL',
+          'name': 'Digital download',
+          'details': commercial ? 'Full-size file · commercial licence' : 'Full-size file · personal use',
+          'priceCents': _price(digitalPrice, 'the digital download'),
+          'commercialLicence': commercial,
+        },
+    ];
+  }
+
+  static Json _print(PrintDraft p) {
+    final name = p.name.text.trim();
+    if (name.isEmpty) throw const FormProblem('Give each print size a name, e.g. “Giclée print, A3”');
+    return {
+      'id': ?p.id,
+      'type': 'PRINT',
+      'name': name,
+      if (p.details.trim().isNotEmpty) 'details': p.details.trim(),
+      'priceCents': _price(p.price, name),
+      'shippingCents': _shipping(p.shipping, name),
+      'editionSize': ?_number(p.edition, 'The edition'),
+    };
+  }
+
+  Json toJson() {
+    String? some(TextEditingController text) => text.text.trim().isEmpty ? null : text.text.trim();
+    return {
+      'title': title.text.trim(),
+      'description': ?some(description),
+      'category': category,
+      'medium': medium.text.trim(),
+      'size': ?some(size),
+      'year': ?int.tryParse(year.text.trim()),
+      'tags': [for (final tag in tags.text.split(',')) if (tag.trim().isNotEmpty) tag.trim()],
+      'madeHow': byHand ? 'BY_HAND' : 'DIGITAL_BY_ME',
+      'humanMadeConfirmed': true,
+      'licence': licence,
+      'shipsFrom': ?some(shipsFrom),
+      'shippingDays': ?shippingDays,
+      'allowComments': allowComments,
+      'isMature': isMature,
+      ...look.toJson(),
+      'freeDownload': freeDownload,
+      'listings': listings(),
+    };
+  }
+}
