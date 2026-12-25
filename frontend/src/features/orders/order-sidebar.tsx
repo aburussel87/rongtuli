@@ -38,6 +38,12 @@ export function OrderSidebar({ o, as }: { o: Order; as: OrderSide }) {
             <dt className="text-muted">Shipping</dt>
             <dd className="font-semibold">{money(o.shippingCents)}</dd>
           </div>
+          {as === 'buyer' && o.buyerFeeCents > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-muted">Fees</dt>
+              <dd className="font-semibold">{money(o.buyerFeeCents)}</dd>
+            </div>
+          )}
           {as === 'buyer' ? (
             <div className="flex justify-between border-t border-line pt-2 text-base">
               <dt className="font-bold">Total paid</dt>
@@ -45,10 +51,12 @@ export function OrderSidebar({ o, as }: { o: Order; as: OrderSide }) {
             </div>
           ) : (
             <>
-              <div className="flex justify-between">
-                <dt className="text-muted">Tulio fee</dt>
-                <dd className="font-semibold">−{money(o.platformFeeCents ?? 0)}</dd>
-              </div>
+              {!!o.platformFeeCents && (
+                <div className="flex justify-between">
+                  <dt className="text-muted">Fees</dt>
+                  <dd className="font-semibold">−{money(o.platformFeeCents)}</dd>
+                </div>
+              )}
               <div className="flex justify-between border-t border-line pt-2 text-base">
                 <dt className="font-bold">You earn</dt>
                 <dd className="font-extrabold">{money(o.payoutCents ?? 0)}</dd>

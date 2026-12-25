@@ -12,12 +12,20 @@ export interface Quote {
     artwork: { id: string; slug: string; title: string; imageUrl: string | null };
     artist: { username: string; displayName: string };
   }[];
-  sellers: { sellerId: string; sellerName: string; totalCents: number }[];
+  sellers: {
+    sellerId: string;
+    sellerName: string;
+    totalCents: number;
+    /** Part of these is paid by the buyer (`buyerCents`, in the total), the rest comes out of the seller's money. */
+    fees: { protectCents: number; paymentCents: number; buyerCents: number; sellerCents: number };
+  }[];
   discount: { code: string; percentOff: number } | null;
   needsShipping: boolean;
   subtotalCents: number;
   shippingCents: number;
   discountCents: number;
+  /** Fees the buyer pays on top. */
+  feeCents: number;
   totalCents: number;
 }
 

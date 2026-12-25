@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { PushService } from '../push/push.service';
-import type { PushKind } from '../push/push.types';
+import { isStaffAlert, type PushKind } from '../push/push.types';
 import { RealtimeGateway } from './realtime.gateway';
 import { artworkRoom, CommentPayload, MessagePayload, MessageUpdatedPayload, NoticePayload, ReactionPayload, ReadPayload, STAFF_ROOM, Topic, userRoom } from './realtime.types';
 
@@ -31,8 +31,8 @@ export class RealtimeService {
   }
 
   /**
-   * Stores a notification and pops a toast for the person concerned. The actor is never notified
-   * about their own action.
+   * Stores a notification, pops a toast for the person concerned and refreshes their open pages
+   * about the notice's topic. The actor is never notified about their own action.
    */
   async notify(userId: string | null | undefined, notice: NoticePayload, actorId?: string): Promise<void> {
     if (!userId || userId === actorId) return;
@@ -40,6 +40,7 @@ export class RealtimeService {
       await this.prisma.notification.create({ data: { userId, text: notice.text, link: notice.link } });
       this.gateway.server?.to(userRoom(userId)).emit('notice', notice);
       this.gateway.server?.to(userRoom(userId)).emit('changed', { topic: 'notifications' });
+      if (notice.topic) this.usersChanged([userId], notice.topic);
       const kind = notice.push === false ? null : (notice.push ?? pushKindFor(notice.link));
       if (kind) void this.push.send(userId, kind, { title: 'Tulio', body: notice.text, link: notice.link });
     } catch (err) {
@@ -60,7 +61,7 @@ export class RealtimeService {
     if (!server) return;
     const room = actorId ? server.to(STAFF_ROOM).except(userRoom(actorId)) : server.to(STAFF_ROOM);
     room.emit('notice', notice);
-    if (notice.topic === 'reports' || notice.topic === 'disputes') this.push.staff(notice.topic, notice, actorId);
+    if (isStaffAlert(notice.topic)) this.push.staff(notice.topic, notice, actorId);
   }
 
   /** Delivers a new chat message straight into the participants' open threads. */
@@ -119,7 +120,7 @@ export class RealtimeService {
 /** Which push switch a notification falls under, from where it links. Null: don't push. */
 function pushKindFor(link: string | undefined): PushKind | null {
   if (!link) return null;
-  if (/^\/(orders|commissions|disputes|studio)(\/|$)/.test(link)) return 'orders';
+  if (/^\/(orders|commissions|disputes|studio|jobs)(\/|$)/.test(link)) return 'orders';
   if (link.startsWith('/art/') || link.startsWith('/@')) return 'social';
   return null;
 }

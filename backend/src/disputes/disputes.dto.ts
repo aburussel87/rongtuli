@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min, MinLength } from 'class-validator';
-import { DisputeStatus } from '@prisma/client';
+import { DisputeReason, DisputeStatus } from '@prisma/client';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 
 export class OpenDisputeDto {
@@ -12,6 +12,9 @@ export class OpenDisputeDto {
   @IsUUID()
   commissionId?: string;
 
+  @IsEnum(DisputeReason)
+  kind!: DisputeReason;
+
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @MinLength(10, { message: 'Describe the problem in a sentence or two' })
@@ -19,11 +22,19 @@ export class OpenDisputeDto {
   reason!: string;
 }
 
+export class EvidenceDto {
+  /** May be left out when files are sent. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(3000)
+  body?: string;
+}
+
 export class DecideDisputeDto {
   @IsIn(['REFUNDED', 'PARTIAL_REFUND', 'RELEASED'])
   outcome!: 'REFUNDED' | 'PARTIAL_REFUND' | 'RELEASED';
 
-  /** Required for a partial refund. */
+  /** The buyer's part when the payment is split. */
   @IsOptional()
   @IsInt()
   @Min(1)

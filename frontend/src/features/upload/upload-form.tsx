@@ -1,4 +1,6 @@
 'use client';
+import { PageHeader } from '@/components/layout/page-header';
+import { Upload } from '@/components/icons';
 import { Busy, ErrorBox, PageLoader } from '@/components/ui';
 import { DetailFields } from './detail-fields';
 import { DisplayOptions } from './display-options';
@@ -16,13 +18,10 @@ export function UploadForm() {
 
   return (
     <div>
-      <h1 className="h1">{editId ? 'Edit artwork' : 'Upload art'}</h1>
-      <p className="mt-1 text-sm text-muted">Post it to your followers, and choose whether it's also for sale.</p>
-      <div className="mt-4">
-        <ErrorBox error={error} />
-      </div>
+      <PageHeader title={editId ? 'Edit artwork' : 'Upload art'} note="Post it to your followers, and choose whether it's also for sale." icon={Upload} />
+      <ErrorBox error={error} />
 
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <ImagePanel upload={upload} />
 
         <form

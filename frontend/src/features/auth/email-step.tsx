@@ -13,7 +13,7 @@ export function EmailStep({ signIn, joining, next, urlError }: { signIn: EmailSi
 
   return (
     <div className="animate-[rise_0.3s_ease-out]">
-      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-[32px]">
+      <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight sm:text-[34px]">
         {joining ? 'Join Tulio' : 'Welcome back'}
       </h1>
       <p className="mt-2 text-[15px] text-muted">
@@ -41,7 +41,7 @@ export function EmailStep({ signIn, joining, next, urlError }: { signIn: EmailSi
             // A full page navigation: the API redirects to Google and back.
             <a
               href={googleHref}
-              className="group flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-line bg-white text-[15px] font-semibold text-ink shadow-[0_6px_18px_-12px_rgb(30_26_61/0.4)] transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_12px_28px_-14px_rgb(61_54_216/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="group flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-line bg-surface text-[15px] font-semibold text-ink shadow-[0_6px_18px_-12px_rgb(30_26_61/0.4)] transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_12px_28px_-14px_rgb(61_54_216/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <GoogleLogo />
               Continue with Google
@@ -73,7 +73,7 @@ export function EmailStep({ signIn, joining, next, urlError }: { signIn: EmailSi
           <input
             id="email"
             type="email"
-            className="h-12 w-full rounded-2xl border border-line bg-white pl-12 pr-4 text-[15px] text-ink shadow-[0_6px_18px_-14px_rgb(30_26_61/0.4)] outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-4 focus:ring-primary/15"
+            className="h-12 w-full rounded-2xl border border-line bg-surface pl-12 pr-4 text-[15px] text-ink shadow-[0_6px_18px_-14px_rgb(30_26_61/0.4)] outline-none transition placeholder:text-muted/70 focus:border-primary focus:ring-4 focus:ring-primary/15"
             autoComplete="email"
             inputMode="email"
             autoFocus={!providers.data?.google}

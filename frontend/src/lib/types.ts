@@ -154,6 +154,9 @@ export interface Order {
   shippingCents: number;
   totalCents: number;
   refundCents: number | null;
+  /** Fees charged on top of the price; part of the total. */
+  buyerFeeCents: number;
+  /** Only the seller gets these. */
   platformFeeCents?: number;
   payoutCents?: number;
   contactEmail: string;
@@ -166,6 +169,9 @@ export interface Order {
   trackingNumber: string | null;
   shippedAt: string | null;
   deliveredAt: string | null;
+  confirmedAt: string | null;
+  /** When silence counts as the buyer confirming. */
+  autoConfirmAt: string | null;
   createdAt: string;
   buyer: { id: string; username: string; displayName: string; avatarUrl: string | null } | null;
   seller: { id: string; username: string; displayName: string; avatarUrl: string | null } | null;
@@ -184,6 +190,9 @@ export interface Order {
   reviews: { id: string; rating: number; body: string }[];
   disputes: { id: string; status: string; createdAt: string }[];
   canReview: boolean;
+  canShip: boolean;
+  canMarkDelivered: boolean;
+  canConfirm: boolean;
   canDispute: boolean;
 }
 
@@ -229,15 +238,21 @@ export interface CommissionDetail extends CommissionSummary {
   brief: string;
   neededBy: string | null;
   quoteNote: string | null;
-  depositCents: number | null;
-  balanceCents: number | null;
+  paidCents: number;
+  /** What the buyer still pays: the whole quote before accepting, then nothing. */
+  owedCents: number;
+  /** Fees on top of the price. Not sent to the artist. */
+  buyerFeeCents?: number;
+  /** Fees taken from the artist's money. Not sent to the buyer. */
+  artistFeeCents?: number;
   refundCents: number | null;
   declineReason: string | null;
   cancelReason: string | null;
   changeRoundsIncluded: number;
   changeRoundsUsed: number;
   timestamps: Record<string, string | null>;
-  balanceDueAt: string | null;
+  /** When silence counts as the buyer confirming. */
+  autoConfirmAt: string | null;
   role: 'buyer' | 'artist' | 'staff';
   stages: { label: string; state: 'done' | 'current' | 'upcoming' | 'stopped' }[];
   assets: { id: string; kind: 'REFERENCE' | 'SKETCH' | 'PREVIEW' | 'FINAL'; width: number | null; height: number | null; createdAt: string; url: string }[];
@@ -253,7 +268,7 @@ export interface CommissionDetail extends CommissionSummary {
     | 'reviewSketch'
     | 'requestChanges'
     | 'uploadPreview'
-    | 'payBalance'
+    | 'confirm'
     | 'cancel'
     | 'review'
     | 'dispute',

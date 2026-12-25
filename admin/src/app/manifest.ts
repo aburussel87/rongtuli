@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Tulio admin',
     start_url: '/',
     display: 'standalone',
-    background_color: '#1e1a3d',
-    theme_color: '#1e1a3d',
+    background_color: '#f6f5fb',
+    theme_color: '#f6f5fb',
     icons: [{ src: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
   };
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BrandMark } from '@/components/brand-mark';
+import { PaintRibbon } from '@/components/motion/paint-ribbon';
 
 /** Abstract "artworks" for the showcase panel (pure CSS, no image downloads). */
 const TILES: { art: string; extra?: ReactNode; r: string; delay: string; place: string }[] = [
@@ -39,13 +40,15 @@ const TILES: { art: string; extra?: ReactNode; r: string; delay: string; place: 
 
 export function AuthShowcase() {
   return (
-    <section className="relative hidden overflow-hidden rounded-[2rem] bg-[#1c1846] text-white shadow-[var(--shadow-pop)] lg:flex lg:flex-col">
+    <section className="relative hidden overflow-hidden rounded-[2rem] bg-night text-white shadow-[var(--shadow-pop)] lg:flex lg:flex-col">
       {/* Glow */}
-      <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-[#5546da] opacity-60 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-[#e2698d] opacity-40 blur-3xl" />
+      <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-(--paint-1) opacity-60 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-(--paint-3) opacity-40 blur-3xl" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.07)_1px,transparent_1px)] [background-size:22px_22px]" />
 
-      <Link href="/" className="relative z-10 flex items-center gap-2.5 p-9 text-xl font-extrabold tracking-tight">
+      <PaintRibbon className="[mask-image:linear-gradient(to_bottom,black_50%,transparent_72%)]" />
+
+      <Link href="/" className="relative z-10 flex items-center gap-2.5 p-9 font-display text-xl font-bold tracking-tight">
         <BrandMark size={34} />
         tulio
       </Link>
@@ -61,20 +64,21 @@ export function AuthShowcase() {
           </div>
         ))}
         {/* Floating chips */}
-        <div className="absolute bottom-[8%] left-[2%] flex items-center gap-2 rounded-2xl bg-white/95 px-3.5 py-2.5 text-sm font-semibold text-ink shadow-xl" style={{ animation: 'float 6s ease-in-out -3s infinite' }}>
+        <div className="absolute bottom-[8%] left-[2%] flex items-center gap-2 rounded-2xl bg-white/95 px-3.5 py-2.5 text-sm font-semibold text-night shadow-xl" style={{ animation: 'float 6s ease-in-out -3s infinite' }}>
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#fde4e8] text-[#e2698d]">♥</span>
           New sale · Print, A3
         </div>
-        <div className="absolute right-[0%] top-[40%] flex items-center gap-2 rounded-2xl bg-white/95 px-3.5 py-2.5 text-sm font-semibold text-ink shadow-xl" style={{ animation: 'float 8s ease-in-out -5s infinite' }}>
+        <div className="absolute right-[0%] top-[40%] flex items-center gap-2 rounded-2xl bg-white/95 px-3.5 py-2.5 text-sm font-semibold text-night shadow-xl" style={{ animation: 'float 8s ease-in-out -5s infinite' }}>
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e1f3e8] text-[#1f7a49]">✓</span>
           Commission accepted
         </div>
       </div>
 
       <div className="relative z-10 p-9 pt-6">
-        <h2 className="max-w-md text-[40px] font-extrabold leading-[1.05] tracking-tight">
-          Make it. Show it.{' '}
-          <span className="bg-linear-to-r from-[#f6c445] via-[#ef6a3a] to-[#e5578f] bg-clip-text text-transparent">Sell it.</span>
+        <h2 className="max-w-md font-display text-[42px] font-bold leading-[1.05] tracking-tight">
+          Make it. Show it.
+          <br />
+          <span className="bg-linear-to-r from-(--paint-5) via-(--paint-4) to-(--paint-3) bg-clip-text text-transparent">Sell it.</span>
         </h2>
         <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/70">
           A home for independent artists. Share your work, sell originals and prints, and take commissions from people who love what you make.

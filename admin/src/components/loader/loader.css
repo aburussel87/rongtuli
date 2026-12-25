@@ -1,4 +1,4 @@
-/* Copied from frontend/src/components/loader by scripts/sync-loader.ts. Edit it there. */
+/* Copied from frontend/src/components/loader/loader.css by scripts/sync-shared.ts. Edit it there. */
 /* Loaders appear after a moment, so a quick load doesn't flash one. */
 @keyframes loader-in { from { opacity: 0; } }
 .loader-in { animation: loader-in 0.25s ease-out 0.15s both; }

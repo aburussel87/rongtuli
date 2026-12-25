@@ -1,9 +1,10 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import type { Order, Prisma } from '@prisma/client';
+import type { Order, OrderStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PayoutsService } from '../payouts/payouts.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { PricingService } from '../pricing/pricing.service';
 import { ArtworksService } from '../artworks/artworks.service';
 import { can, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { paginate, skipTake } from '../common/utils/pagination';
@@ -21,6 +22,10 @@ export const orderInclude = {
   payouts: { select: { id: true, amountCents: true, status: true, availableAt: true } },
 } satisfies Prisma.OrderInclude;
 
+const DAY = 86_400_000;
+/** Paid, and the money is still with Tulio. */
+export const HELD: OrderStatus[] = ['PAID', 'SHIPPED', 'DELIVERED'];
+
 type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 
 @Injectable()
@@ -31,12 +36,14 @@ export class OrdersService {
     private readonly payouts: PayoutsService,
     private readonly realtime: RealtimeService,
     private readonly artworks: ArtworksService,
+    private readonly pricing: PricingService,
   ) {}
 
   /** Shapes an order for the viewer. Buyers never see the seller's fee; sellers see their payout. */
-  toDto(o: OrderRow, viewer?: AuthUser) {
+  private toDto(o: OrderRow, autoConfirmDays: number, viewer?: AuthUser) {
+    const held = HELD.includes(o.status) && !o.disputes.some((d) => d.status === 'OPEN');
     const asSeller = viewer?.id === o.sellerId || can(viewer, 'orders');
-    const { paymentRef, platformFeeCents, payouts, ...rest } = o;
+    const { paymentRef, platformFeeCents, paymentFeeCents: _providerShare, payouts, ...rest } = o;
     return {
       ...rest,
       items: o.items.map(({ listing, ...i }) => ({ ...i, artworkSlug: listing?.artwork.slug ?? null })),
@@ -45,13 +52,18 @@ export class OrdersService {
         : {}),
       ...(can(viewer, 'orders') ? { paymentRef } : {}),
       canReview: viewer?.id === o.buyerId && ['DELIVERED', 'COMPLETED'].includes(o.status) && o.reviews.length === 0,
-      canDispute:
-        (viewer?.id === o.buyerId || viewer?.id === o.sellerId) &&
-        !!o.deliveredAt &&
-        Date.now() - o.deliveredAt.getTime() < 30 * 86_400_000 &&
-        !o.disputes.some((d) => d.status === 'OPEN') &&
-        !['REFUNDED', 'CANCELLED'].includes(o.status),
+      canShip: viewer?.id === o.sellerId && o.status === 'PAID',
+      canMarkDelivered: viewer?.id === o.sellerId && held && o.status !== 'DELIVERED',
+      canConfirm: viewer?.id === o.buyerId && held && o.status !== 'PAID',
+      canDispute: (viewer?.id === o.buyerId || viewer?.id === o.sellerId) && held,
+      // Silence counts as confirmed after this.
+      autoConfirmAt: held && o.deliveredAt ? new Date(o.deliveredAt.getTime() + autoConfirmDays * DAY) : null,
     };
+  }
+
+  private async toDtos(rows: OrderRow[], viewer: AuthUser) {
+    const { autoConfirmDays } = await this.pricing.get();
+    return rows.map((o) => this.toDto(o, autoConfirmDays, viewer));
   }
 
   private filters(q: OrdersQueryDto): Prisma.OrderWhereInput {
@@ -76,7 +88,7 @@ export class OrdersService {
       this.prisma.order.findMany({ where, orderBy: { createdAt: 'desc' }, include: orderInclude, ...skipTake(q.page, q.limit) }),
       this.prisma.order.count({ where }),
     ]);
-    return paginate(rows.map((o) => this.toDto(o, user)), total, q.page, q.limit);
+    return paginate(await this.toDtos(rows, user), total, q.page, q.limit);
   }
 
   async sales(user: AuthUser, q: OrdersQueryDto) {
@@ -85,7 +97,7 @@ export class OrdersService {
       this.prisma.order.findMany({ where, orderBy: { createdAt: 'desc' }, include: orderInclude, ...skipTake(q.page, q.limit) }),
       this.prisma.order.count({ where }),
     ]);
-    return paginate(rows.map((o) => this.toDto(o, user)), total, q.page, q.limit);
+    return paginate(await this.toDtos(rows, user), total, q.page, q.limit);
   }
 
   async adminList(q: OrdersQueryDto, viewer: AuthUser) {
@@ -94,7 +106,7 @@ export class OrdersService {
       this.prisma.order.findMany({ where, orderBy: { createdAt: 'desc' }, include: orderInclude, ...skipTake(q.page, q.limit) }),
       this.prisma.order.count({ where }),
     ]);
-    return paginate(rows.map((o) => this.toDto(o, viewer)), total, q.page, q.limit);
+    return paginate(await this.toDtos(rows, viewer), total, q.page, q.limit);
   }
 
   async get(user: AuthUser, id: string) {
@@ -102,7 +114,7 @@ export class OrdersService {
     if (!order || (order.buyerId !== user.id && order.sellerId !== user.id && !can(user, 'orders'))) {
       throw new NotFoundException('Order not found');
     }
-    return this.toDto(order, user);
+    return this.toDto(order, (await this.pricing.get()).autoConfirmDays, user);
   }
 
   async ship(user: AuthUser, id: string, dto: ShipOrderDto) {
@@ -121,32 +133,90 @@ export class OrdersService {
     return this.get(user, id);
   }
 
-  /** Buyer confirms delivery (or staff, or the auto-delivery job). Starts the payout clock. */
+  /**
+   * The seller's half of the confirmation: the order arrived (or was handed over). Staff can do it
+   * too, and so does the timed job for orders shipped long ago. The buyer still has to confirm.
+   */
   async markDelivered(user: AuthUser | null, id: string) {
     const order = await this.prisma.order.findUnique({ where: { id } });
-    if (!order) throw new NotFoundException('Order not found');
-    if (user && order.buyerId !== user.id && !can(user, 'orders')) throw new NotFoundException('Order not found');
-    if (order.status !== 'SHIPPED' && order.status !== 'PAID') {
-      throw new ConflictException('This order is not awaiting delivery');
-    }
-    const updated = await this.prisma.$transaction(async (tx) => {
-      const o = await tx.order.update({ where: { id }, data: { status: 'DELIVERED', deliveredAt: new Date() } });
-      await this.payouts.forDeliveredOrder(o, tx);
-      return o;
+    if (!order || (user && order.sellerId !== user.id && !can(user, 'orders'))) throw new NotFoundException('Order not found');
+    const res = await this.prisma.order.updateMany({
+      where: { id, status: { in: ['PAID', 'SHIPPED'] } },
+      data: { status: 'DELIVERED', deliveredAt: new Date() },
     });
-    await this.realtime.notify(order.sellerId, {
-      text: `Order #${order.number} was delivered. Your payout is on its way.`,
-      link: `/studio/orders/${order.id}`,
+    if (res.count !== 1) throw new ConflictException('This order is not awaiting delivery');
+    const { autoConfirmDays } = await this.pricing.get();
+    await this.realtime.notify(order.buyerId, {
+      text: `Order #${order.number} is marked as delivered. Confirm that you have it, or tell us about a problem within ${autoConfirmDays} days.`,
+      link: `/orders/${order.id}`,
       topic: 'orders',
     }, user?.id);
     this.realtime.usersChanged([order.buyerId, order.sellerId], 'orders');
-    return user ? this.get(user, updated.id) : updated;
+    return user ? this.get(user, id) : order;
+  }
+
+  /** The buyer's half: everything is as agreed. Both sides have now confirmed, so the seller is paid. */
+  async confirm(user: AuthUser, id: string) {
+    const order = await this.prisma.order.findUnique({ where: { id } });
+    if (!order || order.buyerId !== user.id) throw new NotFoundException('Order not found');
+    if (order.status !== 'SHIPPED' && order.status !== 'DELIVERED') {
+      throw new ConflictException('You can confirm once the seller has sent the order');
+    }
+    await this.complete(id);
+    await this.realtime.notify(order.sellerId, {
+      text: `${user.displayName} confirmed order #${order.number}. Your payment is released.`,
+      link: `/studio/orders/${order.id}`,
+      topic: 'orders',
+    }, user.id);
+    return this.get(user, id);
+  }
+
+  /** Buyers who said nothing for the auto-confirm period after delivery count as satisfied. */
+  async confirmSilent(): Promise<number> {
+    const { autoConfirmDays } = await this.pricing.get();
+    const due = await this.prisma.order.findMany({
+      where: { status: 'DELIVERED', deliveredAt: { lt: new Date(Date.now() - autoConfirmDays * DAY) }, disputes: { none: { status: 'OPEN' } } },
+      select: { id: true, number: true, buyerId: true, sellerId: true },
+    });
+    let done = 0;
+    for (const o of due) {
+      // A case opened this very moment wins; the order is looked at again next time.
+      if (!(await this.complete(o.id).then(() => true, () => false))) continue;
+      done++;
+      const text = `Order #${o.number} was confirmed automatically, ${autoConfirmDays} days after delivery.`;
+      await this.realtime.notify(o.buyerId, { text, link: `/orders/${o.id}`, topic: 'orders' });
+      await this.realtime.notify(o.sellerId, { text: `${text} Your payment is released.`, link: `/studio/orders/${o.id}`, topic: 'orders' });
+    }
+    return done;
+  }
+
+  /** Releases the held payment to the seller, minus `refundCents` that went back to the buyer. */
+  async complete(id: string, refundCents = 0, { decided = false } = {}) {
+    const order = await this.prisma.$transaction(async (tx) => {
+      // Locks the order, so a case can't be opened between this check and the release.
+      const [row] = await tx.$queryRaw<{ status: OrderStatus }[]>`SELECT status FROM orders WHERE id = ${id}::uuid FOR UPDATE`;
+      if (!row || !HELD.includes(row.status)) throw new ConflictException('This order was already settled');
+      if (!decided && (await tx.dispute.count({ where: { orderId: id, status: 'OPEN' } }))) {
+        throw new ConflictException('A case is open for this order. The payment stays held until it is decided.');
+      }
+      const now = new Date();
+      const o = await tx.order.update({
+        where: { id },
+        data: { status: 'COMPLETED', confirmedAt: now, ...(refundCents ? { refundCents } : {}) },
+      });
+      if (!o.deliveredAt) await tx.order.update({ where: { id }, data: { deliveredAt: now } });
+      await this.payouts.forOrder(o, refundCents, tx);
+      return o;
+    });
+    this.realtime.usersChanged([order.buyerId, order.sellerId], 'orders');
+    return order;
   }
 
   /** Seller cancels an order that hasn't shipped: full refund and the stock goes back on sale. */
   async cancelBySeller(user: AuthUser, id: string, reason?: string) {
     const order = await this.sellerOrder(user, id);
     if (order.status !== 'PAID') throw new ConflictException('Only orders that have not shipped can be cancelled');
+    await this.assertNoOpenCase(id);
     await this.refundOrder(order, order.totalCents, 'CANCELLED', reason ?? 'Cancelled by the seller');
     await this.realtime.notify(order.buyerId, {
       text: `Order #${order.number} was cancelled by the artist and fully refunded.`,
@@ -206,6 +276,12 @@ export class OrdersService {
     return review;
   }
 
+  private async assertNoOpenCase(orderId: string) {
+    if (await this.prisma.dispute.count({ where: { orderId, status: 'OPEN' } })) {
+      throw new ConflictException('A case is open for this order. It has to be decided first.');
+    }
+  }
+
   private async sellerOrder(user: AuthUser, id: string) {
     const order = await this.prisma.order.findUnique({ where: { id } });
     if (!order || order.sellerId !== user.id) throw new NotFoundException('Order not found');
@@ -217,6 +293,8 @@ export class OrdersService {
     const order = await this.prisma.order.findUnique({ where: { id } });
     if (!order) throw new NotFoundException('Order not found');
     if (['REFUNDED', 'CANCELLED'].includes(order.status)) throw new ConflictException('This order was already refunded');
+    if (!HELD.includes(order.status)) throw new ConflictException('The payment was already released to the seller');
+    await this.assertNoOpenCase(id);
     const status = order.shippedAt ? 'REFUNDED' : 'CANCELLED';
     await this.refundOrder(order, order.totalCents, status, reason);
     await this.realtime.notify(order.buyerId, {

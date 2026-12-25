@@ -13,6 +13,7 @@ import {
   AdminCommissionsQueryDto,
   AdminPayoutsQueryDto,
   AdminUsersQueryDto,
+  COMMISSION_GROUPS,
   DiscountCodeDto,
   ModerateUserDto,
   NoteDto,
@@ -121,7 +122,7 @@ export class AdminController {
   @RequirePermission('commissions')
   @Get('commissions')
   listCommissions(@Query() q: AdminCommissionsQueryDto) {
-    return this.commissions.adminList({ ...q, role: 'buyer' });
+    return this.commissions.adminList(q.page, q.limit, q.group && COMMISSION_GROUPS[q.group]);
   }
 
   @RequirePermission('commissions')

@@ -8,12 +8,13 @@ import type { EnvironmentVariables } from '../config/env.validation';
  * One folder per kind of image. Public folders are served straight from the bucket's public URL;
  * private ones (artworks, paid originals, commission files) are only handed out by the API after an access check.
  */
-export const PUBLIC_FOLDERS = ['avatars', 'banners'] as const;
+export const PUBLIC_FOLDERS = ['avatars', 'banners', 'ads'] as const;
 export const PRIVATE_FOLDERS = [
   'artworks',
   'downloads',
   'masters',
   'messages',
+  'evidence',
   'commissions/references',
   'commissions/sketches',
   'commissions/previews',

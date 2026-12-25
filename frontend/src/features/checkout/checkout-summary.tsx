@@ -3,6 +3,8 @@ import { Picture } from '@/components/picture';
 import Link from 'next/link';
 import { Busy, ErrorBox } from '@/components/ui';
 import { money } from '@/lib/format';
+import { FeeLines } from './fee-lines';
+import { ProtectNote } from '@/features/protect/protect-note';
 import type { Quote } from './types';
 import type { CheckoutState } from './use-checkout';
 
@@ -73,13 +75,17 @@ export function CheckoutSummary({ q, checkout }: { q: Quote; checkout: CheckoutS
             <dt className="text-muted">Shipping</dt>
             <dd className="font-semibold">{q.shippingCents ? money(q.shippingCents) : q.needsShipping ? 'Free' : 'None (digital)'}</dd>
           </div>
+          <FeeLines q={q} />
           <div className="flex justify-between pt-1 text-lg">
             <dt className="font-bold">Total</dt>
             <dd className="font-extrabold">{money(q.totalCents)}</dd>
           </div>
         </dl>
         {q.sellers.length > 1 && <p className="hint">You're buying from {q.sellers.length} artists, so you'll get one order from each.</p>}
-        <ErrorBox error={pay.error} />
+        <ProtectNote className="mt-4">We hold your payment until you confirm that everything arrived as agreed.</ProtectNote>
+        <div className="mt-3 empty:hidden">
+          <ErrorBox error={pay.error} />
+        </div>
         <button className="btn btn-primary mt-4 h-12 w-full text-base" disabled={pay.isPending}>
           <Busy on={pay.isPending} label="Placing order…">
             {`Pay ${money(q.totalCents)}`}
@@ -92,7 +98,7 @@ export function CheckoutSummary({ q, checkout }: { q: Quote; checkout: CheckoutS
           </Link>{' '}
           and{' '}
           <Link href="/legal/refunds" className="link" target="_blank">
-            refund policy
+            refund rules
           </Link>
           .
         </p>

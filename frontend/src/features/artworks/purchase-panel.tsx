@@ -42,7 +42,7 @@ export function PurchasePanel({ art, selected, onSelect }: { art: ArtworkDetail;
                 disabled={!l.available}
                 onClick={() => onSelect(l.id)}
                 className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left shadow-[var(--shadow-soft)] transition disabled:opacity-50 ${
-                  l.id === selected?.id ? 'bg-primary-soft ring-2 ring-primary' : 'bg-surface hover:bg-white'
+                  l.id === selected?.id ? 'bg-primary-soft ring-2 ring-primary' : 'bg-surface ring-1 ring-line hover:ring-primary/50'
                 }`}
               >
                 <span className="min-w-0">

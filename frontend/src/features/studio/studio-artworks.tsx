@@ -43,7 +43,7 @@ export function StudioArtworks() {
 
   return (
     <div>
-      <h1 className="h1 mb-5">Artworks</h1>
+      <h2 className="h2 mb-4">Artworks</h2>
       <Tabs
         tabs={[
           { value: '' as Filter, label: 'All', icon: Images },

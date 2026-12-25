@@ -69,10 +69,10 @@ enum ListingType {
 }
 
 enum OrderStatus {
-  PAID
+  PAID // held by Tulio Protect
   SHIPPED
-  DELIVERED
-  COMPLETED // payout released
+  DELIVERED // the seller says it arrived, waiting for the buyer to confirm
+  COMPLETED // both sides confirmed, payment released
   CANCELLED
   REFUNDED
 }
@@ -81,11 +81,11 @@ enum CommissionStatus {
   REQUESTED
   DECLINED
   QUOTED
-  ACCEPTED // quote accepted, deposit not yet paid
-  IN_PROGRESS // deposit paid, artist working on sketch
+  ACCEPTED // unused: accepting and paying happen together
+  IN_PROGRESS // paid in full and held, artist working on sketch
   SKETCH_REVIEW
   COLOUR_PASS
-  FINAL_PREVIEW
+  FINAL_PREVIEW // finished piece delivered, waiting for the buyer to confirm
   COMPLETED
   CANCELLED
   DISPUTED
@@ -108,6 +108,7 @@ enum ReportTarget {
   COMMENT
   USER
   MESSAGE
+  JOB
 }
 
 enum ReportReason {
@@ -117,6 +118,7 @@ enum ReportReason {
   SPAM
   MATURE_UNMARKED
   ILLEGAL
+  OFF_PLATFORM // trying to move a deal outside Tulio
   OTHER
 }
 
@@ -131,6 +133,53 @@ enum DisputeStatus {
   REFUNDED
   PARTIAL_REFUND
   RELEASED
+}
+
+/// Why a refund is asked for (policy: custom orders and returns).
+enum DisputeReason {
+  NOT_AS_AGREED
+  NOT_DELIVERED
+  BREAKS_RULES
+  OTHER
+}
+
+enum FeePayer {
+  BUYER
+  SELLER
+}
+
+enum PromotionKind {
+  ARTWORK
+  PROFILE
+  JOB
+  AD
+}
+
+enum PromotionStatus {
+  REVIEW // company ads wait for staff
+  ACTIVE
+  REJECTED
+  REMOVED
+}
+
+enum JobStatus {
+  OPEN
+  FILLED
+  CLOSED
+  REMOVED // taken down by moderation; credits returned
+}
+
+enum ApplicationStatus {
+  SENT
+  CHOSEN
+  WITHDRAWN
+}
+
+enum CreditReason {
+  PURCHASE
+  APPLICATION
+  RETURN
+  GRANT
 }
 
 enum PayoutStatus {
@@ -186,6 +235,11 @@ model User {
   pushOrders   Boolean @default(true) @map("push_orders")
   pushSocial   Boolean @default(true) @map("push_social")
 
+  /// The artist plan lapsed: works for sale are hidden and new orders are paused. Kept in sync by PlansService.
+  sellingPausedAt DateTime? @map("selling_paused_at") @db.Timestamptz(3)
+  /// Credits for applying to jobs. Every change has a row in credit_entries.
+  jobCredits     Int       @default(0) @map("job_credits")
+
   suspendedUntil DateTime? @map("suspended_until") @db.Timestamptz(3)
   lastLoginAt    DateTime? @map("last_login_at") @db.Timestamptz(3)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -221,6 +275,13 @@ model User {
   pushDevices         PushDevice[]
   messageReactions    MessageReaction[]
   sessions            Session[]
+  plan                ArtistPlan?
+  planPayments        PlanPayment[]
+  creditEntries       CreditEntry[]
+  promotions          Promotion[]
+  jobPosts            JobPost[]
+  jobApplications     JobApplication[]
+  disputeEvidence     DisputeEvidence[]
 
   @@unique([email, role])
   @@unique([username, role])
@@ -352,6 +413,7 @@ model Artwork {
   likes    Like[]
   saves    Save[]
   embedding ArtworkEmbedding?
+  promotions Promotion[]
 
   @@index([artistId, status])
   @@index([status, publishedAt(sort: Desc)])
@@ -510,7 +572,12 @@ model Order {
   discountCents    Int @default(0) @map("discount_cents")
   shippingCents    Int @map("shipping_cents")
   totalCents       Int @map("total_cents")
+  /// Fees taken out of the seller's payment.
   platformFeeCents Int @map("platform_fee_cents")
+  /// Fees added to what the buyer paid; part of totalCents.
+  buyerFeeCents    Int @default(0) @map("buyer_fee_cents")
+  /// The part of all fees that covers the payment provider (bKash), not Tulio.
+  paymentFeeCents  Int @default(0) @map("payment_fee_cents")
   discountCodeId   String? @map("discount_code_id") @db.Uuid
 
   contactEmail String  @map("contact_email") @db.VarChar(254)
@@ -528,6 +595,8 @@ model Order {
 
   shippedAt   DateTime? @map("shipped_at") @db.Timestamptz(3)
   deliveredAt DateTime? @map("delivered_at") @db.Timestamptz(3)
+  /// The buyer confirmed receipt, or stayed silent for the auto-confirm period.
+  confirmedAt DateTime? @map("confirmed_at") @db.Timestamptz(3)
   cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -641,9 +710,20 @@ model Commission {
   // Amount returned to the buyer after a cancellation or dispute, per the cancellation table.
   refundCents   Int?           @map("refund_cents")
 
+  /// Paid towards the quote so far. The full price is paid at the start; older commissions paid half.
+  paidCents        Int       @default(0) @map("paid_cents")
+  paidAt           DateTime? @map("paid_at") @db.Timestamptz(3)
+  paymentRef       String?   @map("payment_ref") @db.VarChar(100)
+  /// Fees added to what the buyer paid, on top of paidCents.
+  buyerFeeCents    Int       @default(0) @map("buyer_fee_cents")
+  /// Fees taken out of the artist's payment. Fixed when the buyer pays.
+  platformFeeCents Int?      @map("platform_fee_cents")
+  paymentFeeCents  Int       @default(0) @map("payment_fee_cents")
+  confirmedAt      DateTime? @map("confirmed_at") @db.Timestamptz(3)
+
+  // From before full payment up front (50% deposit, 50% balance). Not written any more.
   depositCents     Int?      @map("deposit_cents")
   balanceCents     Int?      @map("balance_cents")
-  platformFeeCents Int?      @map("platform_fee_cents")
   quotedAt         DateTime? @map("quoted_at") @db.Timestamptz(3)
   acceptedAt       DateTime? @map("accepted_at") @db.Timestamptz(3)
   depositPaidAt    DateTime? @map("deposit_paid_at") @db.Timestamptz(3)
@@ -662,6 +742,7 @@ model Commission {
   reviews      Review[]
   disputes     Dispute[]
   payouts      Payout[]
+  jobApplication JobApplication?
 
   @@index([buyerId, createdAt(sort: Desc)])
   @@index([artistId, status, createdAt(sort: Desc)])
@@ -858,8 +939,12 @@ model Dispute {
   orderId      String?       @map("order_id") @db.Uuid
   commissionId String?       @map("commission_id") @db.Uuid
   openedById   String?       @map("opened_by_id") @db.Uuid
+  kind         DisputeReason @default(OTHER)
   reason       String        @db.VarChar(2000)
   status       DisputeStatus @default(OPEN)
+  /// Each side may add evidence until then; the decision follows by decisionDueAt.
+  evidenceDueAt DateTime?    @map("evidence_due_at") @db.Timestamptz(3)
+  decisionDueAt DateTime?    @map("decision_due_at") @db.Timestamptz(3)
   refundCents  Int?          @map("refund_cents")
   decisionNote String?       @map("decision_note") @db.VarChar(2000)
   decidedById  String?       @map("decided_by_id") @db.Uuid
@@ -871,6 +956,7 @@ model Dispute {
   commission Commission? @relation(fields: [commissionId], references: [id], onDelete: Restrict)
   openedBy   User?       @relation("disputeOpener", fields: [openedById], references: [id], onDelete: SetNull)
   decidedBy  User?       @relation("disputeDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  evidence   DisputeEvidence[]
 
   @@index([status, createdAt(sort: Desc)])
   @@index([orderId])
@@ -878,6 +964,41 @@ model Dispute {
   @@index([openedById])
   @@index([decidedById])
   @@map("disputes")
+}
+
+/// What one side of a case submitted: a note, files, or both.
+model DisputeEvidence {
+  id        String   @id @default(uuid()) @db.Uuid
+  disputeId String   @map("dispute_id") @db.Uuid
+  authorId  String?  @map("author_id") @db.Uuid
+  body      String   @default("") @db.VarChar(3000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  dispute Dispute        @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  author  User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  files   EvidenceFile[]
+
+  @@index([disputeId, createdAt])
+  @@index([authorId])
+  @@map("dispute_evidence")
+}
+
+/// Private: streamed by the API to the two parties and staff.
+model EvidenceFile {
+  id         String                @id @default(uuid()) @db.Uuid
+  evidenceId String                @map("evidence_id") @db.Uuid
+  kind       MessageAttachmentKind
+  position   Int                   @default(0)
+  path       String                @db.VarChar(300)
+  name       String                @db.VarChar(200)
+  size       Int
+  width      Int?
+  height     Int?
+
+  evidence DisputeEvidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@index([evidenceId, position])
+  @@map("evidence_files")
 }
 
 model Notification {
@@ -899,6 +1020,7 @@ model Notification {
 /// One-row table holding marketplace-wide settings.
 model SiteSettings {
   id                       Int      @id @default(1)
+  // The three fee columns moved to `pricing` and are not read any more. Drop them in a later migration.
   platformFeePercent       Int      @default(10) @map("platform_fee_percent")
   commissionFeePercent     Int      @default(8) @map("commission_fee_percent")
   payoutDelayDays          Int      @default(3) @map("payout_delay_days")
@@ -925,4 +1047,208 @@ model ActivityLog {
   @@index([userId])
   @@index([entityType, action])
   @@map("activity_logs")
+}
+
+// ───────────────────────────── Monetization ─────────────────────────────
+
+/// One-row table with every price, fee and deadline of the monetization policy. Staff edit it in
+/// the admin panel. Zero means free. Fees are in hundredths of a percent (500 = 5%).
+model Pricing {
+  id Int @id @default(1)
+
+  // Artist subscription
+  /// Tulio's launch day. Nobody pays a subscription until `freeMonths` after it, nor while it is empty.
+  launchedAt   DateTime? @map("launched_at") @db.Timestamptz(3)
+  freeMonths   Int       @default(2) @map("free_months")
+  monthlyCents Int       @default(0) @map("monthly_cents")
+  /// When the plan last went from free to paid, so nobody owes for time before that.
+  monthlyFrom  DateTime? @map("monthly_from") @db.Timestamptz(3)
+  graceDays    Int       @default(7) @map("grace_days")
+
+  // Promotion, per day
+  artworkDayCents Int @default(0) @map("artwork_day_cents")
+  profileDayCents Int @default(0) @map("profile_day_cents")
+  jobDayCents     Int @default(0) @map("job_day_cents")
+  adDayCents      Int @default(0) @map("ad_day_cents")
+
+  // Tulio Protect
+  protectFeeBps   Int      @default(0) @map("protect_fee_bps")
+  protectFeePayer FeePayer @default(BUYER) @map("protect_fee_payer")
+  paymentFeeBps   Int      @default(0) @map("payment_fee_bps")
+  paymentFeePayer FeePayer @default(BUYER) @map("payment_fee_payer")
+  autoConfirmDays Int      @default(7) @map("auto_confirm_days")
+
+  // Disputes
+  evidenceDays Int @default(3) @map("evidence_days")
+  decisionDays Int @default(7) @map("decision_days")
+
+  // Jobs board
+  creditsPerApplication Int @default(0) @map("credits_per_application")
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("pricing")
+}
+
+/// An artist's subscription. Without a row they have never paid.
+model ArtistPlan {
+  userId      String    @id @map("user_id") @db.Uuid
+  paidUntil   DateTime? @map("paid_until") @db.Timestamptz(3)
+  /// Day of the month it renews on (1–31; short months use their last day).
+  billingDay  Int?      @map("billing_day")
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  /// The last reminder sent, e.g. "due:2027-03-01", so each goes out once.
+  reminded    String?   @db.VarChar(40)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([paidUntil])
+  @@map("artist_plans")
+}
+
+model PlanPayment {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  amountCents Int      @map("amount_cents")
+  periodStart DateTime @map("period_start") @db.Timestamptz(3)
+  periodEnd   DateTime @map("period_end") @db.Timestamptz(3)
+  paymentRef  String?  @map("payment_ref") @db.VarChar(100)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  // The same month can't be paid twice, however often the button is pressed.
+  @@unique([userId, periodStart])
+  @@index([createdAt])
+  @@map("plan_payments")
+}
+
+model CreditPack {
+  id         String   @id @default(uuid()) @db.Uuid
+  credits    Int
+  priceCents Int      @map("price_cents")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  entries CreditEntry[]
+
+  @@map("credit_packs")
+}
+
+/// Every change to someone's credits. The sum equals users.job_credits.
+model CreditEntry {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  delta       Int
+  reason      CreditReason
+  amountCents Int          @default(0) @map("amount_cents")
+  packId      String?      @map("pack_id") @db.Uuid
+  jobId       String?      @map("job_id") @db.Uuid
+  /// The browser's id for a purchase: the same one never buys twice.
+  clientId    String?      @unique @map("client_id") @db.Uuid
+  paymentRef  String?      @map("payment_ref") @db.VarChar(100)
+  note        String?      @db.VarChar(200)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pack CreditPack? @relation(fields: [packId], references: [id], onDelete: SetNull)
+  job  JobPost?    @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([packId])
+  @@index([jobId])
+  @@map("credit_entries")
+}
+
+model JobPost {
+  id              String          @id @default(uuid()) @db.Uuid
+  posterId        String          @map("poster_id") @db.Uuid
+  title           String          @db.VarChar(120)
+  description     String          @db.VarChar(4000)
+  category        ArtworkCategory
+  budgetMinCents  Int             @map("budget_min_cents")
+  budgetMaxCents  Int             @map("budget_max_cents")
+  deadline        DateTime        @db.Date
+  maxApplications Int             @default(20) @map("max_applications")
+  status          JobStatus       @default(OPEN)
+  removedNote     String?         @map("removed_note") @db.VarChar(1000)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  poster        User             @relation(fields: [posterId], references: [id], onDelete: Cascade)
+  applications  JobApplication[]
+  creditEntries CreditEntry[]
+  promotions    Promotion[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([posterId, createdAt(sort: Desc)])
+  @@index([category, status])
+  @@map("job_posts")
+}
+
+model JobApplication {
+  id           String            @id @default(uuid()) @db.Uuid
+  jobId        String            @map("job_id") @db.Uuid
+  artistId     String            @map("artist_id") @db.Uuid
+  message      String            @db.VarChar(2000)
+  priceCents   Int               @map("price_cents")
+  /// When the artist can finish it.
+  dueDate      DateTime          @map("due_date") @db.Date
+  creditsUsed  Int               @default(0) @map("credits_used")
+  status       ApplicationStatus @default(SENT)
+  /// Being chosen turns the job into a commission.
+  commissionId String?           @unique @map("commission_id") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  job        JobPost     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  artist     User        @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  commission Commission? @relation(fields: [commissionId], references: [id], onDelete: SetNull)
+
+  @@unique([jobId, artistId])
+  @@index([artistId, createdAt(sort: Desc)])
+  @@map("job_applications")
+}
+
+/// Paid placement. Always shown with a "Promoted" tag.
+model Promotion {
+  id        String          @id @default(uuid()) @db.Uuid
+  ownerId   String          @map("owner_id") @db.Uuid
+  kind      PromotionKind
+  status    PromotionStatus @default(ACTIVE)
+  artworkId String?         @map("artwork_id") @db.Uuid
+  jobId     String?         @map("job_id") @db.Uuid
+
+  // Company ads only
+  company   String? @db.VarChar(80)
+  headline  String? @db.VarChar(90)
+  body      String? @db.VarChar(200)
+  linkUrl   String? @map("link_url") @db.VarChar(500)
+  imagePath String? @map("image_path") @db.VarChar(300)
+  imageUrl  String? @map("image_url") @db.VarChar(500)
+
+  days        Int
+  totalCents  Int       @map("total_cents")
+  refundCents Int       @default(0) @map("refund_cents")
+  paymentRef  String?   @map("payment_ref") @db.VarChar(100)
+  /// Empty while an ad waits for review: its days start once it is approved.
+  startsAt    DateTime? @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime? @map("ends_at") @db.Timestamptz(3)
+  staffNote   String?   @map("staff_note") @db.VarChar(1000)
+  views       Int       @default(0)
+  clicks      Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner   User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  artwork Artwork? @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  job     JobPost? @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([status, endsAt])
+  @@index([ownerId, createdAt(sort: Desc)])
+  @@index([artworkId])
+  @@index([jobId])
+  @@map("promotions")
 }

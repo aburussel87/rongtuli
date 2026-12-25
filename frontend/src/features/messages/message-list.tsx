@@ -21,7 +21,7 @@ export function MessageList({ conversationId, msgs, others, myId, flash, selecte
     <Fragment key={m.clientId ?? m.id}>
       {newDay(msgs[i - 1], m) && (
         <div className="my-3 flex justify-center">
-          <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-muted shadow-sm">{dayLabel(m.createdAt)}</span>
+          <span className="rounded-full bg-surface px-3 py-1 text-[11px] font-semibold text-muted shadow-sm">{dayLabel(m.createdAt)}</span>
         </div>
       )}
       {m.isSystem ? (

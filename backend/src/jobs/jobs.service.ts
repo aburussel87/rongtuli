@@ -3,6 +3,7 @@ import { PrismaService } from '../database/prisma.service';
 import { PayoutsService } from '../payouts/payouts.service';
 import { CommissionsService } from '../commissions/commissions.service';
 import { OrdersService } from '../shop/orders.service';
+import { PlansService } from '../plans/plans.service';
 import { SessionsService } from '../auth/sessions.service';
 import { SearchIndexService } from '../search/search-index.service';
 
@@ -12,7 +13,8 @@ const AUTO_DELIVER_DAYS = 21;
 const LOCK_KEY = 74_201_337;
 
 /**
- * Timed work: payouts falling due, auto-delivery of long-shipped orders, and commission deadlines.
+ * Timed work: silent buyers counted as confirmed, payments released, long-shipped orders marked
+ * delivered, unanswered commission requests, and artist plans falling due.
  * A Postgres advisory lock makes sure only one API instance runs a cycle at a time.
  */
 @Injectable()
@@ -26,6 +28,7 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly commissions: CommissionsService,
     private readonly orders: OrdersService,
     private readonly sessions: SessionsService,
+    private readonly plans: PlansService,
     private readonly searchIndex: SearchIndexService,
   ) {}
 
@@ -46,11 +49,12 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
         if (!locked) return;
         const delivered = await this.autoDeliver();
         const expired = await this.commissions.expireUnanswered();
-        const unpaid = await this.commissions.expireUnpaidBalances();
+        const confirmed = (await this.orders.confirmSilent()) + (await this.commissions.confirmSilent());
+        await this.plans.sync();
         const released = await this.payouts.releaseDue();
         await this.sessions.removeExpired();
-        if (delivered + expired + unpaid + released > 0) {
-          this.logger.log(`jobs: delivered=${delivered} expiredRequests=${expired} unpaidBalances=${unpaid} payouts=${released}`);
+        if (delivered + expired + confirmed + released > 0) {
+          this.logger.log(`jobs: delivered=${delivered} expiredRequests=${expired} confirmed=${confirmed} payouts=${released}`);
         }
       }, { timeout: 120_000 });
     } catch (err) {
@@ -60,7 +64,7 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
     await this.searchIndex.refresh();
   }
 
-  /** Orders shipped long ago with no delivery confirmation are treated as delivered. */
+  /** Orders shipped long ago that the seller never marked count as delivered; the buyer's days to answer start then. */
   private async autoDeliver(): Promise<number> {
     const stale = await this.prisma.order.findMany({
       where: { status: 'SHIPPED', shippedAt: { lt: new Date(Date.now() - AUTO_DELIVER_DAYS * 86_400_000) } },

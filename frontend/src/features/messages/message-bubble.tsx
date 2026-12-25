@@ -98,7 +98,7 @@ export function MessageBubble({ m, conversationId, others, myId, startsRun, ends
   return (
     <div
       data-msg={m.id}
-      className={`group relative flex items-end gap-2 rounded-2xl transition-colors duration-700 [touch-action:pan-y] ${mine ? 'justify-end' : 'justify-start'} ${startsRun || m.replyTo ? 'mt-3' : 'mt-0.5'} ${flash ? 'bg-amber-100' : ''}`}
+      className={`group relative flex items-end gap-2 rounded-2xl transition-colors duration-700 [touch-action:pan-y] ${mine ? 'justify-end' : 'justify-start'} ${startsRun || m.replyTo ? 'mt-3' : 'mt-0.5'} ${flash ? 'bg-warn-soft' : ''}`}
       {...touch.row}
     >
       {touch.dx > 0 && <Reply size={16} className="absolute left-1 top-1/2 -translate-y-1/2 text-primary" style={{ opacity: touch.ready }} />}
@@ -126,11 +126,11 @@ export function MessageBubble({ m, conversationId, others, myId, startsRun, ends
           </>
         )}
         {m.deleted ? (
-          <span className="rounded-2xl border border-line bg-white px-3.5 py-2 text-sm italic text-muted">{mine ? 'You unsent a message' : 'Message unsent'}</span>
+          <span className="rounded-2xl border border-line bg-surface px-3.5 py-2 text-sm italic text-muted">{mine ? 'You unsent a message' : 'Message unsent'}</span>
         ) : (
           <div
             data-bubble
-            className={`relative min-w-0 max-w-full overflow-hidden rounded-2xl ${photos ? 'w-64 sm:w-72' : ''} ${corner} ${mine ? 'bg-primary text-white' : 'bg-white text-ink shadow-sm'} ${m.failed ? 'opacity-80' : ''}`}
+            className={`relative min-w-0 max-w-full overflow-hidden rounded-2xl ${photos ? 'w-64 sm:w-72' : ''} ${corner} ${mine ? 'bg-primary text-white' : 'bg-surface text-ink shadow-sm'} ${m.failed ? 'opacity-80' : ''}`}
           >
             {files.length > 0 && <BubbleFiles conversationId={conversationId} items={files} mine={mine} sending={!canAct} onOpenPhoto={actions.onOpenPhoto} />}
             {m.body ? (
@@ -153,7 +153,7 @@ export function MessageBubble({ m, conversationId, others, myId, startsRun, ends
             type="button"
             onClick={() => actions.onShowReactions(m)}
             aria-label={`${reacted === 1 ? '1 reaction' : `${reacted} reactions`} ${reactionsIn(m).join(' ')}: see who reacted`}
-            className={`relative z-[1] -mt-1 flex items-center gap-0.5 rounded-full bg-white px-1.5 py-0.5 text-[13px] leading-5 shadow ring-2 ring-surface transition hover:scale-105 ${mine ? 'mr-2' : 'ml-2'}`}
+            className={`relative z-[1] -mt-1 flex items-center gap-0.5 rounded-full bg-surface px-1.5 py-0.5 text-[13px] leading-5 shadow ring-2 ring-page transition hover:scale-105 ${mine ? 'mr-2' : 'ml-2'}`}
           >
             {reactionsIn(m)
               .slice(0, 3)

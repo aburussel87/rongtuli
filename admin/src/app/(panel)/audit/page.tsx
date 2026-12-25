@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Filters, PageHeader, Pager, Select, TableCard, useDebounced, useList } from '@/components/admin';
-import { ErrorBox, PageLoader } from '@/components/ui';
+import { Filters, ListView, PageHeader, SearchField, Select, TableCard, useDebounced, useList } from '@/components/admin';
 import { dateTime } from '@/lib/format';
 
 interface Log {
@@ -22,11 +21,17 @@ const ENTITIES: [string, string][] = [
   ['Artwork', 'Artworks'],
   ['Comment', 'Comments'],
   ['Report', 'Reports'],
-  ['Dispute', 'Disputes'],
+  ['Dispute', 'Cases'],
   ['Order', 'Orders'],
   ['Payout', 'Payouts'],
+  ['Pricing', 'Prices'],
+  ['CreditPack', 'Credit packs'],
+  ['Credits', 'Credits given'],
+  ['Plan', 'Artist plans'],
+  ['Promotion', 'Promotions'],
+  ['Job', 'Jobs'],
   ['DiscountCode', 'Discount codes'],
-  ['Settings', 'Settings'],
+  ['Settings', 'Announcement'],
 ];
 
 export default function AuditPage() {
@@ -36,47 +41,41 @@ export default function AuditPage() {
   const q = useList<Log>('audit', '/audit', { q: term, entityType });
   return (
     <div>
-      <PageHeader title="Audit log" sub="Every change made by staff, newest first." />
+      <PageHeader title="Audit log" note="Every change made by staff, newest first." />
       <Filters>
-        <input className="field sm:w-72" placeholder="Search summaries" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search log" />
+        <SearchField label="Search log" placeholder="Search summaries" value={search} onChange={setSearch} />
         <Select label="Area" value={entityType} onChange={setEntityType} options={ENTITIES} />
       </Filters>
-      <ErrorBox error={q.error} />
-      {q.isLoading ? (
-        <PageLoader />
-      ) : (
-        q.data && (
-          <>
-            <TableCard empty={q.data.data.length === 0}>
-              <thead>
-                <tr>
-                  <th>What</th>
-                  <th>Who</th>
-                  <th>Action</th>
-                  <th>When</th>
-                  <th>IP</th>
+      <ListView query={q}>
+        {(rows) => (
+          <TableCard empty={rows.length === 0}>
+            <thead>
+              <tr>
+                <th>What</th>
+                <th>Who</th>
+                <th>Action</th>
+                <th>When</th>
+                <th>IP</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((l) => (
+                <tr key={l.id}>
+                  <td className="main break-words">{l.summary}</td>
+                  <td data-label="Who">@{l.username}</td>
+                  <td data-label="Action">
+                    {l.action.toLowerCase()} · {l.entityType}
+                  </td>
+                  <td data-label="When">{dateTime(l.createdAt)}</td>
+                  <td data-label="IP" className="font-mono text-xs">
+                    {l.ip ?? '—'}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {q.data.data.map((l) => (
-                  <tr key={l.id}>
-                    <td className="main break-words">{l.summary}</td>
-                    <td data-label="Who">@{l.username}</td>
-                    <td data-label="Action">
-                      {l.action.toLowerCase()} · {l.entityType}
-                    </td>
-                    <td data-label="When">{dateTime(l.createdAt)}</td>
-                    <td data-label="IP" className="font-mono text-xs">
-                      {l.ip ?? '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </TableCard>
-            <Pager page={q.page} totalPages={q.data.meta.totalPages} total={q.data.meta.total} setPage={q.setPage} />
-          </>
-        )
-      )}
+              ))}
+            </tbody>
+          </TableCard>
+        )}
+      </ListView>
     </div>
   );
 }

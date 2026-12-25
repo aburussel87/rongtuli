@@ -18,6 +18,11 @@ import { RealtimeModule } from './realtime/realtime.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { SettingsModule } from './settings/settings.module';
+import { PricingModule } from './pricing/pricing.module';
+import { PlansModule } from './plans/plans.module';
+import { CreditsModule } from './credits/credits.module';
+import { JobBoardModule } from './job-board/job-board.module';
+import { PromotionsModule } from './promotions/promotions.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PayoutsModule } from './payouts/payouts.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -58,6 +63,7 @@ import { SitemapController } from './sitemap.controller';
     SearchModule,
     AuditModule,
     SettingsModule,
+    PricingModule,
     PaymentsModule,
     PayoutsModule,
     NotificationsModule,
@@ -66,6 +72,10 @@ import { SitemapController } from './sitemap.controller';
     ArtworksModule,
     ShopModule,
     CommissionsModule,
+    PlansModule,
+    CreditsModule,
+    JobBoardModule,
+    PromotionsModule,
     ReportsModule,
     DisputesModule,
     StudioModule,

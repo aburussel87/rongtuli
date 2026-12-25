@@ -19,9 +19,10 @@ export function StudioDashboard() {
 
   return (
     <div>
-      <h1 className="h1">Dashboard</h1>
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <h2 className="h2">Dashboard</h2>
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 max-[1099px]:[&>:last-child]:col-span-2 min-[1100px]:grid-cols-5">
         <Stat label="Earned this month" value={money(d.earnedThisMonthCents)} />
+        <Stat label="Held by Tulio" value={money(d.heldCents)} />
         <Stat label="Waiting to pay out" value={money(d.pendingPayoutCents)} />
         <Stat label="Orders to ship" value={d.ordersToShip} />
         <Stat label="Profile views (30 days)" value={compact(d.profileViews30d)} />

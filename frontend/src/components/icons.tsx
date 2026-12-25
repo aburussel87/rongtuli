@@ -79,6 +79,26 @@ export const Studio = (p: P) => (
     <rect x="3" y="16" width="7" height="5" rx="1.5" />
   </svg>
 );
+export const Gear = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 7h9m4 0h3M4 17h3m4 0h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </svg>
+);
+export const Easel = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 2.5V5M9 16 6 21.5M15 16l3 5.5M12 16v3.5M4 16h16" />
+    <rect x="5.5" y="5" width="13" height="11" rx="1" />
+    <path d="m8 13 2.8-3.5 2.2 2.5 1.2-1.2L16 13" />
+  </svg>
+);
+export const Palette = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 3.5c-5 0-9 3.7-9 8.4 0 4.8 4 8.6 8.6 8.6 1.5 0 2.2-1 1.9-2.2-.4-1.6.5-2.8 2.1-2.8H18c1.9 0 3-1.3 3-3.3 0-5-4-8.7-9-8.7Z" />
+    <path d="M7.5 12.5v.01M9.5 8.3v.01M14 7.5v.01M17.3 10.5v.01" strokeWidth={2.4} />
+  </svg>
+);
 export const Mail = (p: P) => (
   <svg {...base(p)}>
     <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -281,5 +301,42 @@ export const Eye = (p: P) => (
   <svg {...base(p)}>
     <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
     <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+export const Briefcase = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="3" y="7" width="18" height="13" rx="2.5" />
+    <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5c5.5 2.6 12.5 2.6 18 0M12 13v2" />
+  </svg>
+);
+export const Megaphone = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1ZM19 9.5a4 4 0 0 1 0 5M8 15l1.2 4.5H12" />
+  </svg>
+);
+export const Shield = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.4 7 9 4.1-1.6 7-4.7 7-9V6l-7-2.5Z" />
+    <path d="m9 12 2.2 2.2L15.2 10" />
+  </svg>
+);
+export const Calendar = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="4" y="5.5" width="16" height="15" rx="2.5" />
+    <path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4" />
+  </svg>
+);
+export const Users = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8" />
+  </svg>
+);
+export const Coins = (p: P) => (
+  <svg {...base(p)}>
+    <ellipse cx="9" cy="7" rx="6" ry="3" />
+    <path d="M3 7v5c0 1.7 2.7 3 6 3M15 7v2.5M3 12v5c0 1.7 2.7 3 6 3" />
+    <ellipse cx="15.5" cy="13" rx="5.5" ry="2.8" />
+    <path d="M10 13v5c0 1.5 2.5 2.8 5.5 2.8S21 19.5 21 18v-5" />
   </svg>
 );

@@ -1,8 +1,11 @@
 'use client';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { PageHeader } from '@/components/layout/page-header';
 import { Empty, LoadMore, PageLoader } from '@/components/ui';
 import { Masonry } from '@/features/artworks/masonry';
+import { PromotedCard } from '@/features/promotions/promoted-card';
+import { usePlacements } from '@/features/promotions/use-placements';
 import { get, qs } from '@/lib/api';
 import { nextPage } from '@/lib/pagination';
 import type { ArtworkCard, Paginated } from '@/lib/types';
@@ -53,31 +56,35 @@ export function ExploreView() {
     initialPageParam: 1,
     getNextPageParam: nextPage,
   });
-  const items = list.data?.pages.flatMap((p) => p.data) ?? [];
+  // Promotions fit a search and a category; other filters could show one that doesn't match, so not there.
+  const plain = !filters.type && !filters.maxPriceCents && !filters.commissionsOpen;
+  const promoted = usePlacements('explore', { q, category: filters.category }, plain);
+  const promotedArt = new Set(promoted.map((p) => p.artwork?.id));
+  const items = (list.data?.pages.flatMap((p) => p.data) ?? []).filter((a) => !promotedArt.has(a.id));
   const total = list.data?.pages[0]?.meta.total;
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="h1">{q ? `“${q}”` : 'Explore'}</h1>
-          <p className="mt-1 text-sm text-muted">
-            {q
-              ? `${total ?? '…'} result${total === 1 ? '' : 's'}`
-              : 'Original work from independent artists. Buy it, save it, or ask for something made for you.'}
-          </p>
-        </div>
-        <label className="flex w-full items-center gap-2 text-sm sm:w-auto">
-          <span className="text-ink-2">Sort</span>
-          <select className="field h-10 min-w-0 flex-1 sm:w-48 sm:flex-none" value={sort} onChange={(e) => set({ sort: e.target.value === defaultSort ? undefined : e.target.value })}>
-            {q && <option value="relevance">Best match</option>}
-            <option value="trending">Trending</option>
-            <option value="newest">Newest</option>
-            <option value="price_asc">Price: low to high</option>
-            <option value="price_desc">Price: high to low</option>
-          </select>
-        </label>
-      </div>
+      <PageHeader
+        title={q ? `“${q}”` : 'Explore'}
+        note={
+          q
+            ? `${total ?? '…'} result${total === 1 ? '' : 's'}`
+            : 'Original work from independent artists. Buy it, save it, or ask for something made for you.'
+        }
+        action={
+          <label className="flex w-full items-center gap-2 text-sm sm:w-auto">
+            <span className="text-ink-2">Sort</span>
+            <select className="field h-10 min-w-0 flex-1 sm:w-48 sm:flex-none" value={sort} onChange={(e) => set({ sort: e.target.value === defaultSort ? undefined : e.target.value })}>
+              {q && <option value="relevance">Best match</option>}
+              <option value="trending">Trending</option>
+              <option value="newest">Newest</option>
+              <option value="price_asc">Price: low to high</option>
+              <option value="price_desc">Price: high to low</option>
+            </select>
+          </label>
+        }
+      />
       <div className="mb-6 flex flex-wrap gap-2">
         {CHIPS.map((c) => (
           <button
@@ -97,10 +104,10 @@ export function ExploreView() {
       </div>
       {list.isLoading ? (
         <PageLoader />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && !promoted.length ? (
         <Empty title="No work matches" body="Try another filter or search term." />
       ) : (
-        <Masonry items={items} />
+        <Masonry items={items} lead={promoted.map((p) => <PromotedCard key={p.id} p={p} />)} />
       )}
       <LoadMore query={list} />
     </div>

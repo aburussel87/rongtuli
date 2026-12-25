@@ -16,7 +16,7 @@ export function ConversationRow({ c, myId, active }: { c: ConversationSummary; m
   const mine = !!last && !last.isSystem && last.senderId === myId;
   const unread = active ? 0 : (c.unreadCount ?? Number(c.unread));
   return (
-    <Link href={`/messages/${c.id}`} aria-current={active ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2 py-2.5 transition ${active ? 'bg-primary-soft' : 'hover:bg-surface'}`}>
+    <Link href={`/messages/${c.id}`} aria-current={active ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-xl px-2 py-2.5 transition ${active ? 'bg-primary-soft' : 'hover:bg-page'}`}>
       <span className="relative shrink-0">
         <Avatar name={who?.displayName ?? '?'} username={who?.username} url={who?.avatarUrl} size={44} />
         {who && <PresenceDot userId={who.id} />}

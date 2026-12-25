@@ -5,7 +5,7 @@ import { api, get, post } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import type { CommissionDetail } from '@/lib/types';
 
-type CommissionModal = null | 'quote' | 'decline' | 'changes' | 'cancel' | 'review' | 'dispute';
+type CommissionModal = null | 'quote' | 'decline' | 'changes' | 'cancel' | 'review' | 'dispute' | 'confirm';
 
 /** One commission plus every step either side can take. `text` is the note typed in the open dialog. */
 export function useCommission(id: string) {
@@ -22,21 +22,20 @@ export function useCommission(id: string) {
         fd.append('file', file);
         return api(`/commissions/${id}/${path}`, { method: 'POST', body: fd });
       }
-      return path === 'dispute' ? post('/disputes', body) : post(`/commissions/${id}/${path}`, body);
+      return post(`/commissions/${id}/${path}`, body);
     },
     onSuccess: (_d, v) => {
       const msgs: Record<string, string> = {
         quote: 'Quote sent',
         decline: 'Request declined',
-        accept: 'Deposit paid. The artist can start!',
+        accept: 'Paid. Tulio holds the money, and the artist can start!',
         sketch: 'Sketch sent for review',
         'approve-sketch': 'Sketch approved',
         'request-changes': 'Changes requested',
-        preview: 'Final preview sent',
-        'pay-balance': 'Paid. Your final file is ready to download.',
+        preview: 'Delivered. The buyer can now confirm it.',
+        confirm: 'Confirmed. Your final file is ready to download.',
         cancel: 'Commission cancelled',
         review: 'Thanks for your review!',
-        dispute: 'Case opened. Support will be in touch.',
       };
       toast(msgs[v.path] ?? 'Done', { tone: 'good' });
       setModal(null);

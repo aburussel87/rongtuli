@@ -37,7 +37,7 @@ export function CommissionsCard({ p }: { p: Profile }) {
           Edit packages
         </Link>
       )}
-      <p className="mt-3 text-xs text-muted">Pay 50% to start and 50% when it's finished. Two rounds of changes included.</p>
+      <p className="mt-3 text-xs text-muted">Tulio holds your payment until you confirm the finished piece. Two rounds of changes included.</p>
     </section>
   );
 }

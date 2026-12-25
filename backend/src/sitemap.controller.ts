@@ -1,5 +1,6 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { PUBLIC_ARTWORK } from './artworks/visible';
 import { Public } from './common/decorators/public.decorator';
 import { TtlCache } from './common/utils/ttl-cache';
 import { PrismaService } from './database/prisma.service';
@@ -26,7 +27,7 @@ export class SitemapController {
   private async load() {
     const [artworks, artists] = await Promise.all([
       this.prisma.artwork.findMany({
-        where: { status: 'PUBLISHED', isMature: false, artist: { isActive: true } },
+        where: { ...PUBLIC_ARTWORK, isMature: false },
         select: { slug: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
         take: 45000,

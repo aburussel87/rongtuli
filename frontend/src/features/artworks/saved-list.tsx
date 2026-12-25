@@ -1,6 +1,7 @@
 'use client';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { PageHeader } from '@/components/layout/page-header';
 import { Empty, ErrorBox, LoadMore, PageLoader } from '@/components/ui';
 import { get, qs } from '@/lib/api';
 import { nextPage } from '@/lib/pagination';
@@ -18,7 +19,7 @@ export function SavedList() {
   if (q.isLoading) return <PageLoader />;
   return (
     <div>
-      <h1 className="h1 mb-5">Saved</h1>
+      <PageHeader title="Saved" note="Art you bookmarked." />
       <ErrorBox error={q.error} />
       {items.length === 0 ? (
         <Empty title="Nothing saved yet" body="Tap the bookmark on any artwork to keep it here." action={<Link href="/explore" className="btn btn-primary">Explore art</Link>} />

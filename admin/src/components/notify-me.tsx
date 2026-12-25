@@ -135,11 +135,11 @@ export function ThisDevice({ why }: { why: string }) {
   );
 }
 
-/** Alerts are about new reports and cases, so only for staff who handle them. */
-const getsAlerts = (me: Staff) => isSuperAdmin(me) || can(me, 'reports') || can(me, 'disputes');
+/** Alerts are about new reports, cases and ads, so only for staff who handle them. */
+const getsAlerts = (me: Staff) => isSuperAdmin(me) || can(me, 'reports') || can(me, 'disputes') || can(me, 'promotions');
 
-/** "Notify me", until this device has alerts on. `compact` is the phone header's version. */
-export function NotifyMe({ me, compact = false }: { me: Staff; compact?: boolean }) {
+/** The header's "Notify me", until this device has alerts on. */
+export function NotifyMe({ me }: { me: Staff }) {
   const { state, busy, turnOn, help } = usePushAction();
   if (state === 'hidden' || !getsAlerts(me)) return null;
   if (state === 'on') return help;
@@ -149,8 +149,8 @@ export function NotifyMe({ me, compact = false }: { me: Staff; compact?: boolean
         type="button"
         disabled={busy}
         onClick={turnOn}
-        title="Alerts for new reports and cases on this device"
-        className={`relative flex items-center justify-center gap-1.5 bg-primary font-bold text-white hover:bg-primary-2 disabled:opacity-60 ${compact ? 'rounded-full px-3 py-1.5 text-xs' : 'mt-3 w-full rounded-xl px-3 py-2 text-sm'}`}
+        title="Alerts for new reports, cases and ads on this device"
+        className="relative inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-xs font-bold text-primary transition hover:brightness-95 disabled:opacity-60 sm:text-[13px]"
       >
         <Busy on={busy}>
           <Bell className="h-4 w-4" /> Notify me
@@ -172,7 +172,7 @@ export function NotifySettings({ me }: { me: Staff }) {
   return (
     <section className="card p-5 sm:p-6">
       <h2 className="h2 mb-4">Notifications</h2>
-      <ThisDevice why="Get alerts for new reports and cases, even with the panel closed." />
+      <ThisDevice why="Get alerts for new reports, cases and ads, even with the panel closed." />
     </section>
   );
 }

@@ -44,8 +44,8 @@ export function ImagePanel({ upload }: { upload: UploadState }) {
         {existingImages.map((img, i) => (
           <div key={img.id} className="group relative h-20 w-20 overflow-hidden rounded-2xl shadow-[var(--shadow-soft)]">
             <Picture src={img.url} alt="" className="h-full w-full object-cover" />
-            {i === 0 && <span className="pill absolute bottom-1 left-1 h-5 bg-white/90 px-2 text-[10px] text-ink">Cover</span>}
-            <button type="button" onClick={() => removeExisting(img.id)} className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-bad" aria-label="Remove image">
+            {i === 0 && <span className="pill absolute bottom-1 left-1 h-5 bg-white/90 px-2 text-[10px] text-night">Cover</span>}
+            <button type="button" onClick={() => removeExisting(img.id)} className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-[#b4233a]" aria-label="Remove image">
               <Trash size={14} />
             </button>
           </div>
@@ -54,7 +54,7 @@ export function ImagePanel({ upload }: { upload: UploadState }) {
           <div key={src} className="relative h-20 w-20 overflow-hidden rounded-2xl ring-2 ring-primary/50">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt="" className="h-full w-full object-cover" />
-            <button type="button" onClick={() => setFiles((f) => f.filter((_, j) => j !== i))} className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-bad" aria-label="Remove image">
+            <button type="button" onClick={() => setFiles((f) => f.filter((_, j) => j !== i))} className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-[#b4233a]" aria-label="Remove image">
               <Trash size={14} />
             </button>
           </div>

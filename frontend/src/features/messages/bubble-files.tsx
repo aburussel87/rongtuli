@@ -55,7 +55,7 @@ export function BubbleFiles({ conversationId, items, mine, sending, onOpenPhoto 
           );
         }
         return (
-          <a key={i} href={attachmentUrl(conversationId, a.id)} download={a.name} draggable={false} className={`${look} ${mine ? 'hover:bg-white/10' : 'hover:bg-surface'}`}>
+          <a key={i} href={attachmentUrl(conversationId, a.id)} download={a.name} draggable={false} className={`${look} ${mine ? 'hover:bg-white/10' : 'hover:bg-page'}`}>
             {body}
           </a>
         );

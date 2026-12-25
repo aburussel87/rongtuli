@@ -96,7 +96,7 @@ function PermissionPicker({
       </div>
       <div className="grid grid-cols-1 gap-1.5 rounded-2xl bg-surface-2 p-3 sm:grid-cols-2">
         {catalogue.permissions.map((p) => (
-          <label key={p.key} className="flex items-start gap-2 rounded-xl p-1.5 text-sm hover:bg-white/60">
+          <label key={p.key} className="flex items-start gap-2 rounded-xl p-1.5 text-sm hover:bg-raised">
             <input
               type="checkbox"
               className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
@@ -118,7 +118,7 @@ function PermissionPicker({
 function CopyRow({ label, value }: { label: string; value: string }) {
   const toast = useToast();
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2">
+    <div className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-2">
       <div className="min-w-0">
         <p className="text-xs text-muted">{label}</p>
         <p className="break-all font-mono text-sm font-semibold">{value}</p>
@@ -264,7 +264,7 @@ export default function StaffPage() {
     <div>
       <PageHeader
         title="Staff"
-        sub="Add staff and super admins, and choose what each staff member can do. New staff get a username and temporary password by email."
+        note="Add staff and super admins, and choose what each staff member can do. New staff get a username and temporary password by email."
         action={
           <button className="btn btn-primary" onClick={openCreate} disabled={!cat.data}>
             Add staff

@@ -46,7 +46,7 @@ export default function DiscountsPage() {
     <div>
       <PageHeader
         title="Discount codes"
-        sub="Codes take a percentage off item prices (not shipping). The platform absorbs the discount; artists are paid in full."
+        note="Codes take a percentage off item prices (not shipping). The platform absorbs the discount; artists are paid in full."
         action={
           <button className="btn btn-primary" onClick={() => setForm({ code: '', percentOff: '10', expiresAt: '', isActive: true })}>
             New code

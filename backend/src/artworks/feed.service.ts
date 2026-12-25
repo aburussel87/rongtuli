@@ -6,9 +6,10 @@ import { TtlCache } from '../common/utils/ttl-cache';
 import { PrismaService } from '../database/prisma.service';
 import { artworkCardInclude, toArtworkCard } from './artwork.mapper';
 import type { FeedQueryDto } from './dto/artwork.dto';
+import { PUBLIC_ARTWORK } from './visible';
 import { ACTION_POINTS, noTaste, rankFeed, type FeedTaste } from './feed-ranking';
 
-const VISIBLE: Prisma.ArtworkWhereInput = { status: 'PUBLISHED', isMature: false, artist: { isActive: true } };
+const VISIBLE: Prisma.ArtworkWhereInput = { ...PUBLIC_ARTWORK, isMature: false };
 
 /** Artworks considered for one feed: enough to scroll for a long time, cheap enough to score at once. */
 const NEWEST = 400;

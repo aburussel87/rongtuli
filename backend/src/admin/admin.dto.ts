@@ -67,10 +67,19 @@ export class NoteDto {
   note!: string;
 }
 
+/** The eleven commission statuses in the five groups staff look for. */
+export const COMMISSION_GROUPS = {
+  requests: ['REQUESTED', 'QUOTED'],
+  working: ['ACCEPTED', 'IN_PROGRESS', 'SKETCH_REVIEW', 'COLOUR_PASS', 'FINAL_PREVIEW'],
+  cases: ['DISPUTED'],
+  confirmed: ['COMPLETED'],
+  stopped: ['CANCELLED', 'DECLINED'],
+} satisfies Record<string, CommissionStatus[]>;
+
 export class AdminCommissionsQueryDto extends PaginationQueryDto {
   @IsOptional()
-  @IsEnum(CommissionStatus)
-  status?: CommissionStatus;
+  @IsIn(Object.keys(COMMISSION_GROUPS))
+  group?: keyof typeof COMMISSION_GROUPS;
 }
 
 export class AdminPayoutsQueryDto extends PaginationQueryDto {

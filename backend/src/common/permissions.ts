@@ -8,13 +8,16 @@ export const PERMISSIONS = {
   'members.ban': 'Ban members',
   artworks: 'Remove and restore artworks',
   commissions: 'View commissions and their files',
-  disputes: 'View order disputes',
-  'disputes.decide': 'Decide disputes (refund or release)',
+  disputes: 'View cases and their evidence',
+  'disputes.decide': 'Decide cases (release, split or refund)',
   orders: 'View orders and mark them delivered',
   'orders.refund': 'Refund orders',
   payouts: 'View and release artist payouts',
   discounts: 'Manage discount codes',
-  settings: 'Change site settings (fees, announcements)',
+  pricing: 'Change prices and fees, and see artist plans',
+  promotions: 'Approve and remove ads and promotions',
+  jobs: 'View and remove job posts',
+  settings: 'Change site settings (announcements)',
   audit: 'Read the audit log',
 } as const;
 
@@ -22,7 +25,7 @@ export type Permission = keyof typeof PERMISSIONS;
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
 
 /** What every new staff account starts with. Super admins can change it per person. */
-export const DEFAULT_STAFF_PERMISSIONS: Permission[] = ['reports', 'members', 'artworks', 'commissions', 'disputes', 'orders'];
+export const DEFAULT_STAFF_PERMISSIONS: Permission[] = ['reports', 'members', 'artworks', 'commissions', 'disputes', 'orders', 'jobs'];
 
 /** A permission that needs another to be useful brings it along. */
 const IMPLIES: Partial<Record<Permission, Permission>> = {

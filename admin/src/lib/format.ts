@@ -46,6 +46,7 @@ export const REASON_LABEL: Record<string, string> = {
   HARASSMENT: 'Harassment',
   SPAM: 'Spam',
   MATURE_UNMARKED: 'Mature, not marked',
+  OFF_PLATFORM: 'Asked to pay outside Tulio',
   ILLEGAL: 'Illegal',
   OTHER: 'Other',
 };
@@ -73,8 +74,24 @@ const TONE: Record<string, string> = {
   ACTIVE: 'bg-good-soft text-good',
   SUSPENDED: 'bg-warn-soft text-warn',
   CLOSED: 'bg-surface-2 text-muted',
+  REVIEW: 'bg-warn-soft text-warn',
+  REJECTED: 'bg-bad-soft text-bad',
+  FILLED: 'bg-good-soft text-good',
+  FREE: 'bg-primary-soft text-primary',
+  GRACE: 'bg-warn-soft text-warn',
+  PAUSED: 'bg-bad-soft text-bad',
 };
 export const tone = (s: string) => TONE[s] ?? 'bg-primary-soft text-primary';
 
 export const memberState = (u: { isActive: boolean; suspendedUntil: string | null }) =>
   !u.isActive ? 'CLOSED' : u.suspendedUntil && new Date(u.suspendedUntil) > new Date() ? 'SUSPENDED' : 'ACTIVE';
+
+/** Waiting to be shipped, held by Tulio, released once the buyer confirms. */
+export const ORDER_STATUS_LABEL: Record<string, string> = {
+  PAID: 'To ship',
+  SHIPPED: 'Shipped',
+  DELIVERED: 'Delivered',
+  COMPLETED: 'Confirmed',
+  CANCELLED: 'Cancelled',
+  REFUNDED: 'Refunded',
+};

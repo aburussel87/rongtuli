@@ -61,7 +61,7 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   PAID: 'To ship',
   SHIPPED: 'Shipped',
   DELIVERED: 'Delivered',
-  COMPLETED: 'Paid out',
+  COMPLETED: 'Confirmed',
   CANCELLED: 'Cancelled',
   REFUNDED: 'Refunded',
 };
@@ -69,8 +69,8 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
 export const BUYER_ORDER_STATUS: Record<string, string> = {
   PAID: 'Paid · preparing',
   SHIPPED: 'On its way',
-  DELIVERED: 'Delivered',
-  COMPLETED: 'Delivered',
+  DELIVERED: 'Confirm delivery',
+  COMPLETED: 'Confirmed',
   CANCELLED: 'Cancelled',
   REFUNDED: 'Refunded',
 };
@@ -83,11 +83,11 @@ export const COMMISSION_STATUS: Record<string, { buyer: string; artist: string; 
   REQUESTED: { buyer: 'Waiting for quote', artist: 'Reply needed', tone: 'bg-warn-soft text-warn' },
   QUOTED: { buyer: 'Quote ready', artist: 'Quote sent', tone: 'bg-primary-soft text-primary' },
   DECLINED: { buyer: 'Declined', artist: 'Declined', tone: 'bg-surface-2 text-muted' },
-  ACCEPTED: { buyer: 'Deposit paid', artist: 'Start sketching', tone: 'bg-primary-soft text-primary' },
+  ACCEPTED: { buyer: 'Paid and held', artist: 'Start sketching', tone: 'bg-primary-soft text-primary' },
   IN_PROGRESS: { buyer: 'Sketching', artist: 'Sketch due', tone: 'bg-primary-soft text-primary' },
   SKETCH_REVIEW: { buyer: 'Review sketch', artist: 'Sketch sent', tone: 'bg-warn-soft text-warn' },
   COLOUR_PASS: { buyer: 'Colour pass', artist: 'Final due', tone: 'bg-primary-soft text-primary' },
-  FINAL_PREVIEW: { buyer: 'Pay to download', artist: 'Awaiting payment', tone: 'bg-warn-soft text-warn' },
+  FINAL_PREVIEW: { buyer: 'Confirm the piece', artist: 'Waiting for buyer', tone: 'bg-warn-soft text-warn' },
   COMPLETED: { buyer: 'Completed', artist: 'Completed', tone: 'bg-good-soft text-good' },
   CANCELLED: { buyer: 'Cancelled', artist: 'Cancelled', tone: 'bg-surface-2 text-muted' },
   DISPUTED: { buyer: 'Case open', artist: 'Case open', tone: 'bg-bad-soft text-bad' },

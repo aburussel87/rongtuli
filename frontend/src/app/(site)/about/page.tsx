@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { feeSentence, planPrice, type Pricing } from '@/lib/pricing';
+import { getPricing } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'About',
@@ -8,19 +10,20 @@ export const metadata: Metadata = {
   alternates: { canonical: '/about' },
 };
 
-const POINTS = [
+const points = (p: Pricing) => [
   { t: 'Made by people', b: 'Every piece is made by the artist who posts it. No AI-generated art, ever.' },
   { t: 'Artists keep their rights', b: 'Posting or selling never transfers copyright, and we never train AI on your work.' },
-  { t: 'Fair, simple fees', b: 'Posting is free. We take 10% when something sells (8% on commissions), shown on every order.' },
-  { t: 'Safe commissions', b: '50% deposit to start, 50% when the final is ready, with clear refund rules if plans change.' },
+  { t: 'Fair, simple fees', b: `Buying and posting are free. The artist plan is ${planPrice(p)}. ${feeSentence(p)}` },
+  { t: 'Protected payments', b: 'With Tulio Protect we hold the buyer’s payment and release it to the artist when the buyer confirms the piece.' },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const pricing = await getPricing();
   return (
-    <div className="mx-auto max-w-4xl">
-      <section className="card overflow-hidden p-6 sm:p-10">
+    <div>
+      <section className="py-2 sm:p-4">
         <p className="text-xs font-bold uppercase tracking-widest text-primary">About Tulio</p>
-        <h1 className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">A home for independent artists.</h1>
+        <h1 className="mt-2 font-display text-[2rem] font-bold leading-tight tracking-tight sm:text-5xl">A home for independent artists.</h1>
         <p className="mt-4 max-w-2xl text-lg text-ink-2">
           Tulio is an online marketplace and community for independent artists, based in Bangladesh and open to artists and art lovers
           everywhere.
@@ -39,7 +42,7 @@ export default function AboutPage() {
         </div>
       </section>
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {POINTS.map((p) => (
+        {points(pricing).map((p) => (
           <div key={p.t} className="card p-6">
             <h2 className="h2">{p.t}</h2>
             <p className="mt-2 text-ink-2">{p.b}</p>

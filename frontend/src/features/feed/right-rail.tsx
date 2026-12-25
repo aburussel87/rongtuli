@@ -2,7 +2,6 @@
 import { Picture } from '@/components/picture';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { FooterLinks } from '@/components/layout/footer-links';
 import { Avatar, SectionLoader } from '@/components/ui';
 import { FollowButton } from '@/features/artists/follow-button';
 import { get } from '@/lib/api';
@@ -13,7 +12,7 @@ export function RightRail() {
   const suggestions = useQuery({ queryKey: ['suggestions'], queryFn: () => get<ArtistRow[]>('/artists/suggestions') });
   const trending = useQuery({ queryKey: ['trending'], queryFn: () => get<ArtworkCard[]>('/artworks/trending') });
   return (
-    <aside className="sticky top-24 space-y-4">
+    <aside className="sticky top-22 space-y-4">
       {(suggestions.isLoading || trending.isLoading) && <SectionLoader label="Loading suggestions" />}
       {!!suggestions.data?.length && (
         <section className="card p-4">
@@ -41,7 +40,7 @@ export function RightRail() {
             {trending.data.slice(0, 6).map((a) => (
               <Link key={a.id} href={`/art/${a.slug}`} className="aspect-square overflow-hidden rounded-xl bg-surface-2" title={a.title}>
                 {a.image && (
-                  <Picture src={a.image.url} alt={a.title} className="h-full w-full object-cover" />
+                  <Picture src={a.image.url} alt={a.title} className="h-full w-full object-cover transition duration-500 hover:scale-110" />
                 )}
               </Link>
             ))}
@@ -51,7 +50,6 @@ export function RightRail() {
           </Link>
         </section>
       )}
-      <FooterLinks className="px-1" />
     </aside>
   );
 }

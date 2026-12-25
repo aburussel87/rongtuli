@@ -3,6 +3,7 @@ import { BackLink, ErrorBox, PageLoader, Stars } from '@/components/ui';
 import { SupportCases } from '@/features/disputes/support-cases';
 import { BUYER_ORDER_STATUS, date, ORDER_STATUS_LABEL } from '@/lib/format';
 import { OrderActions } from './order-actions';
+import { OrderProtect } from './order-protect';
 import { OrderDialogs } from './order-dialogs';
 import { OrderItems } from './order-items';
 import { OrderProgress } from './order-progress';
@@ -37,7 +38,8 @@ export function OrderView({ id, as }: { id: string; as: 'buyer' | 'seller' }) {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           <OrderItems o={o} as={as} />
-          <OrderActions o={o} as={as} order={order} />
+          <OrderProtect o={o} as={as} />
+          <OrderActions o={o} order={order} />
           <ErrorBox error={act.error} />
 
           {o.reviews[0] && (
@@ -53,7 +55,7 @@ export function OrderView({ id, as }: { id: string; as: 'buyer' | 'seller' }) {
         <OrderSidebar o={o} as={as} />
       </div>
 
-      <OrderDialogs orderId={o.id} order={order} />
+      <OrderDialogs orderId={o.id} as={as} order={order} />
     </div>
   );
 }

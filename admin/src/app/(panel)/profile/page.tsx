@@ -4,13 +4,14 @@ import { PageHeader } from '@/components/admin';
 import { DeviceList } from '@/components/device-list';
 import { NotifySettings } from '@/components/notify-me';
 import { Avatar } from '@/components/ui';
+import { AppearanceSection } from '@/features/settings/appearance-section';
 import { ROLE_LABEL, useStaff } from '@/lib/auth';
 
 export default function ProfilePage() {
   const { me } = useStaff();
   if (!me) return null;
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-5">
       <PageHeader title="Your profile" />
       <section className="card flex flex-wrap items-center gap-4 p-5 sm:p-6">
         <Avatar name={me.displayName} username={me.username} url={me.avatarUrl} size={56} />
@@ -25,6 +26,7 @@ export default function ProfilePage() {
           Change password
         </Link>
       </section>
+      <AppearanceSection />
       <NotifySettings me={me} />
       <DeviceList />
     </div>

@@ -1,4 +1,4 @@
-/* Copied from frontend/src/components/loader by scripts/sync-loader.ts. Edit it there. */
+/* Copied from frontend/src/components/loader/picture.tsx by scripts/sync-shared.ts. Edit it there. */
 import { useId } from 'react';
 
 /**

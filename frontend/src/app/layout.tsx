@@ -1,13 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Tiro_Bangla } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { DEFAULT_PREVIEW, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, jsonLd } from '@/lib/seo';
+import { THEME_SCRIPT } from '@/lib/theme';
+import { fonts } from './fonts';
 import { Providers } from './providers';
 import './globals.css';
-
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
-// Bangla in chats. Not preloaded: a browser fetches it only once there is Bangla on screen.
-const tiroBangla = Tiro_Bangla({ subsets: ['bengali'], weight: '400', variable: '--font-tiro-bangla', display: 'swap', preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -60,12 +57,14 @@ const BRAND_DATA = {
   ],
 };
 
-export const viewport: Viewport = { themeColor: '#e9e6fb', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#f6f5fb', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${tiroBangla.variable}`}>
+    // The theme script below changes <html> before React arrives.
+    <html lang="en" suppressHydrationWarning className={fonts}>
       <body className="min-h-dvh font-sans antialiased">
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(BRAND_DATA) }} />
         <Providers>{children}</Providers>
       </body>

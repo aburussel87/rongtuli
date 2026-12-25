@@ -3,7 +3,7 @@ import type { SiteSettings } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import type { UpdateSettingsDto } from './dto/settings.dto';
 
-/** The one-row settings table. Read often (every checkout), so cached briefly in memory. */
+/** The one-row settings table. Read on every page, so cached briefly in memory. Prices are in PricingService. */
 @Injectable()
 export class SettingsService {
   private cache?: { value: SiteSettings; at: number };
@@ -19,12 +19,7 @@ export class SettingsService {
 
   async publicSettings() {
     const s = await this.get();
-    return {
-      platformFeePercent: s.platformFeePercent,
-      commissionFeePercent: s.commissionFeePercent,
-      payoutDelayDays: s.payoutDelayDays,
-      announcement: s.announcement,
-    };
+    return { announcement: s.announcement };
   }
 
   async update(dto: UpdateSettingsDto) {

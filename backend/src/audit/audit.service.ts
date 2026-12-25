@@ -29,6 +29,12 @@ export const ENTITY_TOPICS: Record<string, Topic> = {
   Payout: 'payouts',
   DiscountCode: 'discounts',
   Settings: 'settings',
+  Pricing: 'settings',
+  CreditPack: 'settings',
+  Credits: 'plan',
+  Plan: 'plan',
+  Promotion: 'promotions',
+  Job: 'jobs',
 };
 
 @Injectable()

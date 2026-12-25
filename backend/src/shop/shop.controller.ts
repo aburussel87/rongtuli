@@ -85,10 +85,16 @@ export class ShopController {
     return this.orders.ship(user, id, dto);
   }
 
-  @Post('orders/:id/received')
+  @Post('orders/:id/delivered')
   @HttpCode(200)
-  received(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+  delivered(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.orders.markDelivered(user, id);
+  }
+
+  @Post('orders/:id/confirm')
+  @HttpCode(200)
+  confirm(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.orders.confirm(user, id);
   }
 
   @Post('orders/:id/cancel')

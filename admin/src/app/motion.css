@@ -1,0 +1,144 @@
+/* Copied from frontend/src/app/motion.css by scripts/sync-shared.ts. Edit it there. */
+/* Movement shared by the whole site. Everything here is still for people who prefer less motion. */
+:root {
+  --spring: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Slow washes of paint behind every page. Plain gradients: no blur filters, which stall phones. */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ambient i {
+  position: absolute;
+  width: 60rem;
+  height: 60rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+}
+.ambient i:nth-child(1) { --glow: color-mix(in srgb, var(--paint-1) calc(15% * var(--glow-strength, 1)), transparent); left: -22rem; top: -26rem; }
+.ambient i:nth-child(2) { --glow: color-mix(in srgb, var(--paint-4) calc(11% * var(--glow-strength, 1)), transparent); right: -26rem; top: 10%; }
+.ambient i:nth-child(3) { --glow: color-mix(in srgb, var(--paint-3) calc(10% * var(--glow-strength, 1)), transparent); left: 24%; bottom: -38rem; }
+/* A little grain breaks up the rings that wide, pale gradients show. */
+.ambient::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.09;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (min-width: 64rem) {
+  .ambient i { animation: drift 38s ease-in-out infinite alternate; }
+  .ambient i:nth-child(2) { animation-duration: 46s; animation-direction: alternate-reverse; }
+  .ambient i:nth-child(3) { animation-duration: 54s; }
+}
+@keyframes drift {
+  to { transform: translate(16rem, 9rem) scale(1.18); }
+}
+
+/* The gliding highlight: see use-sliding-mark.ts. */
+.mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--mark-w, 0);
+  height: var(--mark-h, 0);
+  transform: translate(var(--mark-x, 0), var(--mark-y, 0));
+  opacity: 0;
+  pointer-events: none;
+}
+[data-mark] > .mark {
+  opacity: 1;
+  /* The bounce is for tall lists only: sideways it would poke out of a row's end. */
+  transition: transform 0.5s var(--mark-ease, var(--glide)), width 0.4s var(--glide), background-color 0.4s, box-shadow 0.4s;
+}
+
+/* Cards rise as they scroll into view, straight from the scroll position. Older browsers just show them. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 140px;
+    }
+  }
+}
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(56px); }
+}
+
+/* Leans toward the mouse: see tilt.ts. */
+.tilt {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.35s var(--glide), box-shadow 0.35s;
+}
+.tilt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s;
+  background: radial-gradient(circle at var(--light-x, 50%) var(--light-y, 0%), rgb(255 255 255 / 0.32), transparent 55%);
+}
+@media (hover: hover) {
+  .tilt:hover::after { opacity: 1; }
+}
+
+/* A phone's menu deals its links in one after another. */
+.deal-in > * {
+  animation: deal-in 0.45s var(--glide) backwards;
+  animation-delay: calc(var(--i, 0) * 32ms + 60ms);
+}
+@keyframes deal-in {
+  from { opacity: 0; transform: translateX(-28px); }
+}
+
+/* Drops of paint fly off a new like. */
+.burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: var(--drop);
+  animation: burst 0.6s var(--glide) forwards;
+}
+@keyframes burst {
+  from { transform: rotate(var(--turn)) translateY(-8px) scale(1.3); }
+  to { transform: rotate(var(--turn)) translateY(-26px) scale(0); }
+}
+@keyframes heart {
+  30% { transform: scale(0.7); }
+  60% { transform: scale(1.28); }
+}
+
+/* Paint sliding under a surface that has no picture of its own. */
+.paint-pan {
+  background: linear-gradient(90deg, var(--paint-1), var(--paint-2), var(--paint-3), var(--paint-4), var(--paint-5), var(--paint-3), var(--paint-1)) 0 50% / 320% 100%;
+  animation: paint-pan 22s linear infinite;
+}
+@keyframes paint-pan {
+  to { background-position: 145.45% 50%; }
+}
+.blob {
+  border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%;
+  animation: blob 9s ease-in-out infinite, paint-pan 14s linear infinite;
+}
+@keyframes blob {
+  0%, 100% { border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%; transform: rotate(0); }
+  50% { border-radius: 60% 40% 38% 62% / 58% 62% 38% 42%; transform: rotate(14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient i, .paint-pan, .blob, .deal-in > * { animation: none !important; }
+  .burst { display: none; }
+  .mark, .tilt { transition: none !important; }
+  .tilt { transform: none; }
+}

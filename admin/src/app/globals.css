@@ -1,30 +1,126 @@
+/* Copied from frontend/src/app/globals.css by scripts/sync-shared.ts. Edit it there. */
 @import "tailwindcss";
 @import "../components/loader/loader.css";
+@import "./motion.css";
 
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-page: #e9e6fb;
-  --color-surface: #f6f4ff;
-  --color-surface-2: #efecff;
-  --color-line: #ddd8f5;
-  --color-ink: #1e1a3d;
-  --color-ink-2: #3d3966;
-  --color-muted: #6c6890;
-  --color-primary: #3d36d8;
-  --color-primary-2: #5148e6;
-  --color-primary-soft: #dcd8ff;
+  --font-sans: var(--type, var(--font-jakarta)), var(--font-tiro-bangla), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Chat: the same font, with Bangla in Tiro Bangla. */
+  --font-chat: var(--type, var(--font-jakarta)), var(--font-tiro-bangla), ui-sans-serif, system-ui, sans-serif;
+  /* Titles. */
+  --font-display: var(--type, var(--font-jakarta)), var(--font-tiro-bangla), ui-sans-serif, sans-serif;
+  --animate-pop: pop 0.18s ease-out;
+  --animate-fade-in: fade-in 0.15s ease-out;
+  --animate-sheet-up: sheet-up 0.2s ease-out;
+  --animate-typing-dot: typing-dot 1.2s ease-in-out infinite;
+  --color-page: #f6f5fb;
+  --color-surface: #ffffff;
+  /* Cards inside a page's box. */
+  --color-raised: #f6f5fb;
+  --color-surface-2: #f1eff9;
+  --color-line: #e6e3f1;
+  --color-ink: #13111f;
+  --color-ink-2: #37334d;
+  --color-muted: #676380;
+  /* Everything violet follows --main, which a custom look replaces: see lib/theme.ts. */
+  --color-primary: var(--main);
+  --color-primary-2: color-mix(in oklab, var(--main) 84%, white);
+  --color-primary-soft: color-mix(in srgb, var(--main) 13%, white);
+  /* Always dark, in both looks: the welcome banner and text on white labels. */
+  --color-night: #13111f;
   --color-good: #1f7a49;
   --color-good-soft: #e1f3e8;
+  --background-color-ink: var(--color-ink);
+  --background-color-ink-2: var(--color-ink-2);
+  --text-color-primary: var(--color-primary);
+  --text-color-good: var(--color-good);
+  --text-color-warn: var(--color-warn);
+  --text-color-bad: var(--color-bad);
   --color-warn: #8a5a00;
   --color-warn-soft: #fdf1cf;
   --color-bad: #b4233a;
   --color-bad-soft: #fde4e8;
   --radius-card: 1.5rem;
-  --shadow-soft: 0 10px 30px -12px rgb(61 54 216 / 0.22), 0 2px 6px -2px rgb(61 54 216 / 0.08);
-  --shadow-pop: 0 14px 34px -10px rgb(61 54 216 / 0.45);
-  --shadow-inset: inset 0 2px 6px rgb(61 54 216 / 0.10);
+  --shadow-soft: 0 12px 32px -18px rgb(19 17 31 / 0.22), 0 1px 3px rgb(19 17 31 / 0.06);
+  --shadow-pop: 0 18px 38px -14px color-mix(in srgb, var(--main) 50%, transparent);
+  --shadow-inset: inset 0 0 0 1px rgb(19 17 31 / 0.06);
 }
 
+/* The height shared by the navbar and the box beside it: the screen under the header. */
+/* Colours a custom look can replace. */
+:root {
+  --main: #4a3aff;
+  --paint-1: #4a3aff;
+  --paint-2: #b13be0;
+  --paint-3: #e5578f;
+  --paint-4: #ef6a3a;
+  --paint-5: #f6c445;
+  /* Paints 2 and 3, dark enough for white text. */
+  --deep-2: #a92bd0;
+  --deep-3: #d92c68;
+}
+/*
+ * Dark. A colour that is both a text and a surface colour gets a light version for text
+ * (--text-color-*) and keeps a deeper one under white text (--background-color-*).
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  /* Brighter than by day, still dark enough for white text. A custom look brings its own. */
+  --main: #6b57ff;
+  --sec-feed: var(--main);
+  --paint-1: #6b57ff;
+  --paint-2: #c04bf0;
+  --paint-3: #f2609c;
+  --paint-4: #ff7a45;
+  --paint-5: #ffcf55;
+  /* Depth: the nearer a surface, the lighter it is. */
+  --color-page: #08080d;
+  --color-surface: #12121a;
+  --color-raised: #1a1a25;
+  --color-surface-2: #22222f;
+  --color-line: #2a2a39;
+  --color-ink: #f5f4fa;
+  --color-ink-2: #cdcbdb;
+  --color-muted: #9d9ab0;
+  --background-color-ink: color-mix(in oklab, var(--main) 80%, var(--color-surface));
+  --background-color-ink-2: var(--main);
+  --color-primary-soft: color-mix(in oklab, var(--main) 26%, var(--color-surface));
+  --text-color-primary: color-mix(in oklab, var(--main) 50%, white);
+  --color-good-soft: #103124;
+  --text-color-good: #6fe0a4;
+  --color-warn-soft: #362a0d;
+  --text-color-warn: #f7cf6b;
+  --color-bad-soft: #3e1a27;
+  --text-color-bad: #ff9aae;
+  /* A thread of light along the top edge, and deep shade below. */
+  --shadow-soft: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 28px 56px -28px rgb(0 0 0 / 0.9);
+  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --shadow-inset: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow-pop: 0 10px 34px -8px color-mix(in srgb, var(--main) 75%, transparent);
+  --wash: 26%;
+  --glow-strength: 2;
+}
+/* A section's colour as text: lighter in the dark. */
+.paint {
+  --tint: var(--paint);
+}
+[data-theme='dark'] .paint {
+  --tint: color-mix(in oklab, var(--paint) 45%, white);
+}
+/* The open page glows. */
+[data-theme='dark'] nav > .mark {
+  box-shadow: 0 0 30px -6px var(--paint);
+}
+[data-theme='dark'] select.field {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23cfcae2' stroke-width='1.6' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+}
+/* The loading tulip is drawn in dark ink: turn it light, keeping its hues. */
+[data-theme='dark'] .loader-in svg {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+:root {
+  --panel-h: calc(100dvh - 114px);
+}
 html {
   -webkit-text-size-adjust: 100%;
 }
@@ -37,18 +133,37 @@ body {
   .card {
     @apply rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-soft)];
   }
+  /* A page's box: see site-main.tsx. Phones: a sheet from edge to edge. */
+  .page-box {
+    @apply -mx-4 -mb-28 -mt-6 min-h-[calc(100dvh-65px)] bg-surface px-4 pb-28 pt-6
+      sm:m-0 sm:rounded-[var(--radius-card)] sm:p-6 sm:shadow-[var(--shadow-soft)] sm:ring-1 sm:ring-line lg:min-h-(--panel-h);
+    background-image: linear-gradient(color-mix(in oklab, var(--paint) var(--wash, 9%), transparent), transparent 11rem);
+  }
+  /* Inside the box an empty page needs no second box: it sits in the middle of the first. */
+  .page-box .empty.card {
+    @apply min-h-[45vh] bg-transparent ring-0;
+  }
+  .page-box .card {
+    @apply bg-raised shadow-[var(--shadow-raised,none)] ring-1 ring-line/80;
+  }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-semibold transition
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-semibold transition duration-200 active:scale-95
       disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary whitespace-nowrap;
   }
   .btn-primary {
-    @apply text-white bg-linear-to-b from-primary-2 to-primary shadow-[var(--shadow-pop)] hover:brightness-110;
+    @apply text-white shadow-[var(--shadow-pop)];
+    /* Hovering pulls the rest of the paint across. */
+    background: linear-gradient(100deg, var(--color-primary) 0 34%, var(--deep-2) 62%, var(--deep-3)) 0 50% / 300% 100%;
+    transition: background-position 0.6s var(--glide), scale 0.2s, box-shadow 0.2s;
+    &:hover:not(:disabled) {
+      background-position: 100% 50%;
+    }
   }
   .btn-dark {
     @apply text-white bg-ink hover:bg-ink-2 shadow-[0_10px_24px_-10px_rgb(30_26_61/0.6)];
   }
   .btn-soft {
-    @apply bg-surface text-ink shadow-[var(--shadow-soft)] hover:bg-white;
+    @apply bg-surface text-ink shadow-[var(--shadow-soft)] ring-1 ring-line hover:bg-ink hover:text-white hover:ring-ink;
   }
   .btn-ghost {
     @apply bg-transparent text-ink-2 hover:bg-surface-2 shadow-none;
@@ -84,19 +199,19 @@ body {
     @apply inline-flex items-center rounded-full px-3 h-7 text-xs font-semibold whitespace-nowrap;
   }
   .chip {
-    @apply inline-flex items-center rounded-full px-4 h-9 text-[13px] font-semibold bg-surface text-ink shadow-[var(--shadow-soft)] whitespace-nowrap transition hover:bg-white;
+    @apply inline-flex items-center rounded-full px-4 h-9 text-[13px] font-semibold bg-surface text-ink ring-1 ring-line whitespace-nowrap transition duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)] active:scale-95;
   }
   .chip-on {
-    @apply bg-ink text-white hover:bg-ink;
+    @apply bg-ink text-white ring-transparent hover:bg-ink;
   }
   .link {
     @apply font-semibold text-primary hover:underline underline-offset-2;
   }
   .h1 {
-    @apply text-3xl sm:text-4xl font-extrabold tracking-tight text-ink;
+    @apply font-display text-3xl leading-[1.1] sm:text-[2.5rem] font-bold tracking-tight text-ink;
   }
   .h2 {
-    @apply text-lg sm:text-xl font-bold tracking-tight text-ink;
+    @apply font-display text-lg leading-tight sm:text-[1.375rem] font-bold tracking-tight text-ink;
   }
 
   /* Tables become cards on narrow containers (container query on the table's own width). */
@@ -191,4 +306,36 @@ body {
 }
 .prose-doc a {
   @apply font-semibold text-primary underline-offset-2 hover:underline;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-12px) rotate(var(--r, 0deg)); }
+}
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+@keyframes typing-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }

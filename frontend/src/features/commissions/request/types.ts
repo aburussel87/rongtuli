@@ -10,6 +10,5 @@ export interface CommissionInfo {
   commissionReplyDays: number;
   slotsLeft: number;
   packages: CommissionPackage[];
-  depositPercent: number;
   changeRoundsIncluded: number;
 }

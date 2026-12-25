@@ -1,3 +1,4 @@
+/* Copied from frontend/src/components/brand-mark.tsx by scripts/sync-shared.ts. Edit it there. */
 import { useId } from 'react';
 
 /** Tulio brush mark. */

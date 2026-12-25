@@ -1,4 +1,4 @@
-/* Copied from frontend/src/components/picture by scripts/sync-loader.ts. Edit it there. */
+/* Copied from frontend/src/components/picture/unseal.ts by scripts/sync-shared.ts. Edit it there. */
 /** Undoes `seal` in backend/src/artworks/seal.util.ts. */
 export function unseal(sealed: ArrayBuffer): Blob {
   const b = new Uint8Array(sealed);

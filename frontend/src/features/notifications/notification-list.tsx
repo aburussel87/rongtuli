@@ -2,6 +2,8 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { PageHeader } from '@/components/layout/page-header';
+import { Bell } from '@/components/icons';
 import { Busy, Empty, ErrorBox, LoadMore, PageLoader } from '@/components/ui';
 import { get, post, qs } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
@@ -30,20 +32,21 @@ export function NotificationList() {
   const items = q.data?.pages.flatMap((p) => p.data) ?? [];
   if (q.isLoading) return <PageLoader />;
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="h1">Notifications</h1>
-        {items.some((n) => !n.readAt) && (
-          <button className="btn btn-soft btn-sm" disabled={readAll.isPending} onClick={() => readAll.mutate()}>
-            <Busy on={readAll.isPending}>
-              Mark all read
-            </Busy>
-          </button>
-        )}
-      </div>
+    <div>
+      <PageHeader
+        title="Notifications"
+        icon={Bell}
+        action={
+          items.some((n) => !n.readAt) && (
+            <button className="btn btn-soft btn-sm" disabled={readAll.isPending} onClick={() => readAll.mutate()}>
+              <Busy on={readAll.isPending}>Mark all read</Busy>
+            </button>
+          )
+        }
+      />
       <ErrorBox error={q.error} />
       {items.length === 0 && <Empty title="You're all caught up" body="Sales, commission updates, follows, likes and comments show up here." action={<Link href="/" className="btn btn-primary">Back to feed</Link>} />}
-      <ul className="card divide-y divide-line overflow-hidden p-0">
+      <ul className={`card divide-y divide-line overflow-hidden p-0 ${items.length ? '' : 'hidden'}`}>
         {items.map((n) => (
           <li key={n.id}>
             <button onClick={() => open(n)} className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-surface-2/60 ${n.readAt ? '' : 'bg-primary-soft/40'}`}>

@@ -12,7 +12,7 @@ function PickedFile({ file, onRemove }: { file: File; onRemove: () => void }) {
     return () => URL.revokeObjectURL(u);
   }, [file]);
   return (
-    <li className={`relative flex h-16 items-center gap-2 overflow-hidden rounded-xl border border-line bg-surface ${url ? 'w-16' : 'max-w-48 pl-3 pr-7'}`}>
+    <li className={`relative flex h-16 items-center gap-2 overflow-hidden rounded-xl border border-line bg-page ${url ? 'w-16' : 'max-w-48 pl-3 pr-7'}`}>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt={file.name} className="size-full object-cover" />

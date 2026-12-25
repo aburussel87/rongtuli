@@ -10,9 +10,9 @@ import type { DiscountCode, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
 import { PaymentsService } from '../payments/payments.service';
-import { PayoutsService } from '../payouts/payouts.service';
 import { RealtimeService } from '../realtime/realtime.service';
-import { SettingsService } from '../settings/settings.service';
+import { feesFor } from '../pricing/fees';
+import { PricingService } from '../pricing/pricing.service';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { formatUsd, percentOf } from '../common/utils/money';
 import { ArtworksService } from '../artworks/artworks.service';
@@ -27,7 +27,7 @@ const lineInclude = {
       title: true,
       status: true,
       artistId: true,
-      artist: { select: { id: true, username: true, displayName: true, isActive: true } },
+      artist: { select: { id: true, username: true, displayName: true, isActive: true, sellingPausedAt: true } },
       images: { orderBy: { position: 'asc' as const }, take: 1, select: { url: true } },
     },
   },
@@ -56,9 +56,8 @@ export class CheckoutService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsService,
-    private readonly payouts: PayoutsService,
     private readonly realtime: RealtimeService,
-    private readonly settings: SettingsService,
+    private readonly pricing: PricingService,
     private readonly artworks: ArtworksService,
   ) {}
 
@@ -86,7 +85,7 @@ export class CheckoutService {
         available: purchasable === null,
         problem: purchasable,
         artwork: { id: l.artwork.id, slug: l.artwork.slug, title: l.artwork.title, imageUrl: l.artwork.images[0]?.url ?? null },
-        artist: l.artwork.artist,
+        artist: { id: l.artwork.artist.id, username: l.artwork.artist.username, displayName: l.artwork.artist.displayName, isActive: l.artwork.artist.isActive },
       };
     });
     const live = items.filter((i) => i.available);
@@ -174,7 +173,6 @@ export class CheckoutService {
 
     const discount = await this.findDiscount(dto.discountCode);
     const priced = await this.price(lines, discount);
-    const { platformFeePercent } = await this.settings.get();
 
     // Test provider: one charge for the whole checkout. A live provider would authorise here
     // and capture after the stock reservation below succeeds.
@@ -218,7 +216,9 @@ export class CheckoutService {
               discountCents: group.discountCents,
               shippingCents: group.shippingCents,
               totalCents: group.totalCents,
-              platformFeeCents: percentOf(group.subtotalCents, platformFeePercent),
+              platformFeeCents: group.fees.sellerCents,
+              buyerFeeCents: group.fees.buyerCents,
+              paymentFeeCents: group.fees.paymentCents,
               discountCodeId: discount?.id,
               contactEmail: dto.contactEmail,
               ...(sellerLines.some((l) => l.listing.type !== 'DIGITAL') && dto.shipping
@@ -245,8 +245,6 @@ export class CheckoutService {
               },
             },
           });
-          // Digital downloads are delivered on payment, so the seller's payout starts now.
-          if (allDigital) await this.payouts.forDeliveredOrder(order, tx);
           created.push(order);
         }
 
@@ -317,6 +315,7 @@ export class CheckoutService {
   /** Null when the listing can be bought by this user, otherwise the reason it can't. */
   private purchasable(l: ListingRow, user: AuthUser): string | null {
     if (!l.isActive || l.artwork.status !== 'PUBLISHED' || !l.artwork.artist.isActive) return 'This item is no longer for sale';
+    if (l.artwork.artist.sellingPausedAt) return 'This artist is not taking orders right now';
     if (!isAvailable(l)) return 'Sold out';
     if (l.artwork.artistId === user.id) return "You can't buy your own work";
     return null;
@@ -336,24 +335,29 @@ export class CheckoutService {
     return discount;
   }
 
-  /** Prices the lines per seller (one order each). Discounts apply to item prices, not shipping. */
+  /** Prices the lines per seller (one order each), fees included. Discounts apply to item prices, not shipping. */
   private async price(lines: Line[], discount: DiscountCode | null) {
+    const rules = await this.pricing.get();
     const sellerIds = [...new Set(lines.map((l) => l.listing.artwork.artistId))];
     const sellers = sellerIds.map((sellerId) => {
       const own = lines.filter((l) => l.listing.artwork.artistId === sellerId);
       const subtotalCents = own.reduce((s, l) => s + l.listing.priceCents * l.quantity, 0);
       const shippingCents = own.reduce((s, l) => s + l.listing.shippingCents * l.quantity, 0);
       const discountCents = discount ? percentOf(subtotalCents, discount.percentOff) : 0;
+      const beforeFees = subtotalCents - discountCents + shippingCents;
+      const fees = feesFor(rules, subtotalCents - discountCents, beforeFees);
       return {
         sellerId,
         sellerName: own[0].listing.artwork.artist.displayName,
         subtotalCents,
         shippingCents,
         discountCents,
-        totalCents: subtotalCents - discountCents + shippingCents,
+        fees,
+        feeCents: fees.buyerCents,
+        totalCents: beforeFees + fees.buyerCents,
       };
     });
-    const sum = (k: 'subtotalCents' | 'shippingCents' | 'discountCents' | 'totalCents') =>
+    const sum = (k: 'subtotalCents' | 'shippingCents' | 'discountCents' | 'feeCents' | 'totalCents') =>
       sellers.reduce((s, x) => s + x[k], 0);
     return {
       items: lines.map(({ listing, quantity }) => ({
@@ -378,6 +382,8 @@ export class CheckoutService {
       subtotalCents: sum('subtotalCents'),
       shippingCents: sum('shippingCents'),
       discountCents: sum('discountCents'),
+      /** Shown before paying: what the buyer pays on top of the price. */
+      feeCents: sum('feeCents'),
       totalCents: sum('totalCents'),
     };
   }

@@ -1,25 +1,27 @@
 'use client';
-import type { Order } from '@/lib/types';
-import type { OrderSide, OrderState } from './use-order';
 import { Busy } from '@/components/ui';
+import type { Order } from '@/lib/types';
+import type { OrderState } from './use-order';
 
-export function OrderActions({ o, as, order }: { o: Order; as: OrderSide; order: OrderState }) {
+/** Every button this viewer has right now. The API says which ones. */
+export function OrderActions({ o, order }: { o: Order; order: OrderState }) {
   const { act, setModal } = order;
-  const physical = o.items.some((i) => i.type !== 'DIGITAL');
-  const hasActions = (as === 'seller' && o.status === 'PAID') || (as === 'buyer' && o.status === 'SHIPPED') || o.canReview || o.canDispute;
-  if (!hasActions) return null;
+  if (!(o.canShip || o.canMarkDelivered || o.canConfirm || o.canReview || o.canDispute)) return null;
   return (
     <div className="flex flex-wrap gap-2">
-      {as === 'seller' && o.status === 'PAID' && physical && (
+      {o.canConfirm && (
+        <button className="btn btn-good" onClick={() => setModal('confirm')}>
+          {o.status === 'SHIPPED' ? 'It arrived, all good' : 'Confirm, all good'}
+        </button>
+      )}
+      {o.canShip && (
         <button className="btn btn-primary" onClick={() => setModal('ship')}>
           Mark as shipped
         </button>
       )}
-      {as === 'buyer' && o.status === 'SHIPPED' && (
-        <button className="btn btn-primary" disabled={act.isPending} onClick={() => act.mutate({ path: 'received' })}>
-          <Busy on={act.isPending}>
-            I've received it
-          </Busy>
+      {o.canMarkDelivered && (
+        <button className={`btn ${o.canShip ? 'btn-soft' : 'btn-primary'}`} disabled={act.isPending} onClick={() => act.mutate({ path: 'delivered' })}>
+          <Busy on={act.isPending && act.variables.path === 'delivered'}>Mark as delivered</Busy>
         </button>
       )}
       {o.canReview && (
@@ -27,14 +29,14 @@ export function OrderActions({ o, as, order }: { o: Order; as: OrderSide; order:
           Leave a review
         </button>
       )}
-      {as === 'seller' && o.status === 'PAID' && (
+      {o.canShip && (
         <button className="btn btn-ghost text-bad" onClick={() => setModal('cancel')}>
           Cancel and refund
         </button>
       )}
       {o.canDispute && (
         <button className="btn btn-ghost" onClick={() => setModal('dispute')}>
-          Problem with this order?
+          Problem? Open a case
         </button>
       )}
     </div>

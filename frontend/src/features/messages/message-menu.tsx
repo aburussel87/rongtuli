@@ -10,7 +10,7 @@ export type MenuMode = 'hold' | 'more' | 'react';
 /** The reactions to choose from, in a pill. Mine is marked; picking it again takes it back. */
 function EmojiBar({ mineEmoji, big, onPick }: { mineEmoji?: string; big?: boolean; onPick: (emoji: string) => void }) {
   return (
-    <div className="flex items-center gap-0.5 rounded-full bg-white p-1 shadow-xl ring-1 ring-black/5" role="toolbar" aria-label="React">
+    <div className="flex items-center gap-0.5 rounded-full bg-surface p-1 shadow-xl ring-1 ring-line" role="toolbar" aria-label="React">
       {REACTIONS.map((e) => (
         <button
           key={e}
@@ -18,7 +18,7 @@ function EmojiBar({ mineEmoji, big, onPick }: { mineEmoji?: string; big?: boolea
           onClick={() => onPick(e)}
           aria-label={`React ${e}`}
           aria-pressed={mineEmoji === e}
-          className={`grid place-items-center rounded-full transition hover:scale-125 active:scale-110 ${big ? 'size-11 text-[26px]' : 'size-10 text-2xl'} ${mineEmoji === e ? 'bg-primary-soft' : 'hover:bg-surface'}`}
+          className={`grid place-items-center rounded-full transition hover:scale-125 active:scale-110 ${big ? 'size-11 text-[26px]' : 'size-10 text-2xl'} ${mineEmoji === e ? 'bg-primary-soft' : 'hover:bg-page'}`}
         >
           {e}
         </button>
@@ -104,7 +104,7 @@ export function MessageMenu({ rect, mode, html, mine, mineEmoji, onClose, onReac
         <div className="absolute animate-pop" style={{ top: top - 60, left: left(6 * 46 + 6) }}>
           <EmojiBar big mineEmoji={mineEmoji} onPick={(e) => pressed.current && pick(() => onReact(e))()} />
         </div>
-        <div className="absolute inset-x-0 bottom-0 animate-sheet-up rounded-t-3xl bg-white px-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3 shadow-2xl" role="menu">
+        <div className="absolute inset-x-0 bottom-0 animate-sheet-up rounded-t-3xl bg-surface px-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3 shadow-2xl" role="menu">
           <div className="flex justify-around">
             {items.map((it) => (
               <button key={it.label} type="button" role="menuitem" onClick={pick(it.run)} className={`flex min-w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-xs font-medium ${it.danger ? 'text-bad' : 'text-ink'}`}>
@@ -134,7 +134,7 @@ export function MessageMenu({ rect, mode, html, mine, mineEmoji, onClose, onReac
   const top = window.innerHeight - rect.bottom > height + 12 ? rect.bottom + 6 : Math.max(8, rect.top - height - 6);
   return createPortal(
     <div className="fixed inset-0 z-[55]" onClick={closeOutside} {...backdrop}>
-      <div role="menu" aria-label="Message options" className="absolute w-[200px] animate-pop rounded-2xl border border-line bg-white p-1.5 shadow-xl" style={{ top, left: left(200) }}>
+      <div role="menu" aria-label="Message options" className="absolute w-[200px] animate-pop rounded-2xl border border-line bg-surface p-1.5 shadow-xl" style={{ top, left: left(200) }}>
         {items.map((it, i) => (
           <button
             key={it.label}
@@ -142,7 +142,7 @@ export function MessageMenu({ rect, mode, html, mine, mineEmoji, onClose, onReac
             role="menuitem"
             autoFocus={i === 0}
             onClick={pick(it.run)}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium outline-none transition hover:bg-surface focus-visible:bg-surface ${it.danger ? 'text-bad' : 'text-ink'}`}
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium outline-none transition hover:bg-page focus-visible:bg-page ${it.danger ? 'text-bad' : 'text-ink'}`}
           >
             {it.icon}
             {it.label}

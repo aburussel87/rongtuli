@@ -9,6 +9,7 @@ import { MAX_FILE_MB, MAX_FILES, messagePreview } from '@/lib/chat-message';
 import { useToast } from '@/lib/toast';
 import type { Message } from '@/lib/types';
 import { useTypingSignal } from '@/lib/use-typing-signal';
+import { OffPlatformWarning } from '@/features/protect/off-platform-warning';
 import { PickedFiles } from './picked-files';
 import { draftMessage, sendMessage } from './send-message';
 
@@ -126,7 +127,7 @@ export function MessageComposer({ ref, id, replyTo, editing, onReplyDone, onEdit
 
   return (
     <form
-      className="shrink-0 border-t border-line bg-white px-2 py-2 sm:px-3"
+      className="shrink-0 border-t border-line bg-surface px-2 py-2 sm:px-3"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -147,6 +148,7 @@ export function MessageComposer({ ref, id, replyTo, editing, onReplyDone, onEdit
         )
       )}
       {!editing && <PickedFiles files={files} onRemove={(i) => setFiles(files.filter((_, n) => n !== i))} />}
+      <OffPlatformWarning text={text} className="mb-2" />
       <div className="flex items-end gap-1.5">
         <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface-2 disabled:opacity-40" disabled={!!editing} onClick={() => picker.current?.click()} aria-label="Add photos or files" title="Add photos or files">
           <Attach size={21} />
@@ -169,7 +171,7 @@ export function MessageComposer({ ref, id, replyTo, editing, onReplyDone, onEdit
           maxLength={4000}
           placeholder="Message…"
           aria-label="Message"
-          className="max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-line bg-surface px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white pointer-coarse:text-base"
+          className="max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-line bg-page px-4 py-2.5 text-sm outline-none transition-colors focus:border-primary focus:bg-surface pointer-coarse:text-base"
           onChange={(e) => {
             setText(e.target.value);
             noteTyping(e.target.value);

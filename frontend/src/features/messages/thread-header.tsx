@@ -16,7 +16,7 @@ export function ThreadHeader({ person, typing, commission, backHref, onLibrary }
   onLibrary: () => void;
 }) {
   return (
-    <header className="flex shrink-0 items-center gap-2 border-b border-line bg-white px-2 py-2.5 pt-[max(env(safe-area-inset-top),0.625rem)] sm:px-4">
+    <header className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-2 py-2.5 pt-[max(env(safe-area-inset-top),0.625rem)] sm:px-4">
       {backHref && (
         <Link href={backHref} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-surface-2 md:hidden" aria-label="Back to chats">
           <ArrowLeft />

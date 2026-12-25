@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { PUBLIC_ARTWORK } from '../artworks/visible';
 import { PrismaService } from '../database/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { assertImage, processPublicImage } from '../storage/image.util';
@@ -40,7 +41,7 @@ export class ProfilesService {
   async profile(username: string, viewer?: AuthUser) {
     const user = await this.findArtist(username);
     const [works, followers, following, sales, rating, isFollowing, packages, activeCommissions] = await Promise.all([
-      this.prisma.artwork.count({ where: { artistId: user.id, status: 'PUBLISHED' } }),
+      this.prisma.artwork.count({ where: { ...PUBLIC_ARTWORK, artistId: user.id } }),
       this.prisma.follow.count({ where: { followeeId: user.id } }),
       this.prisma.follow.count({ where: { followerId: user.id } }),
       this.prisma.order.count({ where: { sellerId: user.id, status: { in: ['PAID', 'SHIPPED', 'DELIVERED', 'COMPLETED'] } } }),
@@ -74,7 +75,7 @@ export class ProfilesService {
         reviewCount: rating._count,
       },
       commissions: {
-        open: user.commissionsOpen,
+        open: user.commissionsOpen && !user.sellingPausedAt,
         slots: user.commissionSlots,
         slotsLeft: Math.max(0, user.commissionSlots - activeCommissions),
         replyDays: user.commissionReplyDays,
@@ -87,7 +88,8 @@ export class ProfilesService {
     const user = await this.findArtist(username);
     const where: Prisma.ArtworkWhereInput = {
       artistId: user.id,
-      status: 'PUBLISHED',
+      // The artist still sees their own paused works.
+      ...(viewer?.id === user.id ? { status: 'PUBLISHED' as const } : PUBLIC_ARTWORK),
       ...(viewer ? {} : { isMature: false }),
       ...(q.tab === 'for-sale' ? { priceFromCents: { not: null } } : {}),
     };
@@ -130,7 +132,7 @@ export class ProfilesService {
     const where: Prisma.UserWhereInput = {
       ...PUBLIC_MEMBER,
       artworks: { some: { status: 'PUBLISHED' } },
-      ...(q.commissionsOpen ? { commissionsOpen: true } : {}),
+      ...(q.commissionsOpen ? { commissionsOpen: true, sellingPausedAt: null } : {}),
       ...(q.q ? { id: { in: [...(await this.search.people(q.q, { withLocation: true })).keys()] } } : {}),
     };
     const [rows, total] = await Promise.all([
@@ -149,7 +151,7 @@ export class ProfilesService {
           _count: { select: { followers: true } },
           followers: { where: { followerId: viewer?.id ?? NOBODY }, select: { followerId: true } },
           artworks: {
-            where: { status: 'PUBLISHED', isMature: false },
+            where: { ...PUBLIC_ARTWORK, isMature: false },
             orderBy: { publishedAt: 'desc' },
             take: 3,
             select: { slug: true, images: { take: 1, orderBy: { position: 'asc' }, select: { url: true } } },
@@ -292,7 +294,7 @@ export class ProfilesService {
   async closeAccount(user: AuthUser) {
     if (user.role !== 'USER') throw new ForbiddenException('Staff accounts are managed in the admin panel');
     const open = await this.prisma.order.count({
-      where: { OR: [{ sellerId: user.id }, { buyerId: user.id }], status: { in: ['PAID', 'SHIPPED'] } },
+      where: { OR: [{ sellerId: user.id }, { buyerId: user.id }], status: { in: ['PAID', 'SHIPPED', 'DELIVERED'] } },
     });
     const commissions = await this.prisma.commission.count({
       where: { OR: [{ artistId: user.id }, { buyerId: user.id }], status: ACTIVE_COMMISSION },

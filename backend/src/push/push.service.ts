@@ -5,7 +5,7 @@ import { getMessaging, type Messaging } from 'firebase-admin/messaging';
 import type { EnvironmentVariables } from '../config/env.validation';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { PrismaService } from '../database/prisma.service';
-import type { PushContent, PushKind } from './push.types';
+import { STAFF_ALERTS, type PushContent, type PushKind, type StaffAlert } from './push.types';
 
 /** A member keeps at most this many devices; the least recently seen are dropped. */
 const MAX_DEVICES = 10;
@@ -134,16 +134,16 @@ export class PushService {
   }
 
   /**
-   * A new report or case, for the staff who handle it: super admins and staff with that permission.
+   * A new report, case or ad to review, for the staff who handle it: super admins and staff with that permission.
    * Several within a few minutes become one notification ("4 new reports"). Opens the admin panel.
    */
-  staff(kind: 'reports' | 'disputes', notice: { text: string; link?: string }, actorId?: string) {
+  staff(kind: StaffAlert, notice: { text: string; link?: string }, actorId?: string) {
     if (!this.enabled) return;
     const now = Date.now();
     const prev = this.staffBursts.get(kind);
     const count = prev && now - prev.at < CHAT_BURST_MS ? prev.count + 1 : 1;
     this.staffBursts.set(kind, { count, at: now });
-    const noun = kind === 'reports' ? 'report' : 'case';
+    const noun = STAFF_ALERTS[kind];
     const content: PushContent = {
       title: count > 1 ? `${count} new ${noun}s` : `New ${noun}`,
       body: notice.text,

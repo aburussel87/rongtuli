@@ -47,13 +47,13 @@ export function Modal({
   if (!open || !mounted) return null;
   // Rendered into <body>: a dialog opened from inside the blurred header would otherwise be boxed into it.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 backdrop-blur-[2px] sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-black/50 backdrop-blur-[2px] sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`card max-h-[92vh] w-full overflow-y-auto rounded-b-none p-5 sm:rounded-b-[var(--radius-card)] sm:p-6 ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}
+        className={`card animate-sheet-up sm:animate-[rise_0.25s_ease-out] max-h-[92vh] w-full overflow-y-auto rounded-b-none p-5 sm:rounded-b-[var(--radius-card)] sm:p-6 ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="h2">{title}</h2>

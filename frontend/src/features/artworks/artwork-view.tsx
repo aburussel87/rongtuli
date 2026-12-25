@@ -60,7 +60,7 @@ export function ArtworkView({ slug }: { slug: string }) {
             </Link>{' '}
             / {art.title}
           </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{art.title}</h1>
+          <h1 className="mt-2 break-words font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{art.title}</h1>
           {art.isMature && <Pill tone="warn">Mature</Pill>}
 
           <ArtistLine artist={art.artist} />

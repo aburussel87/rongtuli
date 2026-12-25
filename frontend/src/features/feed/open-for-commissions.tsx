@@ -21,9 +21,9 @@ export function OpenForCommissions() {
           See all
         </Link>
       </div>
-      <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+      <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1 pt-1.5">
         {data.data.map((a) => (
-          <Link key={a.id} href={`/@${a.username}`} className="flex w-16 shrink-0 flex-col items-center gap-1.5">
+          <Link key={a.id} href={`/@${a.username}`} className="flex w-16 shrink-0 flex-col items-center gap-1.5 transition duration-300 ease-[var(--spring)] hover:-translate-y-1">
             <Avatar name={a.displayName} username={a.username} url={a.avatarUrl} size={52} ring />
             <span className="w-full truncate text-center text-[11px] text-muted">{a.displayName.split(' ')[0]} {a.displayName.split(' ')[1]?.[0] ?? ''}{a.displayName.split(' ')[1] ? '.' : ''}</span>
           </Link>

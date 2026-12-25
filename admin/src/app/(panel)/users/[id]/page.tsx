@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { NoteDialog, PageHeader, StatusPill } from '@/components/admin';
 import { Avatar, BackLink, ErrorBox, Field, PageLoader } from '@/components/ui';
+import { GrantDialog } from '@/features/plans/grant-dialog';
 import { get, post } from '@/lib/api';
 import { can, useStaff } from '@/lib/auth';
 import { date, dateTime, humanize, memberState, SITE_URL } from '@/lib/format';
@@ -40,6 +41,7 @@ export default function MemberPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const [act, setAct] = useState<Act | null>(null);
+  const [giving, setGiving] = useState(false);
   const [days, setDays] = useState('7');
   const q = useQuery({ queryKey: ['user', id], queryFn: () => get<Member>(`/admin/users/${id}`) });
   const moderate = useMutation({
@@ -60,11 +62,11 @@ export default function MemberPage() {
   const canAct = !isStaffAccount && u.id !== me?.id;
 
   return (
-    <div className="max-w-5xl">
+    <div>
       <BackLink href="/users">Members</BackLink>
       <PageHeader
         title={u.displayName}
-        sub={
+        note={
           <>
             @{u.username} · {u.email}
           </>
@@ -148,6 +150,11 @@ export default function MemberPage() {
                     )}
                   </>
                 )}
+                {can(me, 'pricing') && state !== 'CLOSED' && (
+                  <button className="btn btn-soft" onClick={() => setGiving(true)}>
+                    Give plan days or credits
+                  </button>
+                )}
                 {state !== 'ACTIVE' && (state !== 'CLOSED' || can(me, 'members.ban')) && (
                   <button className="btn btn-good" onClick={() => setAct('RESTORE')}>
                     Restore account
@@ -182,6 +189,7 @@ export default function MemberPage() {
         </aside>
       </div>
 
+      {giving && <GrantDialog artist={u} onClose={() => setGiving(false)} />}
       <NoteDialog
         open={!!act}
         title={act ? LABEL[act] : ''}

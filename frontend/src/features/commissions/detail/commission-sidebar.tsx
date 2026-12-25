@@ -37,8 +37,9 @@ export function CommissionSidebar({ c, setModal }: { c: CommissionDetail; setMod
         <dl className="divide-y divide-line">
           <Row label="Package">{c.packageName}</Row>
           <Row label={c.quoteCents ? 'Agreed price' : 'Starting price'}>{money(c.quoteCents ?? c.startingPriceCents)}</Row>
-          {c.depositCents !== null && <Row label="Deposit (50%)">{money(c.depositCents)}{c.timestamps.depositPaidAt ? ' · paid' : ''}</Row>}
-          {c.balanceCents !== null && <Row label="Balance">{money(c.balanceCents)}{c.timestamps.balancePaidAt ? ' · paid' : ''}</Row>}
+          {!!c.buyerFeeCents && <Row label="Fees">{money(c.buyerFeeCents)}</Row>}
+          {!!c.artistFeeCents && <Row label="Fees">−{money(c.artistFeeCents)}</Row>}
+          {c.paidCents > 0 && <Row label={c.timestamps.confirmedAt ? 'Paid and released' : 'Paid, held by Tulio'}>{money(c.paidCents + (c.buyerFeeCents ?? 0))}</Row>}
           {c.refundCents ? <Row label="Refunded">{money(c.refundCents)}</Row> : null}
           {c.budgetCents && <Row label="Buyer's budget">{money(c.budgetCents)}</Row>}
           <Row label="Use">{c.intendedUse === 'COMMERCIAL' ? 'Commercial' : 'Personal'}</Row>

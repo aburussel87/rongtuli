@@ -498,14 +498,13 @@ async function demoCommerce(ids: Record<string, string>, artworkIds: Record<stri
       intendedUse: 'PERSONAL',
       startingPriceCents: 9000,
       quoteCents: 9000,
-      depositCents: 4500,
-      balanceCents: 4500,
-      platformFeeCents: 720,
+      paidCents: 9000,
+      platformFeeCents: 0,
       dueDate: new Date('2027-01-05'),
       status: 'SKETCH_REVIEW',
       quotedAt: new Date(started.getTime() + day),
       acceptedAt: new Date(started.getTime() + 2 * day),
-      depositPaidAt: new Date(started.getTime() + 2 * day),
+      paidAt: new Date(started.getTime() + 2 * day),
       sketchDeliveredAt: new Date(Date.now() - 3 * 3600_000),
       createdAt: started,
     },
@@ -529,17 +528,13 @@ async function demoCommerce(ids: Record<string, string>, artworkIds: Record<stri
         create: [
           { body: 'Ana Beltrán sent a commission request for “Pet portrait”.', isSystem: true, createdAt: started },
           { body: 'Mira Okafor sent a quote: $90.00, due 2027-01-05.', isSystem: true, createdAt: new Date(started.getTime() + day) },
-          { body: 'Ana Beltrán accepted the quote and paid the $45.00 deposit.', isSystem: true, createdAt: new Date(started.getTime() + 2 * day) },
+          { body: 'Ana Beltrán accepted the quote and paid $90.00. Tulio holds the payment until you both confirm the finished piece.', isSystem: true, createdAt: new Date(started.getTime() + 2 * day) },
           { senderId: mira, body: 'Sketch is up! I went with Biscuit mid-yawn since it matches your photo best. Happy to change the angle.', createdAt: new Date(Date.now() - 3 * 3600_000) },
           { senderId: ids['ana.beltran'], body: "Perfect, that's exactly her. Looking now.", createdAt: new Date(Date.now() - 2 * 3600_000) },
         ],
       },
     },
   });
-  await prisma.payout.create({
-    data: { sellerId: mira, commissionId: biscuit.id, amountCents: 4140, feeCents: 360, description: `Commission #${biscuit.number}: deposit`, availableAt: new Date(), status: 'PAID', paidAt: new Date() },
-  });
-
   // A fresh request waiting for Mira's reply.
   const landscape = await prisma.commissionPackage.findFirstOrThrow({ where: { artistId: mira, name: 'Small landscape panel' } });
   const album = await prisma.commission.create({
@@ -563,13 +558,47 @@ async function demoCommerce(ids: Record<string, string>, artworkIds: Record<stri
     },
   });
 
+  // Two jobs on the board, one with an application.
+  const inDays = (n: number) => new Date(new Date(Date.now() + n * day).toISOString().slice(0, 10));
+  const cafe = await prisma.jobPost.create({
+    data: {
+      posterId: ids.devkapoor,
+      title: 'Mural sketch for a small café',
+      description: 'We are opening a café in spring and want a sketch for the back wall, about 3 × 2 metres. Plants, warm colours, nothing too busy. We paint it ourselves from your drawing.',
+      category: 'ILLUSTRATION',
+      budgetMinCents: 15000,
+      budgetMaxCents: 30000,
+      deadline: inDays(21),
+    },
+  });
+  await prisma.jobApplication.create({
+    data: {
+      jobId: cafe.id,
+      artistId: mira,
+      message: 'I have drawn two café walls before and would love to do this one. First sketch within a week.',
+      priceCents: 22000,
+      dueDate: inDays(35),
+    },
+  });
+  await prisma.jobPost.create({
+    data: {
+      posterId: ids['ana.beltran'],
+      title: 'Six pixel-art icons for a mobile game',
+      description: 'A cosy fishing game needs six 64 × 64 icons: rod, bait, basket, boat, lantern and map. You get the palette and two finished icons as a guide.',
+      category: 'PIXEL_ART',
+      budgetMinCents: 6000,
+      budgetMaxCents: 9000,
+      deadline: inDays(10),
+      maxApplications: 8,
+    },
+  });
+
   // A few orders for the seller dashboard.
   const listings = await prisma.listing.findMany({ where: { artwork: { artistId: mira } }, include: { artwork: { include: { images: { take: 1 } } } } });
   const a3 = listings.find((l) => l.artworkId === artworkIds['green-fold'])!;
   const duskA2 = listings.find((l) => l.name === 'Giclée print, A2')!;
   const make = async (buyer: string, listing: typeof a3, status: 'PAID' | 'DELIVERED' | 'COMPLETED', agoDays: number) => {
     const created = new Date(Date.now() - agoDays * day);
-    const fee = Math.round(listing.priceCents * 0.1);
     const order = await prisma.order.create({
       data: {
         checkoutId: randomUUID(),
@@ -579,7 +608,7 @@ async function demoCommerce(ids: Record<string, string>, artworkIds: Record<stri
         subtotalCents: listing.priceCents,
         shippingCents: listing.shippingCents,
         totalCents: listing.priceCents + listing.shippingCents,
-        platformFeeCents: fee,
+        platformFeeCents: 0,
         contactEmail: 'buyer@example.com',
         shipName: 'Demo Buyer',
         shipStreet: '1 Example Street',
@@ -589,6 +618,7 @@ async function demoCommerce(ids: Record<string, string>, artworkIds: Record<stri
         paymentRef: `test_${randomUUID()}`,
         createdAt: created,
         ...(status !== 'PAID' ? { shippedAt: new Date(created.getTime() + day), deliveredAt: new Date(created.getTime() + 4 * day) } : {}),
+        ...(status === 'COMPLETED' ? { confirmedAt: new Date(created.getTime() + 5 * day) } : {}),
         items: {
           create: {
             listingId: listing.id,
@@ -603,17 +633,18 @@ async function demoCommerce(ids: Record<string, string>, artworkIds: Record<stri
       },
     });
     await prisma.listing.update({ where: { id: listing.id }, data: { soldCount: { increment: 1 } } });
-    if (status !== 'PAID') {
+    // Delivered ones are still held: the buyer has to confirm.
+    if (status === 'COMPLETED') {
       await prisma.payout.create({
         data: {
           sellerId: mira,
           orderId: order.id,
-          amountCents: listing.priceCents - fee + listing.shippingCents,
-          feeCents: fee,
+          amountCents: listing.priceCents + listing.shippingCents,
+          feeCents: 0,
           description: `Order #${order.number}`,
           availableAt: new Date(created.getTime() + 7 * day),
-          status: status === 'COMPLETED' ? 'PAID' : 'PENDING',
-          paidAt: status === 'COMPLETED' ? new Date(created.getTime() + 7 * day) : null,
+          status: 'PAID',
+          paidAt: new Date(created.getTime() + 7 * day),
         },
       });
     }

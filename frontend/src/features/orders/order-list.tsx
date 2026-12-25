@@ -1,4 +1,5 @@
 'use client';
+import { PageHeader } from '@/components/layout/page-header';
 import { Picture } from '@/components/picture';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -20,7 +21,7 @@ export function OrderList() {
   if (q.isLoading) return <PageLoader />;
   return (
     <div>
-      <h1 className="h1 mb-5">My orders</h1>
+      <PageHeader title="My orders" note="Everything you bought, with tracking and downloads." />
       <ErrorBox error={q.error} />
       {orders.length === 0 && <Empty title="No orders yet" body="Art you buy will show up here, with tracking and downloads." action={<Link href="/explore" className="btn btn-primary">Explore art</Link>} />}
       <ul className="space-y-3">

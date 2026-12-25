@@ -16,7 +16,7 @@ const LOGIN = process.env.STAFF_LOGIN;
 const PASSWORD = process.env.STAFF_PASSWORD;
 const SHOTS = process.env.SHOTS;
 const WIDTHS = (process.env.WIDTHS ?? '320,375,414,768,1024,1280,1440').split(',').map(Number);
-const PAGES = ['/', '/change-password', '/reports', '/users', '/artworks', '/disputes', '/orders', '/commissions', '/payouts', '/discounts', '/settings', '/staff', '/audit'];
+const PAGES = ['/', '/change-password', '/reports', '/users', '/artworks', '/disputes', '/orders', '/commissions', '/payouts', '/discounts', '/promotions', '/jobs', '/prices', '/plans', '/profile', '/settings', '/staff', '/audit'];
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const failures = [];

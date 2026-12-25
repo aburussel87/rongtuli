@@ -11,13 +11,14 @@ const REASONS: [string, string][] = [
   ['AI_GENERATED', 'AI-generated art'],
   ['STOLEN_ART', 'Stolen art / not their work'],
   ['HARASSMENT', 'Harassment or hate'],
+  ['OFF_PLATFORM', 'Asks to deal or pay outside Tulio'],
   ['SPAM', 'Spam or fake engagement'],
   ['MATURE_UNMARKED', 'Mature content not marked'],
   ['ILLEGAL', 'Illegal item or content'],
   ['OTHER', 'Something else'],
 ];
 
-export function ReportButton({ targetType, targetId, label = 'Report' }: { targetType: 'ARTWORK' | 'COMMENT' | 'USER' | 'MESSAGE'; targetId: string; label?: string }) {
+export function ReportButton({ targetType, targetId, label = 'Report' }: { targetType: 'ARTWORK' | 'COMMENT' | 'USER' | 'MESSAGE' | 'JOB'; targetId: string; label?: string }) {
   const requireLogin = useRequireLogin();
   const toast = useToast();
   const [open, setOpen] = useState(false);

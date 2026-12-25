@@ -15,7 +15,7 @@ export function Header() {
   const { me, loading } = useMe();
   const counts = useCounts();
   return (
-    <header className="sticky top-0 z-40 rounded-b-[1.75rem] bg-surface/95 shadow-[var(--shadow-soft)] backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-page/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6">
         <NavDrawer />
         <Logo className="shrink-0" />

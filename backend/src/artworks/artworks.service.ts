@@ -33,6 +33,7 @@ import type {
   MyArtworksQueryDto,
   UpdateArtworkDto,
 } from './dto/artwork.dto';
+import { isPublicArtwork, PUBLIC_ARTWORK } from './visible';
 import { TtlCache } from '../common/utils/ttl-cache';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,8 +52,7 @@ export class ArtworksService {
   /** Visibility rule for anything shown publicly. */
   private publicWhere(viewer?: AuthUser, includeMature = false): Prisma.ArtworkWhereInput {
     return {
-      status: 'PUBLISHED',
-      artist: { isActive: true },
+      ...PUBLIC_ARTWORK,
       // Mature work stays hidden unless a signed-in viewer opts in (community guidelines).
       ...(includeMature && viewer ? {} : { isMature: false }),
     };
@@ -64,7 +64,7 @@ export class ArtworksService {
     const and: Prisma.ArtworkWhereInput[] = [this.publicWhere(viewer, q.mature)];
     if (q.category) and.push({ category: q.category });
     if (q.tag) and.push({ tags: { has: q.tag.toLowerCase() } });
-    if (q.commissionsOpen) and.push({ artist: { commissionsOpen: true } });
+    if (q.commissionsOpen) and.push({ artist: { commissionsOpen: true, sellingPausedAt: null } });
     if (q.type || q.maxPriceCents !== undefined) {
       and.push({
         listings: {
@@ -162,6 +162,7 @@ export class ArtworksService {
           select: {
             ...artistSummarySelect,
             isActive: true,
+            sellingPausedAt: true,
             _count: { select: { followers: true } },
             followers: { where: { followerId: viewerId }, select: { followerId: true } },
             commissionPackages: {
@@ -183,7 +184,7 @@ export class ArtworksService {
 
     const isOwner = viewer?.id === artwork.artistId;
     const staff = can(viewer, 'artworks');
-    const visible = artwork.status === 'PUBLISHED' && artwork.artist.isActive;
+    const visible = isPublicArtwork(artwork);
     if (!visible && !isOwner && !staff) throw new NotFoundException('Artwork not found');
     if (artwork.isMature && !viewer && !isOwner) {
       // Mature work needs a signed-in viewer; the client shows a sign-in prompt.
@@ -210,7 +211,7 @@ export class ArtworksService {
         displayName: artist.displayName,
         avatarUrl: artist.avatarUrl,
         location: artist.location,
-        commissionsOpen: artist.commissionsOpen,
+        commissionsOpen: artist.commissionsOpen && !artist.sellingPausedAt,
         followerCount: artist._count.followers,
         isFollowing: artist.followers.length > 0,
         commissionFromCents: artist.commissionPackages[0]?.priceCents ?? null,
@@ -553,7 +554,7 @@ export class ArtworksService {
 
   private async visibleArtwork(id: string, viewer: AuthUser) {
     const artwork = await this.prisma.artwork.findFirst({
-      where: { id, OR: [{ status: 'PUBLISHED', artist: { isActive: true } }, { artistId: viewer.id }] },
+      where: { id, OR: [PUBLIC_ARTWORK, { artistId: viewer.id }] },
       select: { id: true, artistId: true, title: true, allowComments: true, slug: true },
     });
     if (!artwork) throw new NotFoundException('Artwork not found');

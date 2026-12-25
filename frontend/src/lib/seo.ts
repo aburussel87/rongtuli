@@ -1,4 +1,5 @@
 // Server-side helpers for metadata, sitemap and link previews. Not for client components.
+import { NO_CHARGE, type Pricing } from './pricing';
 
 export const SITE_NAME = 'Tulio';
 export const SITE_TAGLINE = 'A home for independent artists';
@@ -38,6 +39,9 @@ export async function apiGet<T>(path: string, revalidate = 300): Promise<T | nul
     return null;
   }
 }
+
+/** Prices for server-rendered pages; a change in the admin panel shows within five minutes. */
+export const getPricing = async () => (await apiGet<Pricing>('/pricing')) ?? NO_CHARGE;
 
 /** Trim text for a meta description. */
 export function clip(text: string | null | undefined, max = 160): string | undefined {

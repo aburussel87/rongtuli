@@ -1,4 +1,4 @@
-/* Copied from frontend/src/components/loader by scripts/sync-loader.ts. Edit it there. */
+/* Copied from frontend/src/components/loader/index.tsx by scripts/sync-shared.ts. Edit it there. */
 import type { ReactNode } from 'react';
 import { Picture } from './picture';
 import { Spinner } from './spinner';
@@ -7,7 +7,7 @@ import { Spinner } from './spinner';
  * Every loading state of the site and the admin panel comes from this folder:
  *   picture.tsx  the animated picture      spinner.tsx  the small one for buttons
  *   loader.css   how loaders fade in       index.tsx    the sizes and places they are used in
- * Edit it in frontend/ only. The admin panel copies it (admin/scripts/sync-loader.ts).
+ * Edit it in frontend/ only. The admin panel copies it (admin/scripts/sync-shared.ts).
  */
 export { Spinner };
 

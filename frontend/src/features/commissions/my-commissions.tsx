@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { PageHeader } from '@/components/layout/page-header';
 import { PageLoader } from '@/components/ui';
 import { useMe } from '@/lib/auth';
 import { CommissionList } from './commission-list';
@@ -15,15 +16,15 @@ export function MyCommissions() {
   if (!me) return <PageLoader />;
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="h1">My commissions</h1>
-          <p className="mt-1 text-sm text-muted">Pieces you've asked artists to make for you.</p>
-        </div>
-        <Link href="/studio/commissions" className="link text-sm">
-          Commissions you're making →
-        </Link>
-      </div>
+      <PageHeader
+        title="My commissions"
+        note="Pieces you've asked artists to make for you."
+        action={
+          <Link href="/studio/commissions" className="link text-sm">
+            Commissions you&apos;re making →
+          </Link>
+        }
+      />
       <CommissionList role="buyer" />
     </div>
   );

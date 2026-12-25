@@ -11,7 +11,7 @@ export function PresenceDot({ userId, size = 12 }: { userId: string; size?: numb
   if (!p) return null; // Not loaded yet.
   return (
     <span
-      className={`absolute bottom-0 right-0 rounded-full ring-2 ring-surface ${p.online ? 'bg-good' : 'bg-[#b5b3c7]'}`}
+      className={`absolute bottom-0 right-0 rounded-full ring-2 ring-page ${p.online ? 'bg-good' : 'bg-[#b5b3c7]'}`}
       style={{ width: size, height: size }}
       aria-label={p.online ? 'Active now' : 'Inactive'}
       title={presenceLabel(p) ?? undefined}

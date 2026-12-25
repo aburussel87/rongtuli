@@ -63,9 +63,9 @@ export default function ReportPage() {
   const chosen = ACTIONS.find((a) => a.value === action);
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <BackLink href="/reports">Reports</BackLink>
-      <PageHeader title={REASON_LABEL[r.reason] ?? r.reason} sub={`${humanize(r.targetType)} reported ${dateTime(r.createdAt)}`} action={<StatusPill status={r.status} />} />
+      <PageHeader title={REASON_LABEL[r.reason] ?? r.reason} note={`${humanize(r.targetType)} reported ${dateTime(r.createdAt)}`} action={<StatusPill status={r.status} />} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-6">

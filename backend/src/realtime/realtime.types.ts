@@ -17,7 +17,10 @@ export type Topic =
   | 'staff'
   | 'settings'
   | 'payouts'
-  | 'discounts';
+  | 'discounts'
+  | 'plan'
+  | 'promotions'
+  | 'jobs';
 
 export interface NoticePayload {
   text: string;

@@ -5,10 +5,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { NoteDialog, PageHeader, StatusPill } from '@/components/admin';
+import { Facts, NoteDialog, PageHeader, PersonLink, StatusPill } from '@/components/admin';
+import { Shield } from '@/components/icons';
 import { BackLink, Busy, ErrorBox, Modal, PageLoader } from '@/components/ui';
 import { get, post } from '@/lib/api';
-import { date, dateTime, money } from '@/lib/format';
+import { date, dateTime, money, humanize, ORDER_STATUS_LABEL } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 
 interface Person {
@@ -23,6 +24,8 @@ interface Order {
   subtotalCents: number;
   discountCents: number;
   shippingCents: number;
+  /** Fees added to what the buyer paid. */
+  buyerFeeCents: number;
   totalCents: number;
   refundCents: number | null;
   platformFeeCents?: number;
@@ -37,6 +40,8 @@ interface Order {
   trackingNumber: string | null;
   shippedAt: string | null;
   deliveredAt: string | null;
+  confirmedAt: string | null;
+  autoConfirmAt: string | null;
   createdAt: string;
   buyer: Person | null;
   seller: Person | null;
@@ -58,16 +63,18 @@ export default function AdminOrderPage() {
     void qc.invalidateQueries({ queryKey: ['orders'] });
   };
   const refund = useMutation({ mutationFn: (note: string) => post(`/admin/orders/${id}/refund`, { note }), onSuccess: () => done('Order refunded') });
-  const deliver = useMutation({ mutationFn: () => post(`/admin/orders/${id}/mark-delivered`), onSuccess: () => done('Marked as delivered. The payout is scheduled.') });
+  const deliver = useMutation({ mutationFn: () => post(`/admin/orders/${id}/mark-delivered`), onSuccess: () => done('Marked as delivered. The buyer was asked to confirm.') });
 
   if (q.isLoading) return <PageLoader />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const o = q.data;
+  const held = ['PAID', 'SHIPPED', 'DELIVERED'].includes(o.status);
+  const caseOpen = o.disputes.some((d) => d.status === 'OPEN');
 
   return (
-    <div className="max-w-5xl">
+    <div>
       <BackLink href="/orders">Orders</BackLink>
-      <PageHeader title={`Order #${o.number}`} sub={`Placed ${dateTime(o.createdAt)}`} action={<StatusPill status={o.status} />} />
+      <PageHeader title={`Order #${o.number}`} note={`Placed ${dateTime(o.createdAt)}`} action={<StatusPill status={o.status} label={ORDER_STATUS_LABEL[o.status]} />} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <section className="card p-5">
@@ -89,13 +96,23 @@ export default function AdminOrderPage() {
               ))}
             </ul>
           </section>
+          {held && (
+            <p className="flex items-start gap-3 rounded-2xl bg-primary-soft/60 px-4 py-3 text-sm">
+              <Shield className="mt-0.5 shrink-0 text-primary" />
+              {caseOpen
+                ? 'Tulio holds this payment until the case is decided.'
+                : o.autoConfirmAt
+                  ? `Tulio holds this payment. It goes to the artist when the buyer confirms, or on ${date(o.autoConfirmAt)} if they stay silent.`
+                  : 'Tulio holds this payment until the buyer confirms delivery.'}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {o.status === 'SHIPPED' && (
               <button className="btn btn-soft" onClick={() => setModal('deliver')}>
                 Mark as delivered
               </button>
             )}
-            {can(me, 'orders.refund') && ['PAID', 'SHIPPED', 'DELIVERED', 'COMPLETED'].includes(o.status) && (
+            {can(me, 'orders.refund') && held && !caseOpen && (
               <button className="btn btn-ghost text-bad" onClick={() => setModal('refund')}>
                 Refund in full
               </button>
@@ -103,10 +120,10 @@ export default function AdminOrderPage() {
           </div>
           {o.disputes.length > 0 && (
             <section className="card p-5 text-sm">
-              <h2 className="mb-2 font-bold">Disputes</h2>
+              <h2 className="mb-2 font-bold">Cases</h2>
               {o.disputes.map((d) => (
                 <Link key={d.id} href={`/disputes/${d.id}`} className="link block">
-                  Opened {date(d.createdAt)} · {d.status}
+                  Opened {date(d.createdAt)} · {humanize(d.status)}
                 </Link>
               ))}
             </section>
@@ -115,34 +132,29 @@ export default function AdminOrderPage() {
         <aside className="min-w-0 space-y-6">
           <section className="card space-y-2 p-5 text-sm">
             <p>
-              <span className="text-muted">Buyer:</span> {o.buyer ? <Link className="link" href={`/users/${o.buyer.id}`}>@{o.buyer.username}</Link> : '—'}
+              <span className="text-muted">Buyer:</span> <PersonLink person={o.buyer} />
             </p>
             <p>
-              <span className="text-muted">Seller:</span> {o.seller ? <Link className="link" href={`/users/${o.seller.id}`}>@{o.seller.username}</Link> : '—'}
+              <span className="text-muted">Seller:</span> <PersonLink person={o.seller} />
             </p>
             <p className="break-all">
               <span className="text-muted">Contact:</span> {o.contactEmail}
             </p>
           </section>
           <section className="card p-5">
-            <dl className="space-y-1.5 text-sm">
-              {(
-                [
-                  ['Items', money(o.subtotalCents)],
-                  ['Discount', o.discountCents ? `−${money(o.discountCents)}` : '—'],
-                  ['Shipping', money(o.shippingCents)],
-                  ['Total paid', money(o.totalCents)],
-                  ['Platform fee', money(o.platformFeeCents)],
-                  ['Seller payout', money(o.payoutCents)],
-                  ['Refunded', o.refundCents ? money(o.refundCents) : '—'],
-                ] as const
-              ).map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3">
-                  <dt className="text-muted">{k}</dt>
-                  <dd className="font-semibold">{v}</dd>
-                </div>
-              ))}
-            </dl>
+            <Facts
+              rows={[
+                ['Items', money(o.subtotalCents)],
+                ['Discount', o.discountCents > 0 && `−${money(o.discountCents)}`],
+                ['Shipping', money(o.shippingCents)],
+                ['Fees paid by the buyer', o.buyerFeeCents > 0 && money(o.buyerFeeCents)],
+                ['Total paid', money(o.totalCents)],
+                ['Fees taken from the artist', !!o.platformFeeCents && money(o.platformFeeCents)],
+                [o.status === 'COMPLETED' ? 'Released to the artist' : 'For the artist', !['CANCELLED', 'REFUNDED'].includes(o.status) && money(o.payoutCents)],
+                ['Refunded', !!o.refundCents && money(o.refundCents)],
+                ['Confirmed', o.confirmedAt && date(o.confirmedAt)],
+              ]}
+            />
           </section>
           {o.shipName && (
             <section className="card p-5 text-sm">
@@ -165,7 +177,7 @@ export default function AdminOrderPage() {
       <NoteDialog
         open={modal === 'refund'}
         title="Refund this order in full?"
-        body="The buyer is refunded through the payment provider, the seller's payout is cancelled and stock is returned."
+        body="The buyer is refunded through the payment provider, and the work goes back on sale."
         confirm="Refund"
         danger
         pending={refund.isPending}
@@ -174,7 +186,7 @@ export default function AdminOrderPage() {
         onConfirm={(note) => refund.mutate(note)}
       />
       <Modal open={modal === 'deliver'} onClose={() => setModal(null)} title="Mark as delivered?">
-        <p className="text-sm text-ink-2">Use this when tracking shows delivery but the buyer hasn't confirmed. The seller's payout is scheduled.</p>
+        <p className="text-sm text-ink-2">Use this when tracking shows delivery. The buyer is asked to confirm; if they stay silent, the payment goes to the artist after the days set under Prices.</p>
         <ErrorBox error={deliver.error} />
         <div className="mt-5 flex justify-end gap-2">
           <button className="btn btn-ghost" onClick={() => setModal(null)}>

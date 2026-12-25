@@ -21,19 +21,24 @@ The panels call the API through their own origin, so the session cookie is first
 | `artworks` | Upload, edit, publish, listings (original, print sizes, digital), feed, explore, likes, saves, comments, paid downloads |
 | `search` | Typo-tolerant search and search by meaning for artworks and people |
 | `shop` | Cart, checkout (one order per seller), orders, shipping, delivery, reviews |
-| `commissions` | Request → quote → deposit → sketch review → final preview → balance → files; cancellations |
+| `commissions` | Request → quote → payment in full, held → sketch review → final files → both confirm; cancellations |
 | `conversations` | Direct and commission messages |
 | `payments` | Payment provider boundary. Currently a test provider that never handles card data |
-| `payouts` | Seller payout ledger: `PENDING` → `PAID`, `HELD` during disputes, `CANCELLED` on refund |
-| `disputes` | Cases on orders and commissions; staff decide full refund, partial refund or release |
+| `payouts` | What sellers are owed, created once both sides confirmed: `PENDING` → `PAID`, `HELD` during cases, `CANCELLED` on refund |
+| `disputes` | Tulio Protect cases on orders and commissions: evidence from both sides, then staff refund, split or release |
+| `pricing` | Every price, fee and deadline (one row, edited at `/prices` in the panel), fee sums and income figures. Global: read prices only through it |
+| `plans` | The artist monthly plan: free, active, grace, paused (`plan-state.ts`) |
+| `credits` | Credit packs and balances for job applications |
+| `job-board` | Jobs posted by members, applications, choosing an artist (which starts a commission), moderation |
+| `promotions` | Paid placements for artworks, profiles, jobs and outside ads; `placements.service.ts` picks what a page shows |
 | `reports` | Member reports and moderation actions (warning, removal, suspension, ban, restore) |
 | `admin`, `admin-users` | Staff endpoints; staff accounts and permissions (super admins only) |
 | `audit` | Records every staff change in `activity_logs` |
-| `settings` | Fees, payout delay and the site announcement (single row) |
+| `settings` | The site announcement (single row) |
 | `storage` | Image checks and re-encoding, watermarks, Cloudflare R2 upload/stream/delete |
 | `realtime` | socket.io gateway; tells panels what changed |
 | `notifications`, `mail` | In-app notifications; email (log or Resend) |
-| `jobs` | Timed work every 5 minutes under a Postgres advisory lock |
+| `jobs` | Timed work every 5 minutes under a Postgres advisory lock (not the jobs board, that is `job-board`) |
 
 ### Request pipeline
 
@@ -75,12 +80,25 @@ Every request passes, in order:
 - If Cloudflare is slow (over 2 s), down, or the daily free limit is used up, searches go on with text only.
 - The matching thresholds are constants in `search.service.ts`. They were tuned on the 12 demo artworks, so revisit them once there is a real catalogue.
 
+### Prices and fees
+
+The rules come from the monetization and transaction policy PDF. Everything starts at 0, so the site is free until staff with the "pricing" permission change it at `/prices`.
+
+- `GET /api/pricing` is public and holds every price, fee and deadline. The website reads it with `usePricing`; never write a price or a number of days into a page.
+- Money is integer cents, fees are basis points (250 = 2.5%). `feesFor()` in `pricing/fees.ts` is the only place that works out a fee. The Tulio Protect fee is a share of the price of the work, the payment fee a share of the money that moves; each is paid by the buyer or the seller, as set in the panel. Orders and commissions store the fees they were charged, so a price change never touches old ones.
+- **Artist plan:** nobody pays until the launch day is set, the free months are over and the monthly price is above 0. After a missed payment selling goes on for the grace days, then pauses: works for sale are hidden and new orders, commissions and promotions stop. The rest of the portfolio stays, open orders carry on, and paying brings everything back at once. Months are paid by hand; nothing is charged automatically.
+- **What visitors may see** is decided by `PUBLIC_ARTWORK` / `isPublicArtwork` in `artworks/visible.ts`. Use it for every public list of artworks (search results go through it too).
+- **Promotions** are always marked "Promoted" and never change the order of normal results. In a search or category only fitting ones appear. Outside ads wait for staff (`promotions` permission); when they refuse one or take it down they choose whether to refund the unused days.
+
 ### Money flow
 
-- **Checkout** creates one order per seller. Digital-only orders are delivered immediately.
-- **Payouts** are created when an order is delivered (buyer confirms, staff mark it, or 21 days after shipping) and become payable after the payout delay (default 3 days). The platform fee (default 10%, 8% for commissions) is taken from the item price. Discounts are absorbed by the platform.
-- **Commissions**: the buyer pays a 50% deposit on accepting the quote. The artist's share of the deposit is scheduled when the first sketch is delivered and the rest when the balance is paid. Cancellation outcomes follow the table in the policy PDF.
-- **Disputes** hold related payouts until staff decide.
+- **Payments** go through the TEST provider in `payments/`: no real money moves. A real one (bKash or a marketplace product) replaces the methods there.
+- **Checkout** creates one order per seller. Tulio holds the payment. Digital-only orders are delivered immediately.
+- **Commissions** are paid in full when the buyer accepts the quote, and held. The buyer sees a watermarked preview of the final work; the files themselves open once they confirm.
+- **Confirmation:** the buyer confirms, or stays silent for `autoConfirmDays` (7) after delivery, which counts as confirmed. Only then is the seller's payment released.
+- **Cases:** opening one holds the payment and stops work. Both sides add evidence for `evidenceDays` (3), staff decide within `decisionDays` (7): full refund with fees, a split, or release.
+- Every status change is conditional on the status that was read (`updateMany` with the old status), so two people acting at once can't overwrite each other: one gets a 409. Do the same for new steps.
+- Contact details and payment requests in chat get a warning about paying outside Tulio; members can report them (`OFF_PLATFORM`).
 
 ### Timed jobs (`jobs/`)
 
@@ -88,7 +106,8 @@ Every 5 minutes, one instance at a time (Postgres advisory lock):
 
 - mark shipped orders delivered after 21 days;
 - expire commission requests not answered in 3 days;
-- cancel commissions whose balance wasn't paid within 14 days of the final preview;
+- confirm delivered orders and commissions whose buyer stayed silent;
+- update artist plans (grace, paused, reminders);
 - pay out due payouts;
 - remove expired sign-ins and update search vectors.
 
@@ -127,7 +146,7 @@ Chat extras (these carry only IDs, flags and timestamps, and go only to the othe
 - Pictures have no file link. Their address is `/api/pictures/:imageId/:version` (`picture-url.ts`), which only the site's own pages can call and which answers with sealed bytes (`seal.util.ts`). With `PICTURES_URL` set, the API's answers carry a signed address on the Cloudflare Worker (`worker/`) instead, which does the same from the bucket directly; `components/picture/` unseals them and draws a canvas. Always show artwork pictures with `<Picture>`, never `<img>`. This stops links, new tabs, "Save image" and copying from the inspector; it can't stop screenshots or someone who writes code against the page.
 - `freeDownload` turns that off for one artwork: the address ends in `.webp` and is a normal image, visitors can save a JPEG (`GET /api/artworks/:id/images/:imageId/download`), and link previews show the artwork instead of the site's picture.
 - With an active digital listing the public copies are at most 1200 px with a repeated watermark and there is no free download. The full file is served by `GET /api/artworks/:id/download` only to buyers and the artist.
-- Commission references, sketches and finals are private and served by `GET /api/commissions/:id/assets/:assetId` to the two parties and staff. Finals are released after the balance is paid.
+- Commission references, sketches and finals are private and served by `GET /api/commissions/:id/assets/:assetId` to the two parties and staff. Finals open for the buyer once they confirm.
 - Uploads are checked by magic bytes, not by file name or MIME type.
 
 ## Frontend and admin
@@ -141,10 +160,14 @@ The website (`frontend/src`) is organised by feature:
 | `app/` | Routes only: read the URL params, wrap in `RequireLogin` or `Suspense`, render one view from `features/`. Static pages (about, help, legal) keep their content here. |
 | `features/<domain>/` | Everything for one domain (`artworks`, `orders`, `commissions`, `messages`, `upload`…): the view, its parts, and hooks such as `use-order.ts` that hold its data and actions. |
 | `components/ui/` | Generic building blocks, one per file, imported from `@/components/ui`. They know nothing about the domain. |
-| `components/loader/` | Every loading state, for the site **and** the admin panel. `picture.tsx` is the animated picture, `spinner.tsx` the small one for buttons; `index.tsx` has the ready-made uses (`PageLoader`, `SectionLoader`, `Loader`, `Busy`). Edit it only here: the admin panel's `next.config.ts` copies it into `admin/src/components/loader/` on every `dev` and `build`, and the copy is committed. `loading.tsx` files show it while a page opens. See it at `/dev/loader` (development only). |
-| `components/picture/` | The artwork picture (see Images). Copied into the admin panel the same way as the loader. |
-| `components/layout/` | Site header, navigation, footer links and the announcement bar. `side-nav.tsx` holds the main links: a fixed left sidebar from 1024 px, and a fold-out drawer (`nav-drawer.tsx`) below that. |
+| `components/loader/` | Every loading state. `picture.tsx` is the animated picture, `spinner.tsx` the small one for buttons; `index.tsx` has the ready-made uses (`PageLoader`, `SectionLoader`, `Loader`, `Busy`). `loading.tsx` files show it while a page opens. See it at `/dev/loader` (development only). |
+| `components/picture/` | The artwork picture (see Files). |
+| `components/layout/` | Header, navigation, account menu and the announcement bar. `side-panel.tsx` is the fixed left panel from 1024 px, `drawer.tsx` the fold-out one below that; both show the links in `nav-links.ts`. Settings, profile and log out are only in the account menu, top right. |
+| `components/layout/site-main.tsx` | The box every page sits in, as tall as the sidebar (`--panel-h`) and tinted by its section (`nav-links.ts`). Pages start with `PageHeader`. The feed and Messages bring their own boxes. |
+| `components/motion/` | Movement every page shares: the gliding highlight (`use-sliding-mark.ts`), artwork tilting toward the mouse, and the paint that follows it. Their CSS is `app/motion.css`, colours and type are in `app/globals.css`, and the light, dark and custom looks people pick in Settings are in `lib/theme.ts`. A new surface uses `bg-surface`/`bg-page`, never `bg-white`, so it works in the dark. |
 | `lib/` | API client, session, live updates, formatting, shared types and small helpers. Never imports from `features/`. |
+
+**The admin panel uses the same design.** `admin/scripts/sync-shared.ts` copies the files in its `SHARED` list (colours, fonts, `ui`, loader, motion, picture, page frame, looks) from `frontend/src` to the same path in `admin/src` on every `dev` and `build`. Edit them only in `frontend/`; the copies are committed. What belongs to the panel alone: `components/layout/nav-links.ts` (its links and the permission each needs), `components/admin/` (list, filter and pager parts) and `features/` (prices, plans, promotions, jobs, disputes, dashboard).
 
 A view that needs many actions keeps them in one hook and passes the result to its parts (see `features/orders/order-view.tsx`).
 
@@ -152,6 +175,7 @@ Shared by both apps, or specific to one where noted:
 
 - `src/lib/api.ts` sends `X-Requested-With: fetch` on every call, which the API requires for cookie-authenticated writes.
 - `src/lib/live.tsx` maps socket topics to query keys and invalidates them, batched every half second. Chat events change the cached chat and inbox directly (`lib/chat-cache.ts`).
-- `features/messages/` is the chat: `thread-view.tsx` is one conversation (in Messages and on commission pages), `conversations.tsx` the list around it. Text uses `font-chat`: Inter, with Tiro Bangla for Bangla letters.
+- `features/messages/` is the chat: `thread-view.tsx` is one conversation (in Messages and on commission pages), `conversations.tsx` the list around it. Text uses `font-chat`: the site's font, with Tiro Bangla for Bangla letters.
 - Wide tables use `table.stack`. A container query turns rows into cards below 640 px, so pages never scroll sideways on phones. Tabs stay in one line at every width: names on laptops, icons on phones with the name beside the open one.
+- `backend/scripts/flows.mjs` and `backend/scripts/monetization.mjs` run the order, commission, plan, credit, job and promotion rules against a running API. The second changes prices: only on a throwaway, freshly seeded database.
 - `scripts/layout-check.mjs` opens every page at 320–1440 px and fails on sideways scroll, client errors or console errors.

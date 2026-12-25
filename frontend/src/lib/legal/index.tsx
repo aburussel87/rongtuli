@@ -1,42 +1,15 @@
-import type { ReactNode } from 'react';
+import { commissions } from './commissions';
+import { TBC, Table, type Policy } from './parts';
+import { protect } from './protect';
+import { refunds } from './refunds';
+import { selling } from './selling';
 
 /**
- * Policy pages, from docs/Studiolane-UI-screens-and-policies.pdf. Numbers use the document's
- * suggested defaults and match what the app enforces. Items still marked <TBC> are open
- * decisions the owner must fill in before launch (legal name, jurisdiction, contact emails).
+ * Policy pages, from docs/Studiolane-UI-screens-and-policies.pdf and, for everything about money,
+ * docs/Tulio-monetization-and-transaction-policy.pdf. Items still marked <TBC> are open decisions the
+ * owner must fill in before launch (legal name, jurisdiction, contact emails).
  */
-const TBC = ({ children }: { children: ReactNode }) => (
-  <mark className="rounded bg-warn-soft px-1 text-warn" title="To be confirmed before launch">
-    {children}
-  </mark>
-);
-
-const Table = ({ head, rows }: { head: string[]; rows: ReactNode[][] }) => (
-  <div className="stack-wrap my-4">
-    <table className="tbl stack">
-      <thead>
-        <tr>
-          {head.map((h) => (
-            <th key={h}>{h}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, i) => (
-          <tr key={i}>
-            {r.map((c, j) => (
-              <td key={j} className={j === 0 ? 'main' : 'wide'} data-label={j === 0 ? undefined : head[j]}>
-                {c}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
-
-export const LEGAL: Record<string, { title: string; summary: string; body: ReactNode }> = {
+export const LEGAL: Record<string, Policy> = {
   terms: {
     title: 'Terms of use',
     summary: 'The basic rules for using Tulio.',
@@ -57,7 +30,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
             <b>Acceptable use:</b> no illegal items, harassment, spam, fake likes or reviews, scraping, or attempts to break the service.
           </li>
           <li>
-            <b>Keep sales on the platform:</b> once a purchase or commission has been agreed here, you may not move it off-platform to avoid fees.
+            <b>Keep deals on Tulio:</b> you may not move a purchase or commission off Tulio. Deals made elsewhere are at your own risk, and trying repeatedly leads to a warning, a suspension or a ban.
           </li>
           <li>
             <b>Suspension:</b> we may suspend or close accounts that break these terms or the community guidelines. You can close your own account at any time in Settings.
@@ -99,113 +72,10 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
       </>
     ),
   },
-  selling: {
-    title: 'Buying and selling',
-    summary: 'Listings, fees, payment, payouts and shipping.',
-    body: (
-      <>
-        <ul>
-          <li>
-            <b>Listings:</b> sellers must own the rights to what they sell and describe it accurately: medium, size, edition size, condition and shipping. Real photos only; edition numbers
-            must be honest.
-          </li>
-          <li id="fees">
-            <b>Fees:</b> posting, following and browsing are free. When something sells, Tulio charges a platform fee of 10% of the item price (8% on commissions), plus the payment
-            provider's processing fee. The fee is shown to the seller on every order.
-          </li>
-          <li>
-            <b>Payment:</b> buyers pay at checkout through our payment provider. Tulio never stores full card numbers. <i>This demo runs in test mode and takes no real payments.</i>
-          </li>
-          <li>
-            <b>Payouts:</b> the seller is paid 3 days after delivery is confirmed (digital downloads count as delivered at purchase). Payouts are held while a dispute is open.
-          </li>
-          <li>
-            <b>Shipping:</b> sellers set rates and ship within 7 business days unless the listing says otherwise. Originals must use tracked, insured shipping and sturdy packaging.
-            Buyers pay any import duties and taxes. Orders not confirmed by the buyer are marked delivered 21 days after shipping.
-          </li>
-          <li>
-            <b>Digital downloads:</b> the full-size file is released only after payment. Public previews are smaller and watermarked.
-          </li>
-          <li>
-            <b>Taxes:</b> sellers are responsible for their own taxes. <TBC>[Confirm whether Tulio collects sales tax in your launch country.]</TBC>
-          </li>
-          <li>
-            <b>Not allowed:</b> counterfeit or stolen work, weapons, illegal goods, and anything that breaks the community guidelines.
-          </li>
-        </ul>
-      </>
-    ),
-  },
-  commissions: {
-    title: 'Commissions',
-    summary: 'How commissions work, step by step, and what happens if one is cancelled.',
-    body: (
-      <>
-        <p>Artists choose whether they take commissions, how many slots are open, their packages, prices and turnaround. A commission follows these steps:</p>
-        <ol>
-          <li>The buyer sends a request with a brief, references, intended use and an optional budget.</li>
-          <li>The artist accepts or declines within 3 days and sends a final quote. Unanswered requests expire after 3 days.</li>
-          <li>
-            The buyer accepts the quote and pays a 50% deposit. Tulio pays the artist's share of it (minus the platform fee) when the sketch is delivered.
-          </li>
-          <li>The artist shares a sketch. The buyer approves it or asks for changes (two rounds are included; extra rounds are at the artist's rate).</li>
-          <li>When the piece is finished, the artist uploads a watermarked preview. The buyer pays the remaining 50% within 14 days.</li>
-          <li>Once the balance is paid, Tulio releases the full-resolution file.</li>
-          <li>Tulio pays the artist the balance, minus the platform fee.</li>
-        </ol>
-        <h2>Cancellations and delays</h2>
-        <Table
-          head={['Situation', 'Deposit (first 50%)', 'Final payment (last 50%)']}
-          rows={[
-            ['Buyer cancels after the quote, before paying', 'Nothing charged', 'None'],
-            ['Buyer cancels after paying, before the sketch is delivered', 'Refunded, minus a 10% handling fee', 'None'],
-            ['Buyer cancels after the sketch is delivered', 'Not refunded', 'None due'],
-            ['Artist cancels, or misses the deadline by 14 days', 'Refunded in full', 'None due'],
-            ['Buyer does not pay the balance within 14 days of the preview', 'Not refunded', 'Not paid; files are not released and the artist may reuse the work'],
-            ['Delivered piece does not match the agreed brief', 'Decided in a dispute review', 'Held until the review ends'],
-          ]}
-        />
-        <p>
-          Changes to scope after sketch approval, such as a new subject or size, may be charged at the artist's rate and must be agreed in the project messages. Both payments are made
-          inside Tulio; paying an artist directly to skip a stage is not allowed.
-        </p>
-      </>
-    ),
-  },
-  refunds: {
-    title: 'Refunds, returns and disputes',
-    summary: 'What to do when something goes wrong.',
-    body: (
-      <>
-        <ul>
-          <li>
-            <b>Damaged or not as described</b> (originals and prints): tell the seller within 7 days of delivery, with photos. The seller offers a replacement or refund, and pays return
-            shipping if the fault is theirs.
-          </li>
-          <li>
-            <b>Change of mind:</b> each seller says on the listing whether they accept returns and for how long. If it is not stated, returns are not accepted for change of mind.
-          </li>
-          <li>
-            <b>Digital downloads:</b> non-refundable once downloaded, unless the file is corrupted, the wrong file, or does not match the listing.
-          </li>
-          <li>
-            <b>Commissions:</b> refunds follow the cancellation table in the commissions policy.
-          </li>
-          <li>
-            <b>Lost in transit:</b> the seller refunds or reships if tracking shows the item did not arrive.
-          </li>
-        </ul>
-        <h2>If you cannot agree</h2>
-        <ol>
-          <li>Message each other first, through the order or commission page.</li>
-          <li>Either side can open a case within 30 days of delivery.</li>
-          <li>Both sides add photos, messages and tracking. Tulio reviews within 5 business days.</li>
-          <li>We decide: full refund, partial refund, or release of payout. This does not affect your legal rights.</li>
-        </ol>
-        <p>Buyers who file a chargeback with their bank before using this process may have their account limited.</p>
-      </>
-    ),
-  },
+  protect,
+  selling,
+  commissions,
+  refunds,
   ai: {
     title: 'No AI-generated art',
     summary: 'Tulio only allows art made by people.',
@@ -218,7 +88,7 @@ export const LEGAL: Record<string, { title: string; summary: string; body: React
         <ul>
           <li>Every upload includes a confirmation that the work was made by the artist and is not AI-generated, and an answer to “How was it made?”: by hand, or digitally by me.</li>
           <li>Ordinary digital tools (brushes, layers, colour and lighting adjustments) are fine. Generating, filling in or replacing any part of an image with AI is not.</li>
-          <li>Commission artists may not use generative AI at any stage. If AI-made work is delivered, the buyer gets both payments back and the artist's account is reviewed for closure.</li>
+          <li>Commission artists may not use generative AI at any stage. If AI-made work is delivered, the buyer gets the full payment back and the artist's account is reviewed for closure.</li>
           <li>We may ask for process files (sketches, layers, work-in-progress photos) to check that a piece is human-made.</li>
           <li>
             Reported work is reviewed within 48 hours. A first offence means removal and a warning, and any sale payout for that work is held. Repeated or deliberate offences mean a

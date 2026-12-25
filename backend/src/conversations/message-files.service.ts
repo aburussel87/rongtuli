@@ -21,13 +21,13 @@ export class MessageFilesService {
     private readonly storage: StorageService,
   ) {}
 
-  /** Checks every file first, then stores them. On failure nothing is left behind. */
-  async store(files: Express.Multer.File[]): Promise<NewAttachment[]> {
+  /** Checks every file first, then stores them. On failure nothing is left behind. Evidence in cases uses this too. */
+  async store(files: Express.Multer.File[], folder: 'messages' | 'evidence' = 'messages'): Promise<NewAttachment[]> {
     const ready = await Promise.all(files.map((f) => this.prepare(f)));
     const stored: NewAttachment[] = [];
     try {
       for (const { ext, buffer, contentType, ...rest } of ready) {
-        const { path } = await this.storage.upload('messages', ext, buffer, contentType);
+        const { path } = await this.storage.upload(folder, ext, buffer, contentType);
         stored.push({ ...rest, path, size: buffer.length });
       }
       return stored;
@@ -56,6 +56,11 @@ export class MessageFilesService {
   async open(conversationId: string, id: string, evenDeleted: boolean) {
     const a = await this.prisma.messageAttachment.findFirst({ where: { id, message: { conversationId, ...(evenDeleted ? {} : { deletedAt: null }) } } });
     if (!a) throw new NotFoundException('File not found');
+    return this.read(a);
+  }
+
+  /** The caller has checked that the person may see it. */
+  async read(a: Pick<NewAttachment, 'path' | 'name' | 'kind'>) {
     const { buffer } = await this.storage.privateDownload(a.path);
     const kind = a.kind === 'IMAGE' ? sniffImage(buffer) : null;
     return { buffer, name: a.name, contentType: kind ? MIME_FOR[kind] : 'application/octet-stream', isImage: !!kind };

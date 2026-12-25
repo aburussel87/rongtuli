@@ -1,4 +1,4 @@
-/* Copied from frontend/src/components/picture by scripts/sync-loader.ts. Edit it there. */
+/* Copied from frontend/src/components/picture/index.tsx by scripts/sync-shared.ts. Edit it there. */
 'use client';
 import { useEffect, useRef } from 'react';
 import { unseal } from './unseal';

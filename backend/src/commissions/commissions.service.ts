@@ -5,18 +5,19 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Commission, CommissionAssetKind, CommissionStatus, Prisma } from '@prisma/client';
+import type { Commission, CommissionAssetKind, CommissionStatus, Pricing, Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { ConversationsService } from '../conversations/conversations.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PayoutsService } from '../payouts/payouts.service';
 import { RealtimeService } from '../realtime/realtime.service';
-import { SettingsService } from '../settings/settings.service';
+import { feesFor } from '../pricing/fees';
+import { PricingService } from '../pricing/pricing.service';
 import { StorageService } from '../storage/storage.service';
 import { assertImage, EXT_FOR, MIME_FOR, processPublicImage } from '../storage/image.util';
 import { ACTIVE_COMMISSION } from '../profiles/profiles.service';
 import { PUBLIC_MEMBER, can, type AuthUser } from '../common/interfaces/auth-user.interface';
-import { formatUsd, percentOf } from '../common/utils/money';
+import { formatUsd } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
 import type {
@@ -27,33 +28,33 @@ import type {
 } from './dto/commission.dto';
 
 const DAY = 86_400_000;
-export const BALANCE_DUE_DAYS = 14;
 export const REPLY_DAYS = 3;
-const LATE_GRACE_DAYS = 14;
-const HANDLING_FEE_PERCENT = 10;
 const MAX_REFERENCES = 5;
 
 const STAGES = [
   'Requested',
-  'Quote accepted',
-  'Deposit paid (50%)',
+  'Paid and held',
   'Sketch review',
   'Colour pass',
-  'Final preview',
-  'Final 50% paid',
+  'Delivered',
+  'Confirmed',
 ] as const;
 
 const STAGE_INDEX: Partial<Record<CommissionStatus, number>> = {
   REQUESTED: 1,
   QUOTED: 1,
-  ACCEPTED: 2,
-  IN_PROGRESS: 3,
-  SKETCH_REVIEW: 3,
-  COLOUR_PASS: 4,
+  ACCEPTED: 1,
+  IN_PROGRESS: 2,
+  SKETCH_REVIEW: 2,
+  COLOUR_PASS: 3,
   FINAL_PREVIEW: 5,
   DISPUTED: 5,
-  COMPLETED: 7,
+  COMPLETED: 6,
 };
+
+const SETTLED: CommissionStatus[] = ['COMPLETED', 'DECLINED', 'CANCELLED', 'DISPUTED'];
+/** Paid, and the money is still with Tulio: either side can open a case. */
+export const HELD_COMMISSION: CommissionStatus[] = ['IN_PROGRESS', 'SKETCH_REVIEW', 'COLOUR_PASS', 'FINAL_PREVIEW'];
 
 const person = { select: { id: true, username: true, displayName: true, avatarUrl: true, location: true } } as const;
 
@@ -76,7 +77,7 @@ export class CommissionsService {
     private readonly payments: PaymentsService,
     private readonly payouts: PayoutsService,
     private readonly realtime: RealtimeService,
-    private readonly settings: SettingsService,
+    private readonly pricing: PricingService,
     private readonly storage: StorageService,
   ) {}
 
@@ -94,6 +95,7 @@ export class CommissionsService {
         commissionsOpen: true,
         commissionSlots: true,
         commissionReplyDays: true,
+        sellingPausedAt: true,
         commissionPackages: {
           where: { isActive: true },
           orderBy: [{ position: 'asc' }, { priceCents: 'asc' }],
@@ -103,16 +105,14 @@ export class CommissionsService {
     });
     if (!artist) throw new NotFoundException('Artist not found');
     const active = await this.prisma.commission.count({ where: { artistId: artist.id, status: ACTIVE_COMMISSION } });
-    const { commissionPackages, ...rest } = artist;
-    const { commissionFeePercent } = await this.settings.get();
+    const { commissionPackages, sellingPausedAt, ...rest } = artist;
     return {
       ...rest,
+      // An artist whose plan lapsed takes no new orders.
+      commissionsOpen: artist.commissionsOpen && !sellingPausedAt,
       packages: commissionPackages,
       slotsLeft: Math.max(0, artist.commissionSlots - active),
-      depositPercent: 50,
       changeRoundsIncluded: 2,
-      platformFeePaidBy: 'artist',
-      commissionFeePercent,
     };
   }
 
@@ -158,13 +158,13 @@ export class CommissionsService {
     );
   }
 
-  async adminList(q: CommissionsQueryDto & { status?: CommissionStatus }) {
-    const where: Prisma.CommissionWhereInput = q.status ? { status: q.status } : {};
+  async adminList(page: number, limit: number, statuses?: CommissionStatus[]) {
+    const where: Prisma.CommissionWhereInput = statuses ? { status: { in: statuses } } : {};
     const [rows, total] = await Promise.all([
-      this.prisma.commission.findMany({ where, orderBy: { updatedAt: 'desc' }, ...skipTake(q.page, q.limit), include: { buyer: person, artist: person } }),
+      this.prisma.commission.findMany({ where, orderBy: { updatedAt: 'desc' }, ...skipTake(page, limit), include: { buyer: person, artist: person } }),
       this.prisma.commission.count({ where }),
     ]);
-    return paginate(rows, total, q.page, q.limit);
+    return paginate(rows, total, page, limit);
   }
 
   async get(user: AuthUser, id: string) {
@@ -172,10 +172,10 @@ export class CommissionsService {
     if (!c || (c.buyerId !== user.id && c.artistId !== user.id && !can(user, 'commissions'))) {
       throw new NotFoundException('Commission not found');
     }
-    return this.toDto(c, user);
+    return this.toDto(c, await this.pricing.get(), user);
   }
 
-  private toDto(c: CommissionRow, viewer: AuthUser) {
+  private toDto(c: CommissionRow, prices: Pricing, viewer: AuthUser) {
     const role = viewer.id === c.buyerId ? 'buyer' : viewer.id === c.artistId ? 'artist' : 'staff';
     const current = STAGE_INDEX[c.status];
     const stages = STAGES.map((label, i) => ({
@@ -191,10 +191,11 @@ export class CommissionsService {
                 ? 'current'
                 : 'upcoming',
     }));
-    const balanceDueAt = c.previewDeliveredAt ? new Date(c.previewDeliveredAt.getTime() + BALANCE_DUE_DAYS * DAY) : null;
     const isBuyer = role === 'buyer';
     const isArtist = role === 'artist';
-    const lateEnough = !!c.dueDate && Date.now() > c.dueDate.getTime() + LATE_GRACE_DAYS * DAY;
+    // Before paying: today's fees. Afterwards: what was fixed at payment.
+    const fees = c.quoteCents !== null && !c.paidAt ? feesFor(prices, c.quoteCents) : null;
+    const owedCents = Math.max(0, (c.quoteCents ?? 0) - c.paidCents);
 
     return {
       id: c.id,
@@ -208,8 +209,11 @@ export class CommissionsService {
       startingPriceCents: c.startingPriceCents,
       quoteCents: c.quoteCents,
       quoteNote: c.quoteNote,
-      depositCents: c.depositCents,
-      balanceCents: c.balanceCents,
+      paidCents: c.paidCents,
+      /** Still to pay. Zero once paid in full; only older commissions, which paid half first, owe the rest at the end. */
+      owedCents,
+      ...(isArtist ? {} : { buyerFeeCents: fees?.buyerCents ?? c.buyerFeeCents }),
+      ...(isBuyer ? {} : { artistFeeCents: fees?.sellerCents ?? c.platformFeeCents ?? 0 }),
       refundCents: c.refundCents,
       dueDate: c.dueDate,
       status: c.status,
@@ -221,13 +225,17 @@ export class CommissionsService {
         createdAt: c.createdAt,
         quotedAt: c.quotedAt,
         acceptedAt: c.acceptedAt,
-        depositPaidAt: c.depositPaidAt,
+        paidAt: c.paidAt,
         sketchDeliveredAt: c.sketchDeliveredAt,
         previewDeliveredAt: c.previewDeliveredAt,
-        balancePaidAt: c.balancePaidAt,
+        confirmedAt: c.confirmedAt,
         cancelledAt: c.cancelledAt,
       },
-      balanceDueAt,
+      // Silence counts as confirmed after this.
+      autoConfirmAt:
+        c.status === 'FINAL_PREVIEW' && c.previewDeliveredAt && owedCents === 0
+          ? new Date(c.previewDeliveredAt.getTime() + prices.autoConfirmDays * DAY)
+          : null,
       buyer: c.buyer,
       artist: c.artist,
       role,
@@ -248,30 +256,21 @@ export class CommissionsService {
         reviewSketch: isBuyer && c.status === 'SKETCH_REVIEW',
         requestChanges: isBuyer && c.status === 'SKETCH_REVIEW' && c.changeRoundsUsed < c.changeRoundsIncluded,
         uploadPreview: isArtist && ['COLOUR_PASS', 'FINAL_PREVIEW'].includes(c.status),
-        payBalance: isBuyer && c.status === 'FINAL_PREVIEW',
-        cancel: (isBuyer || isArtist) && !['COMPLETED', 'DECLINED', 'CANCELLED', 'DISPUTED'].includes(c.status),
+        confirm: isBuyer && c.status === 'FINAL_PREVIEW',
+        cancel: (isArtist && !SETTLED.includes(c.status)) || (isBuyer && !SETTLED.includes(c.status) && !c.paidAt),
         review: isBuyer && c.status === 'COMPLETED' && c.reviews.length === 0,
-        dispute:
-          (isBuyer || isArtist) &&
-          ['FINAL_PREVIEW', 'COMPLETED'].includes(c.status) &&
-          !c.disputes.some((d) => d.status === 'OPEN') &&
-          Date.now() - (c.previewDeliveredAt?.getTime() ?? 0) < 30 * DAY,
+        dispute: (isBuyer || isArtist) && HELD_COMMISSION.includes(c.status),
       },
-      cancelOutcome: this.cancelOutcome(c, role, lateEnough),
+      cancelOutcome: this.cancelOutcome(c, role),
     };
   }
 
-  /** What cancelling now would mean for the viewer, shown before they confirm (cancellation table). */
-  private cancelOutcome(c: Commission, role: string, artistLate: boolean): string | null {
+  /** What cancelling now would mean for the viewer, shown before they confirm. */
+  private cancelOutcome(c: Commission, role: string): string | null {
     if (!['buyer', 'artist'].includes(role)) return null;
-    if (!c.depositPaidAt) return 'Nothing has been charged, so nothing is owed.';
-    if (role === 'artist') return `The buyer's ${formatUsd(c.depositCents ?? 0)} deposit is refunded in full.`;
-    if (artistLate) return `The artist is more than ${LATE_GRACE_DAYS} days late, so your deposit is refunded in full.`;
-    if (!c.sketchDeliveredAt) {
-      const refund = (c.depositCents ?? 0) - percentOf(c.depositCents ?? 0, HANDLING_FEE_PERCENT);
-      return `Your deposit is refunded minus a ${HANDLING_FEE_PERCENT}% handling fee (${formatUsd(refund)} back).`;
-    }
-    return 'The sketch has been delivered, so the deposit is not refunded. No final payment is due.';
+    if (!c.paidAt) return 'Nothing has been charged, so nothing is owed.';
+    if (role === 'artist') return `The buyer gets everything back: ${formatUsd(c.paidCents + c.buyerFeeCents)}.`;
+    return null;
   }
 
   // ───────────── Buyer: request ─────────────
@@ -321,6 +320,41 @@ export class CommissionsService {
     return this.get(user, commission.id);
   }
 
+  /**
+   * A chosen job application becomes a commission that is already quoted, so paying, the work and
+   * any case run like every other commission. Called inside the transaction that picks the artist.
+   */
+  async createFromJob(
+    job: { posterId: string; title: string; description: string },
+    application: { artistId: string; priceCents: number; dueDate: Date; message: string },
+    artistName: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<string> {
+    const c = await tx.commission.create({
+      data: {
+        buyerId: job.posterId,
+        artistId: application.artistId,
+        packageName: 'Job',
+        title: job.title,
+        brief: job.description.slice(0, 3000),
+        intendedUse: 'COMMERCIAL',
+        startingPriceCents: application.priceCents,
+        quoteCents: application.priceCents,
+        quoteNote: application.message.slice(0, 1000),
+        dueDate: application.dueDate,
+        status: 'QUOTED',
+        quotedAt: new Date(),
+      },
+    });
+    await this.conversations.createForCommission(c.id, [job.posterId, application.artistId], tx);
+    await this.conversations.systemMessage(
+      c.id,
+      `${artistName} was chosen for the job “${job.title}” at ${formatUsd(application.priceCents)}. The work starts once it is paid; Tulio holds the payment until you both confirm.`,
+      tx,
+    );
+    return c.id;
+  }
+
   async addReferences(user: AuthUser, id: string, files: Express.Multer.File[]) {
     const c = await this.load(id);
     this.requireRole(user, c, 'buyer');
@@ -340,19 +374,13 @@ export class CommissionsService {
     this.requireStatus(c, ['REQUESTED', 'QUOTED']);
     const due = new Date(dto.dueDate);
     if (due.getTime() < Date.now() + DAY) throw new BadRequestException('The due date must be at least a day away');
-    const deposit = Math.round(dto.quoteCents / 2);
     await this.prisma.$transaction(async (tx) => {
-      await tx.commission.update({
-        where: { id },
-        data: {
-          status: 'QUOTED',
-          quoteCents: dto.quoteCents,
-          quoteNote: dto.note ? plainText(dto.note) : null,
-          dueDate: due,
-          depositCents: deposit,
-          balanceCents: dto.quoteCents - deposit,
-          quotedAt: new Date(),
-        },
+      await this.move(tx, c, {
+        status: 'QUOTED',
+        quoteCents: dto.quoteCents,
+        quoteNote: dto.note ? plainText(dto.note) : null,
+        dueDate: due,
+        quotedAt: new Date(),
       });
       await this.conversations.systemMessage(
         id,
@@ -369,14 +397,16 @@ export class CommissionsService {
     this.requireRole(user, c, 'artist');
     this.requireStatus(c, ['REQUESTED', 'QUOTED']);
     await this.prisma.$transaction(async (tx) => {
-      await tx.commission.update({ where: { id }, data: { status: 'DECLINED', declineReason: reason ?? null } });
+      await this.move(tx, c, { status: 'DECLINED', declineReason: reason ?? null });
       await this.conversations.systemMessage(id, `${user.displayName} declined the request.${reason ? ` “${reason}”` : ''}`, tx);
     });
     await this.notifyOther(user, c, `${user.displayName} declined your commission request (${c.title})`);
     return this.get(user, id);
   }
 
-  // ───────────── Buyer: accept & pay deposit ─────────────
+  // ───────────── Buyer: accept & pay ─────────────
+
+  /** The full price is paid now and held by Tulio until both sides confirm. */
 
   async accept(user: AuthUser, id: string) {
     const c = await this.load(id);
@@ -384,36 +414,54 @@ export class CommissionsService {
     this.requireStatus(c, ['QUOTED']);
     if (!user.adultConfirmed) throw new ForbiddenException('Confirm you are 18 or older to commission an artist');
     if (c.artistId) {
-      const artist = await this.prisma.user.findUnique({ where: { id: c.artistId }, select: { commissionSlots: true } });
+      const artist = await this.prisma.user.findUnique({ where: { id: c.artistId }, select: { commissionSlots: true, sellingPausedAt: true } });
+      if (artist?.sellingPausedAt) throw new ConflictException('This artist is not taking new orders right now');
       const active = await this.prisma.commission.count({ where: { artistId: c.artistId, status: ACTIVE_COMMISSION } });
       if (artist && active >= artist.commissionSlots) {
         throw new ConflictException('The artist’s slots filled up. Message them to arrange a start date.');
       }
     }
-    const payment = await this.payments.charge({
-      amountCents: c.depositCents!,
-      description: `Commission #${c.number} deposit`,
-      buyerId: user.id,
-    });
+    const quote = c.quoteCents!;
+    const fees = feesFor(await this.pricing.get(), quote);
+    const total = quote + fees.buyerCents;
+    const payment = await this.payments.charge({ amountCents: total, description: `Commission #${c.number}`, buyerId: user.id });
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       // Conditional update guards against a double click paying twice.
       const res = await tx.commission.updateMany({
-        where: { id, status: 'QUOTED' },
-        data: { status: 'IN_PROGRESS', acceptedAt: now, depositPaidAt: now },
+        where: { id, status: 'QUOTED', quoteCents: quote },
+        data: {
+          status: 'IN_PROGRESS',
+          acceptedAt: now,
+          paidAt: now,
+          paidCents: quote,
+          paymentRef: payment.ref,
+          buyerFeeCents: fees.buyerCents,
+          platformFeeCents: fees.sellerCents,
+          paymentFeeCents: fees.paymentCents,
+        },
       });
       if (res.count !== 1) throw new ConflictException('This quote changed. Refresh and try again.');
       await this.conversations.systemMessage(
         id,
-        `${user.displayName} accepted the quote and paid the ${formatUsd(c.depositCents!)} deposit (ref ${payment.ref.slice(0, 13)}…).`,
+        `${user.displayName} accepted the quote and paid ${formatUsd(quote)}. Tulio holds the payment until you both confirm the finished piece.`,
         tx,
       );
     }).catch(async (err) => {
-      await this.payments.refund(payment.ref, c.depositCents!, 'deposit failed');
+      await this.payments.refund(payment.ref, total, 'commission payment not recorded');
       throw err;
     });
-    await this.notifyOther(user, c, `Deposit paid for ${c.title}. You can start the sketch.`);
+    await this.notifyOther(user, c, `${c.title} is paid in full and held by Tulio. You can start the sketch.`);
     return this.get(user, id);
+  }
+
+  /**
+   * Moves a commission on, unless it changed since `c` was read: an upload takes a while, and meanwhile
+   * the buyer may have paid, or a case may have been opened or decided.
+   */
+  private async move(tx: Prisma.TransactionClient, c: { id: string; status: CommissionStatus }, data: Prisma.CommissionUpdateManyMutationInput) {
+    const res = await tx.commission.updateMany({ where: { id: c.id, status: c.status }, data });
+    if (res.count !== 1) throw new ConflictException('This commission changed. Refresh and try again.');
   }
 
   // ───────────── Artist: sketch ─────────────
@@ -423,15 +471,8 @@ export class CommissionsService {
     this.requireRole(user, c, 'artist');
     this.requireStatus(c, ['IN_PROGRESS', 'SKETCH_REVIEW']);
     await this.storeAsset(id, 'SKETCH', file, { maxSize: 2000 });
-    const first = !c.sketchDeliveredAt;
-    const { commissionFeePercent } = await this.settings.get();
     await this.prisma.$transaction(async (tx) => {
-      await tx.commission.update({
-        where: { id },
-        data: { status: 'SKETCH_REVIEW', sketchDeliveredAt: c.sketchDeliveredAt ?? new Date() },
-      });
-      // Policy: the artist's share of the deposit is paid when the sketch is delivered.
-      if (first) await this.payouts.forCommission(c, c.depositCents ?? 0, commissionFeePercent, 'deposit', tx);
+      await this.move(tx, c, { status: 'SKETCH_REVIEW', sketchDeliveredAt: c.sketchDeliveredAt ?? new Date() });
       await this.conversations.systemMessage(id, `${user.displayName} uploaded a sketch for review.`, tx);
     });
     await this.notifyOther(user, c, `Your sketch for ${c.title} is ready to review`);
@@ -443,7 +484,7 @@ export class CommissionsService {
     this.requireRole(user, c, 'buyer');
     this.requireStatus(c, ['SKETCH_REVIEW']);
     await this.prisma.$transaction(async (tx) => {
-      await tx.commission.update({ where: { id }, data: { status: 'COLOUR_PASS' } });
+      await this.move(tx, c, { status: 'COLOUR_PASS' });
       await this.conversations.systemMessage(id, `${user.displayName} approved the sketch. On to colour!`, tx);
     });
     await this.notifyOther(user, c, `${user.displayName} approved the sketch for ${c.title}`);
@@ -460,10 +501,7 @@ export class CommissionsService {
       );
     }
     await this.prisma.$transaction(async (tx) => {
-      await tx.commission.update({
-        where: { id },
-        data: { status: 'IN_PROGRESS', changeRoundsUsed: { increment: 1 } },
-      });
+      await this.move(tx, c, { status: 'IN_PROGRESS', changeRoundsUsed: { increment: 1 } });
       await this.conversations.systemMessage(
         id,
         `${user.displayName} asked for changes (round ${c.changeRoundsUsed + 1} of ${c.changeRoundsIncluded}): “${plainText(dto.note)}”`,
@@ -474,14 +512,14 @@ export class CommissionsService {
     return this.get(user, id);
   }
 
-  // ───────────── Artist: final preview ─────────────
+  // ───────────── Artist: deliver the finished piece ─────────────
 
   async uploadPreview(user: AuthUser, id: string, file: Express.Multer.File) {
     const c = await this.load(id);
     this.requireRole(user, c, 'artist');
     this.requireStatus(c, ['COLOUR_PASS', 'FINAL_PREVIEW']);
     const kind = assertImage(file);
-    // The untouched file is what the buyer pays the balance for; they see a watermarked preview until then.
+    // The buyer checks a watermarked preview; the untouched file is released when they confirm.
     const final = await this.storage.upload('commissions/finals', EXT_FOR[kind], file.buffer, MIME_FOR[kind]);
     const oldFinals = await this.prisma.commissionAsset.findMany({ where: { commissionId: id, kind: { in: ['FINAL', 'PREVIEW'] } } });
     await this.prisma.commissionAsset.create({ data: { commissionId: id, kind: 'FINAL', path: final.path } });
@@ -489,74 +527,84 @@ export class CommissionsService {
     await this.prisma.commissionAsset.deleteMany({ where: { id: { in: oldFinals.map((a) => a.id) } } });
     await this.storage.remove(oldFinals.map((a) => a.path));
 
+    const { autoConfirmDays } = await this.pricing.get();
     await this.prisma.$transaction(async (tx) => {
-      await tx.commission.update({ where: { id }, data: { status: 'FINAL_PREVIEW', previewDeliveredAt: new Date() } });
+      await this.move(tx, c, { status: 'FINAL_PREVIEW', previewDeliveredAt: new Date() });
       await this.conversations.systemMessage(
         id,
-        `${user.displayName} finished the piece! The remaining ${formatUsd(c.balanceCents ?? 0)} is due within ${BALANCE_DUE_DAYS} days; the full-resolution file is released once it's paid.`,
+        `${user.displayName} delivered the finished piece. Confirm it to get the full-resolution file, or open a case if it isn't what you agreed. Without an answer it counts as confirmed after ${autoConfirmDays} days.`,
         tx,
       );
     });
-    await this.notifyOther(user, c, `${c.title} is finished. Pay the balance to get the full-resolution file.`);
+    await this.notifyOther(user, c, `${c.title} is finished. Look at it and confirm to get the full-resolution file.`);
     return this.get(user, id);
   }
 
-  async payBalance(user: AuthUser, id: string) {
+  /** The buyer is happy: both sides have confirmed, so the artist is paid and the file is released. */
+  async confirm(user: AuthUser, id: string) {
     const c = await this.load(id);
     this.requireRole(user, c, 'buyer');
     this.requireStatus(c, ['FINAL_PREVIEW']);
-    const payment = await this.payments.charge({
-      amountCents: c.balanceCents!,
-      description: `Commission #${c.number} balance`,
-      buyerId: user.id,
-    });
-    const { commissionFeePercent } = await this.settings.get();
+    // Only commissions from before full payment up front still owe their second half.
+    const owed = Math.max(0, (c.quoteCents ?? 0) - c.paidCents);
+    const payment = owed ? await this.payments.charge({ amountCents: owed, description: `Commission #${c.number} balance`, buyerId: user.id }) : null;
+    try {
+      await this.complete(id, { paidNow: owed, message: `${user.displayName} confirmed the finished piece. The payment is released to the artist.` });
+    } catch (err) {
+      if (payment) await this.payments.refund(payment.ref, owed, 'balance not recorded');
+      throw err;
+    }
+    await this.notifyOther(user, c, `${user.displayName} confirmed ${c.title}. Your payment is released.`);
+    return this.get(user, id);
+  }
+
+  /** Releases the held payment to the artist, minus `refundCents` that went back to the buyer. */
+  async complete(id: string, { from = 'FINAL_PREVIEW', refundCents = 0, paidNow = 0, message }: { from?: CommissionStatus; refundCents?: number; paidNow?: number; message: string }) {
     await this.prisma.$transaction(async (tx) => {
+      // Conditional, so a double click or a case opened meanwhile can't release it twice.
       const res = await tx.commission.updateMany({
-        where: { id, status: 'FINAL_PREVIEW' },
-        data: { status: 'COMPLETED', balancePaidAt: new Date() },
+        where: { id, status: from },
+        data: {
+          status: 'COMPLETED',
+          confirmedAt: new Date(),
+          ...(paidNow ? { paidCents: { increment: paidNow } } : {}),
+          ...(refundCents ? { refundCents } : {}),
+        },
       });
       if (res.count !== 1) throw new ConflictException('This commission changed. Refresh and try again.');
-      await this.payouts.forCommission(c, c.balanceCents ?? 0, commissionFeePercent, 'balance', tx);
-      await this.conversations.systemMessage(id, `${user.displayName} paid the balance. The full-resolution file is released.`, tx);
-    }).catch(async (err) => {
-      await this.payments.refund(payment.ref, c.balanceCents!, 'balance failed');
-      throw err;
+      await this.payouts.forCommission(await tx.commission.findUniqueOrThrow({ where: { id } }), refundCents, tx);
+      await this.conversations.systemMessage(id, message, tx);
     });
-    await this.notifyOther(user, c, `${user.displayName} paid the balance for ${c.title}. Nice work!`);
-    return this.get(user, id);
   }
 
   // ───────────── Cancel ─────────────
 
+  /**
+   * Before payment either side can walk away. After it, the artist can still cancel (the buyer gets
+   * everything back), but a buyer who wants a refund opens a case: custom work is made for one person.
+   */
   async cancel(user: AuthUser, id: string, reason?: string) {
     const c = await this.load(id);
     const role = this.requireRole(user, c, 'either');
-    if (['COMPLETED', 'DECLINED', 'CANCELLED', 'DISPUTED'].includes(c.status)) {
-      throw new ConflictException('This commission can no longer be cancelled');
+    if (SETTLED.includes(c.status)) throw new ConflictException('This commission can no longer be cancelled');
+    if (role === 'buyer' && c.paidAt) {
+      throw new ConflictException('Paid commissions can only be refunded for a valid reason. Open a case and our team will decide.');
     }
-    let refund = 0;
-    const deposit = c.depositCents ?? 0;
-    if (c.depositPaidAt) {
-      const artistLate = !!c.dueDate && Date.now() > c.dueDate.getTime() + LATE_GRACE_DAYS * DAY;
-      if (role === 'artist' || artistLate) refund = deposit;
-      else if (!c.sketchDeliveredAt) refund = deposit - percentOf(deposit, HANDLING_FEE_PERCENT);
-      else refund = 0;
-    }
-    await this.payments.refund(null, refund, `commission #${c.number} cancelled by ${role}`);
+    const refund = c.paidAt ? c.paidCents + c.buyerFeeCents : 0;
     await this.prisma.$transaction(async (tx) => {
-      await tx.commission.update({
-        where: { id },
+      const res = await tx.commission.updateMany({
+        where: { id, status: c.status, paidCents: c.paidCents },
         data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason ?? null, refundCents: refund },
       });
-      // A full refund means the artist keeps nothing from the deposit.
-      if (refund === deposit && deposit > 0) await this.payouts.cancel({ commissionId: id }, tx);
+      if (res.count !== 1) throw new ConflictException('This commission changed. Refresh and try again.');
+      await this.payouts.cancel({ commissionId: id }, tx);
       await this.conversations.systemMessage(
         id,
-        `${user.displayName} cancelled the commission.${reason ? ` “${reason}”` : ''}${c.depositPaidAt ? ` Refund to buyer: ${formatUsd(refund)}.` : ''}`,
+        `${user.displayName} cancelled the commission.${reason ? ` “${reason}”` : ''}${refund ? ` ${formatUsd(refund)} goes back to the buyer.` : ''}`,
         tx,
       );
     });
+    await this.payments.refund(c.paymentRef, refund, `commission #${c.number} cancelled by ${role}`);
     await this.notifyOther(user, c, `${user.displayName} cancelled the commission ${c.title}`);
     return this.get(user, id);
   }
@@ -570,7 +618,7 @@ export class CommissionsService {
     const asset = await this.prisma.commissionAsset.findFirst({ where: { id: assetId, commissionId: id } });
     if (!asset) throw new NotFoundException('File not found');
     if (asset.kind === 'FINAL' && role === 'buyer' && c.status !== 'COMPLETED') {
-      throw new ForbiddenException('The full-resolution file is released once the balance is paid');
+      throw new ForbiddenException('The full-resolution file is released once you confirm the piece');
     }
     const file = await this.storage.privateDownload(asset.path);
     const ext = asset.path.split('.').pop() ?? 'webp';
@@ -600,10 +648,11 @@ export class CommissionsService {
       select: { id: true, buyerId: true, artistId: true, title: true },
     });
     for (const c of stale) {
-      await this.prisma.commission.update({
-        where: { id: c.id },
+      const { count } = await this.prisma.commission.updateMany({
+        where: { id: c.id, status: 'REQUESTED' },
         data: { status: 'DECLINED', declineReason: `The artist didn't reply within ${REPLY_DAYS} days` },
       });
+      if (!count) continue; // Answered in the meantime.
       await this.conversations.systemMessage(c.id, `This request expired: the artist didn't reply within ${REPLY_DAYS} days.`);
       await this.realtime.notify(c.buyerId, { text: `Your request “${c.title}” expired without a reply`, link: `/commissions/${c.id}` });
       this.realtime.usersChanged([c.buyerId, c.artistId], 'commissions');
@@ -611,25 +660,25 @@ export class CommissionsService {
     return stale.length;
   }
 
-  /** Balance unpaid 14 days after the preview: deposit kept, files not released (cancellation table). */
-  async expireUnpaidBalances(): Promise<number> {
-    const overdue = await this.prisma.commission.findMany({
-      where: { status: 'FINAL_PREVIEW', previewDeliveredAt: { lt: new Date(Date.now() - BALANCE_DUE_DAYS * DAY) } },
-      select: { id: true, buyerId: true, artistId: true, title: true },
+  /** Buyers who said nothing for the auto-confirm period after delivery count as satisfied. */
+  async confirmSilent(): Promise<number> {
+    const { autoConfirmDays } = await this.pricing.get();
+    const due = await this.prisma.commission.findMany({
+      where: { status: 'FINAL_PREVIEW', previewDeliveredAt: { lt: new Date(Date.now() - autoConfirmDays * DAY) } },
     });
-    for (const c of overdue) {
-      await this.prisma.commission.update({
-        where: { id: c.id },
-        data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: 'Balance not paid in time', refundCents: 0 },
-      });
-      await this.conversations.systemMessage(
-        c.id,
-        `The balance wasn't paid within ${BALANCE_DUE_DAYS} days, so the commission closed. The deposit isn't refunded and the artist may reuse the work.`,
-      );
-      await this.realtime.notify(c.buyerId, { text: `${c.title} closed: the balance wasn't paid in time`, link: `/commissions/${c.id}` });
-      await this.realtime.notify(c.artistId, { text: `${c.title} closed: the buyer didn't pay the balance`, link: `/commissions/${c.id}` });
+    let done = 0;
+    for (const c of due) {
+      // Half-paid ones from before full payment up front wait for the buyer: nobody is charged without asking.
+      if (c.paidCents < (c.quoteCents ?? 0)) continue;
+      const text = `${c.title} was confirmed automatically, ${autoConfirmDays} days after delivery`;
+      // A case opened this very moment wins.
+      if (!(await this.complete(c.id, { message: `${text}. The payment is released to the artist.` }).then(() => true, () => false))) continue;
+      done++;
+      await this.realtime.notify(c.buyerId, { text: `${text}. Your file is ready.`, link: `/commissions/${c.id}`, topic: 'commissions' });
+      await this.realtime.notify(c.artistId, { text: `${text}. Your payment is released.`, link: `/commissions/${c.id}`, topic: 'commissions' });
+      this.realtime.usersChanged([c.buyerId, c.artistId], 'commissions');
     }
-    return overdue.length;
+    return done;
   }
 
   // ───────────── Helpers ─────────────

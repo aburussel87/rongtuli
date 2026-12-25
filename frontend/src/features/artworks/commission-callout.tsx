@@ -8,7 +8,7 @@ export function CommissionCallout({ artist }: { artist: ArtworkDetail['artist'] 
     <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-good-soft p-4">
       <div className="min-w-0 flex-1">
         <p className="font-bold text-good">Want something made just for you?</p>
-        <p className="text-xs text-good/90">
+        <p className="text-xs text-good">
           {artist.displayName.split(' ')[0]}'s commissions are open
           {artist.commissionFromCents !== null && ` · from ${money(artist.commissionFromCents)}`}
         </p>

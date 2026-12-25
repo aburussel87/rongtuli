@@ -18,7 +18,7 @@ export function FeedPost({ art }: { art: FeedArt }) {
   const [suggested] = useState(art.suggested);
   const post = useSeen<HTMLElement>(art.id);
   return (
-    <article ref={post} className="card overflow-hidden">
+    <article ref={post} className="card reveal overflow-hidden">
       {suggested && <p className="px-4 pt-3 text-xs font-semibold text-muted sm:px-5">Suggested for you</p>}
       <header className="flex items-center gap-3 px-4 py-3 sm:px-5">
         <Link href={`/@${art.artist.username}`} className="flex min-w-0 flex-1 items-center gap-3">
@@ -38,9 +38,9 @@ export function FeedPost({ art }: { art: FeedArt }) {
           </Link>
         )}
       </header>
-      <Link href={`/art/${art.slug}`} className="block bg-surface-2" style={{ aspectRatio: `1 / ${Math.min(1.35, Math.max(0.56, ratio))}` }}>
+      <Link href={`/art/${art.slug}`} className="group block overflow-hidden bg-surface-2" style={{ aspectRatio: `1 / ${Math.min(1.35, Math.max(0.56, ratio))}` }}>
         {art.image && (
-          <Picture src={art.image.url} alt={art.title} className="h-full w-full object-cover" />
+          <Picture src={art.image.url} alt={art.title} className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.04]" />
         )}
       </Link>
       <div className="px-4 pb-4 pt-2 sm:px-5">

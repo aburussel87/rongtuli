@@ -2,6 +2,7 @@
 import { Check, Download } from '@/components/icons';
 import { date, money } from '@/lib/format';
 import type { CommissionDetail } from '@/lib/types';
+import { ProtectNote } from '@/features/protect/protect-note';
 import { FilePicker } from './file-picker';
 import { nextStepMessage } from './next-step';
 import type { CommissionState } from './use-commission';
@@ -24,6 +25,12 @@ export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; com
     <section className="card p-4 sm:p-5">
       <p className="rounded-2xl bg-primary-soft/70 px-4 py-3 text-sm font-medium text-ink">{nextStepMessage(c)}</p>
 
+      {(A.accept || c.status === 'FINAL_PREVIEW') && (
+        <ProtectNote className="mt-3">
+          {isBuyer ? 'We hold your payment and only release it to the artist when you confirm the finished piece.' : 'We hold the buyer’s payment for you and release it when they confirm the finished piece.'}
+        </ProtectNote>
+      )}
+
       {showcase && (
         <figure className="mt-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -38,7 +45,7 @@ export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; com
         {A.accept && (
           <button className="btn btn-primary" disabled={busy} onClick={() => act.mutate({ path: 'accept' })}>
             <Busy on={doing('accept')}>
-              Accept and pay {money(c.depositCents)} deposit
+              Accept and pay {money(c.owedCents + (c.buyerFeeCents ?? 0))}
             </Busy>
           </button>
         )}
@@ -61,11 +68,9 @@ export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; com
           </button>
         )}
         {A.uploadPreview && <FilePicker label="Upload final" busy={doing('preview')} disabled={busy} onPick={(file) => act.mutate({ path: 'preview', file })} />}
-        {A.payBalance && (
-          <button className="btn btn-primary" disabled={busy} onClick={() => act.mutate({ path: 'pay-balance' })}>
-            <Busy on={doing('pay-balance')}>
-              Pay {money(c.balanceCents)} and download
-            </Busy>
+        {A.confirm && (
+          <button className="btn btn-good" onClick={() => setModal('confirm')}>
+            <Check size={16} /> {c.owedCents > 0 ? `Confirm and pay ${money(c.owedCents)}` : 'Confirm and get the file'}
           </button>
         )}
         {final && (isBuyer || c.role === 'artist') && c.status === 'COMPLETED' && (

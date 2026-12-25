@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res, StreamableFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsISO8601, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import type { Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { sendPrivateFile } from '../common/utils/private-file';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { MAX_MESSAGE_FILES } from '../storage/upload.options';
 import { LIBRARY_KINDS, type LibraryKind } from './chat-library.service';
@@ -164,12 +165,6 @@ export class ConversationsController {
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const file = await this.conversations.attachment(user, id, attachmentId);
-    res.setHeader('Content-Type', file.contentType);
-    res.setHeader('Content-Disposition', `${file.isImage ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(file.name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`);
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    // A file never changes; the browser may keep it for a while, shared caches may not.
-    res.setHeader('Cache-Control', 'private, max-age=3600');
-    return new StreamableFile(file.buffer);
+    return sendPrivateFile(res, await this.conversations.attachment(user, id, attachmentId));
   }
 }

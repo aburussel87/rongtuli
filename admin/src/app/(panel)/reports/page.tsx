@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Filters, PageHeader, Pager, Select, StatusPill, TableCard, useList } from '@/components/admin';
-import { ErrorBox, PageLoader } from '@/components/ui';
+import { ChipFilter, ListView, PageHeader, StatusPill, TableCard, useList } from '@/components/admin';
+import { Briefcase, Bubble, Check, Close, Flag, Images, Mail, Menu, User } from '@/components/icons';
+import { Tabs } from '@/components/ui';
 import { humanize, REASON_LABEL, timeAgo } from '@/lib/format';
 
 interface Report {
@@ -18,6 +19,22 @@ interface Report {
   resolvedBy: { username: string } | null;
 }
 
+const TABS = [
+  { value: 'OPEN', label: 'Open', icon: Flag },
+  { value: 'RESOLVED', label: 'Resolved', icon: Check },
+  { value: 'DISMISSED', label: 'Dismissed', icon: Close },
+  { value: '', label: 'All', icon: Menu },
+];
+
+const TYPES = [
+  { value: '', label: 'All', icon: Menu },
+  { value: 'ARTWORK', label: 'Artworks', icon: Images },
+  { value: 'COMMENT', label: 'Comments', icon: Bubble },
+  { value: 'USER', label: 'Members', icon: User },
+  { value: 'MESSAGE', label: 'Messages', icon: Mail },
+  { value: 'JOB', label: 'Jobs', icon: Briefcase },
+];
+
 export default function ReportsPage() {
   const router = useRouter();
   const [status, setStatus] = useState('OPEN');
@@ -26,55 +43,42 @@ export default function ReportsPage() {
 
   return (
     <div>
-      <PageHeader title="Reports" sub="Oldest first is fairest: work from the bottom up. Reviews are due within 48 hours." />
-      <Filters>
-        <Select label="Status" value={status} onChange={setStatus} options={[['OPEN', 'Open'], ['RESOLVED', 'Resolved'], ['DISMISSED', 'Dismissed'], ['', 'All']]} />
-        <Select
-          label="Type"
-          value={targetType}
-          onChange={setTargetType}
-          options={[['', 'All types'], ['ARTWORK', 'Artworks'], ['COMMENT', 'Comments'], ['USER', 'Members'], ['MESSAGE', 'Messages']]}
-        />
-      </Filters>
-      <ErrorBox error={q.error} />
-      {q.isLoading ? (
-        <PageLoader />
-      ) : (
-        q.data && (
-          <>
-            <TableCard empty={q.data.data.length === 0}>
-              <thead>
-                <tr>
-                  <th>Reported</th>
-                  <th>Reason</th>
-                  <th>By</th>
-                  <th>When</th>
-                  <th>Status</th>
+      <PageHeader title="Reports" note="Oldest first is fairest: work from the bottom up. Reviews are due within 48 hours." />
+      <Tabs tabs={TABS} value={status} onChange={setStatus} />
+      <ChipFilter label="Type" options={TYPES} value={targetType} onChange={setTargetType} />
+      <ListView query={q}>
+        {(rows) => (
+          <TableCard empty={rows.length === 0}>
+            <thead>
+              <tr>
+                <th>Reported</th>
+                <th>Reason</th>
+                <th>By</th>
+                <th>When</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="cursor-pointer hover:bg-surface-2/50" onClick={() => router.push(`/reports/${r.id}`)}>
+                  <td className="main">
+                    <Link href={`/reports/${r.id}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>
+                      {r.targetLabel}
+                    </Link>
+                    <span className="block text-xs font-normal text-muted">{humanize(r.targetType)}</span>
+                  </td>
+                  <td data-label="Reason">{REASON_LABEL[r.reason] ?? r.reason}</td>
+                  <td data-label="By">{r.reporter ? `@${r.reporter.username}` : 'Deleted account'}</td>
+                  <td data-label="When">{timeAgo(r.createdAt)}</td>
+                  <td className="actions">
+                    <StatusPill status={r.status} />
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {q.data.data.map((r) => (
-                  <tr key={r.id} className="cursor-pointer hover:bg-surface-2/50" onClick={() => router.push(`/reports/${r.id}`)}>
-                    <td className="main">
-                      <Link href={`/reports/${r.id}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>
-                        {r.targetLabel}
-                      </Link>
-                      <span className="block text-xs font-normal text-muted">{humanize(r.targetType)}</span>
-                    </td>
-                    <td data-label="Reason">{REASON_LABEL[r.reason] ?? r.reason}</td>
-                    <td data-label="By">{r.reporter ? `@${r.reporter.username}` : 'Deleted account'}</td>
-                    <td data-label="When">{timeAgo(r.createdAt)}</td>
-                    <td className="actions">
-                      <StatusPill status={r.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </TableCard>
-            <Pager page={q.page} totalPages={q.data.meta.totalPages} total={q.data.meta.total} setPage={q.setPage} />
-          </>
-        )
-      )}
+              ))}
+            </tbody>
+          </TableCard>
+        )}
+      </ListView>
     </div>
   );
 }

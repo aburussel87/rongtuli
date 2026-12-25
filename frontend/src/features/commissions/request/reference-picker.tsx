@@ -15,7 +15,7 @@ export function ReferencePicker({ files, setFiles }: { files: File[]; setFiles: 
           <div key={i} className="relative h-20 w-20 overflow-hidden rounded-2xl shadow-[var(--shadow-soft)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={URL.createObjectURL(f)} alt="" className="h-full w-full object-cover" />
-            <button type="button" className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-bad" aria-label="Remove" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}>
+            <button type="button" className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-[#b4233a]" aria-label="Remove" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}>
               <Trash size={14} />
             </button>
           </div>

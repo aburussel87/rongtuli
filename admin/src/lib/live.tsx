@@ -19,7 +19,11 @@ const TOPIC_KEYS: Record<string, string[][]> = {
   commissions: [['commissions'], ['dashboard']],
   payouts: [['payouts'], ['dashboard']],
   discounts: [['discounts']],
-  settings: [['settings']],
+  // Prices and credit packs arrive under 'settings' too.
+  settings: [['settings'], ['pricing'], ['credit-packs'], ['dashboard']],
+  plan: [['plans'], ['pricing']],
+  promotions: [['promotions'], ['pricing'], ['dashboard']],
+  jobs: [['jobs'], ['dashboard']],
   staff: [['staff'], ['me'], ['audit']],
 };
 

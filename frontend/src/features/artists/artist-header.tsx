@@ -23,7 +23,7 @@ export function ArtistHeader({ p }: { p: Profile }) {
 
   return (
     <>
-      <div className="-mx-4 h-40 overflow-hidden bg-linear-to-br from-[#262a63] via-[#5546da] to-[#e2698d] sm:-mx-6 sm:h-56">
+      <div className="-mx-4 h-40 overflow-hidden paint-pan sm:-mx-6 sm:h-56 sm:rounded-t-[var(--radius-card)]">
         {p.bannerUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={p.bannerUrl} alt="" className="h-full w-full object-cover" />
@@ -31,12 +31,12 @@ export function ArtistHeader({ p }: { p: Profile }) {
       </div>
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end">
         <div className="-mt-12 shrink-0 sm:-mt-16">
-          <span className="block w-fit rounded-full ring-4 ring-page">
+          <span className="block w-fit rounded-full ring-4 ring-surface">
             <Avatar name={p.displayName} username={p.username} url={p.avatarUrl} size={112} />
           </span>
         </div>
         <div className="min-w-0 flex-1 sm:pb-1">
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{p.displayName}</h1>
+          <h1 className="break-words font-display text-2xl font-bold leading-tight tracking-tight sm:text-4xl">{p.displayName}</h1>
           <p className="text-sm text-muted">
             @{p.username}
             {p.location && ` · ${p.location}`} · Joined {new Date(p.joinedAt).getFullYear()}

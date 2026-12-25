@@ -1,11 +1,14 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import { PageHeader } from '@/components/layout/page-header';
+import { Gear } from '@/components/icons';
 import { ErrorBox, PageLoader } from '@/components/ui';
 import { DeviceList } from '@/features/devices/device-list';
 import { PushSettingsSection } from '@/features/push/push-settings-section';
 import { get } from '@/lib/api';
 import { AccountSection } from './account-section';
+import { AppearanceSection } from './appearance-section';
 import { CloseAccountSection } from './close-account-section';
 import { SettingsSection } from './settings-section';
 import type { MyProfile } from './types';
@@ -23,26 +26,37 @@ export function SettingsView() {
   const me = p.data;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="h1">Settings</h1>
-        <Link href={`/@${me.username}`} className="link text-sm">
-          View or edit your profile →
-        </Link>
+    <div>
+      <PageHeader
+        title="Settings"
+        icon={Gear}
+        action={
+          <Link href={`/@${me.username}`} className="link text-sm">
+            View or edit your profile →
+          </Link>
+        }
+      />
+
+      <div className="mb-5">
+        <AppearanceSection />
       </div>
-
-      <AccountSection me={me} refresh={refresh} />
-      <PushSettingsSection />
-
-      <SettingsSection title="Signing in" id="sign-in">
-        <p className="text-sm text-ink-2">
-          Tulio doesn&apos;t use passwords. You sign in with Google or with a one-time code sent to{' '}
-          <b className="break-all">{me.email}</b>.
-        </p>
-      </SettingsSection>
-
-      <DeviceList />
-      <CloseAccountSection />
+      {/* Two columns on wide screens, so the page fills the space beside the navbar. */}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+        <div className="min-w-0 space-y-5">
+          <AccountSection me={me} refresh={refresh} />
+          <PushSettingsSection />
+        </div>
+        <div className="min-w-0 space-y-5">
+          <SettingsSection title="Signing in" id="sign-in">
+            <p className="text-sm text-ink-2">
+              Tulio doesn&apos;t use passwords. You sign in with Google or with a one-time code sent to{' '}
+              <b className="break-all">{me.email}</b>.
+            </p>
+          </SettingsSection>
+          <DeviceList />
+          <CloseAccountSection />
+        </div>
+      </div>
     </div>
   );
 }

@@ -63,7 +63,7 @@ export function OtpInput({
           aria-invalid={invalid || undefined}
           maxLength={i === 0 ? length : 1}
           className={[
-            'h-14 w-11 rounded-2xl border-2 bg-white text-center text-2xl font-extrabold text-ink caret-primary outline-none transition sm:h-16 sm:w-13',
+            'h-14 w-11 rounded-2xl border-2 bg-surface text-center text-2xl font-extrabold text-ink caret-primary outline-none transition sm:h-16 sm:w-13',
             'shadow-[0_6px_16px_-10px_rgb(61_54_216/0.45)] focus:-translate-y-0.5 focus:border-primary focus:shadow-[0_10px_24px_-10px_rgb(61_54_216/0.6)]',
             invalid ? 'border-bad/70 bg-bad-soft/50' : d ? 'border-primary/40' : 'border-line',
             disabled ? 'opacity-60' : '',

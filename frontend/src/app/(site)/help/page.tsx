@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SUPPORT_EMAIL, jsonLd } from '@/lib/seo';
+import { PageHeader } from '@/components/layout/page-header';
+import { count, feeSentence, planPrice, type Pricing } from '@/lib/pricing';
+import { SUPPORT_EMAIL, getPricing, jsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Help',
@@ -10,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 // `a` is shown on the page; `text` is the same answer in plain words for search engines.
-const FAQ: { q: string; a: React.ReactNode; text: string }[] = [
+const faq = (p: Pricing): { q: string; a: React.ReactNode; text: string }[] => [
   {
     q: 'What is Tulio?',
     a: <>Tulio is an online marketplace and community for independent artists, based in Bangladesh and open to artists and art lovers everywhere. Artists share their work, sell originals, prints and digital downloads, and take commissions. Only human-made art is allowed. <Link href="/about">More about Tulio</Link>.</>,
@@ -23,8 +25,8 @@ const FAQ: { q: string; a: React.ReactNode; text: string }[] = [
   },
   {
     q: 'How much does Tulio charge artists?',
-    a: <>Posting is free. Tulio takes 10% when something sells, and 8% on commissions. The fee is shown on every order.</>,
-    text: 'Posting is free. Tulio takes 10% when something sells, and 8% on commissions. The fee is shown on every order.',
+    a: <>The artist plan is {planPrice(p)}. {feeSentence(p)} See <Link href="/legal/selling">all prices</Link>.</>,
+    text: `The artist plan is ${planPrice(p)}. ${feeSentence(p)}`,
   },
   {
     q: 'Who owns the copyright to art posted on Tulio?',
@@ -38,13 +40,28 @@ const FAQ: { q: string; a: React.ReactNode; text: string }[] = [
   },
   {
     q: 'How do commissions work?',
-    a: <>Send a request from an artist's profile. They reply with a price and date. Accept to pay a 50% deposit, approve the sketch, then pay the rest to download the final. See the <Link href="/legal/commissions">commission rules</Link>.</>,
-    text: "Send a request from an artist's profile. They reply with a price and date. Accept to pay a 50% deposit, approve the sketch, then pay the rest to download the final.",
+    a: <>Send a request from an artist's profile. They reply with a price and date. Accept and pay, approve the sketch, then confirm the finished piece to get the full file. Tulio holds your payment until you confirm. See the <Link href="/legal/commissions">commission rules</Link>.</>,
+    text: "Send a request from an artist's profile. They reply with a price and date. Accept and pay, approve the sketch, then confirm the finished piece to get the full file. Tulio holds your payment until you confirm.",
   },
   {
     q: 'When do I get paid?',
-    a: <>Payouts are scheduled when an order is delivered and paid 3 days later. Follow them in <Link href="/studio/payouts">Studio → Payouts</Link>.</>,
-    text: 'Payouts are scheduled when an order is delivered and paid 3 days later. Follow them in Studio, under Payouts.',
+    a: <>When the buyer confirms, or {count(p.autoConfirmDays, 'day')} after delivery if they say nothing. Follow it in <Link href="/studio/payouts">Studio → Payouts</Link>.</>,
+    text: `When the buyer confirms, or ${count(p.autoConfirmDays, 'day')} after delivery if they say nothing. Follow it in Studio, under Payouts.`,
+  },
+  {
+    q: 'What is Tulio Protect?',
+    a: <>When you buy, Tulio holds your payment and releases it to the artist only when you confirm that everything is as agreed. If it isn’t, open a case and we decide. <Link href="/legal/protect">How it works</Link>.</>,
+    text: 'When you buy, Tulio holds your payment and releases it to the artist only when you confirm that everything is as agreed. If it is not, open a case and Tulio decides.',
+  },
+  {
+    q: 'Can I pay or agree a deal outside Tulio?',
+    a: <>It is at your own risk. Tulio can’t hold the money, look at evidence or refund you, and repeated attempts can close an account. <Link href="/legal/protect#off-platform">Read why</Link>.</>,
+    text: 'It is at your own risk. Tulio cannot hold the money, look at evidence or refund you, and repeated attempts can close an account.',
+  },
+  {
+    q: 'How does the jobs board work?',
+    a: <>Post what you need for free on <Link href="/jobs">Jobs</Link>. Artists apply with a price and a date, and the one you choose starts a normal commission, protected like any other.</>,
+    text: 'Post what you need for free on the jobs board. Artists apply with a price and a date, and the one you choose starts a normal commission, protected like any other.',
   },
   {
     q: 'Where is my download?',
@@ -53,8 +70,8 @@ const FAQ: { q: string; a: React.ReactNode; text: string }[] = [
   },
   {
     q: "My order hasn't arrived or is damaged",
-    a: <>Message the artist first from the order page. If you can't agree, use “Problem with this order?” to open a case. Read the <Link href="/legal/refunds">refund policy</Link>.</>,
-    text: 'Message the artist first from the order page. If you cannot agree, use “Problem with this order?” to open a case.',
+    a: <>Message the artist first from the order page. If you can't agree, open a case before you confirm the order. Read the <Link href="/legal/refunds">refund policy</Link>.</>,
+    text: 'Message the artist first from the order page. If you cannot agree, open a case before you confirm the order.',
   },
   {
     q: 'I found AI art or stolen work',
@@ -78,26 +95,31 @@ const FAQ: { q: string; a: React.ReactNode; text: string }[] = [
   },
 ];
 
-const FAQ_DATA = {
+const faqData = (items: ReturnType<typeof faq>) => ({
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.text } })),
-};
+  mainEntity: items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.text } })),
+});
 
-export default function HelpPage() {
+export default async function HelpPage() {
+  const items = faq(await getPricing());
   return (
-    <div className="mx-auto max-w-3xl">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(FAQ_DATA) }} />
-      <h1 className="h1">Help</h1>
-      <p className="mt-1 text-muted">
-        Quick answers to common questions. Still stuck? Email{' '}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-primary">
-          {SUPPORT_EMAIL}
-        </a>
-        .
-      </p>
-      <div className="mt-6 space-y-3">
-        {FAQ.map((f) => (
+    <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqData(items)) }} />
+      <PageHeader
+        title="Help"
+        note={
+          <>
+            Quick answers to common questions. Still stuck? Email{' '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-primary">
+              {SUPPORT_EMAIL}
+            </a>
+            .
+          </>
+        }
+      />
+      <div className="space-y-3">
+        {items.map((f) => (
           <details key={f.q} className="card group p-5 [&_a]:font-semibold [&_a]:text-primary">
             <summary className="cursor-pointer list-none font-bold marker:hidden">
               <span className="flex items-center justify-between gap-3">

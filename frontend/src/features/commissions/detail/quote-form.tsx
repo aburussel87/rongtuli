@@ -3,10 +3,13 @@ import { useState } from 'react';
 import { Busy, Field } from '@/components/ui';
 import { dollarsToCents } from '@/lib/format';
 import type { CommissionDetail } from '@/lib/types';
+import { feeSentence } from '@/lib/pricing';
+import { usePricing } from '@/lib/use-pricing';
 import type { CommissionState } from './use-commission';
 
 /** Mounted each time the dialog opens, so it always starts from the current quote. */
 export function QuoteForm({ c, act }: { c: CommissionDetail; act: CommissionState['act'] }) {
+  const pricing = usePricing();
   const [quote, setQuote] = useState({
     price: String((c.quoteCents ?? c.startingPriceCents) / 100),
     due: c.dueDate?.slice(0, 10) ?? '',
@@ -31,7 +34,7 @@ export function QuoteForm({ c, act }: { c: CommissionDetail; act: CommissionStat
       <Field label="Note to the buyer (optional)">
         <textarea className="field" rows={3} maxLength={1000} value={quote.note} onChange={(e) => setQuote({ ...quote, note: e.target.value })} placeholder="What's included, sizes, file formats…" />
       </Field>
-      <p className="hint">The buyer pays 50% to start and 50% when the final is ready. Tulio's commission fee is taken from your payout.</p>
+      <p className="hint">The buyer pays the full price when they accept. Tulio holds it and releases it to you once they confirm the finished piece. {pricing && feeSentence(pricing)}</p>
       <button className="btn btn-primary w-full" disabled={act.isPending}>
         <Busy on={act.isPending}>
           Send quote

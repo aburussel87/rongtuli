@@ -6,7 +6,7 @@ export function CartSummary({ data, onCheckout }: { data: CartData; onCheckout: 
   const anyAvailable = data.items.some((i) => i.available);
   return (
     <aside className="min-w-0">
-      <div className="card sticky top-24 p-5">
+      <div className="card sticky top-22 p-5">
         <h2 className="h2 mb-3">Summary</h2>
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between">

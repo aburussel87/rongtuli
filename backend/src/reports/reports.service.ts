@@ -8,6 +8,7 @@ import { plainText } from '../common/utils/sanitize';
 import { truncate } from '../common/utils/string';
 import { MessageFilesService } from '../conversations/message-files.service';
 import { previewSelect, previewText } from '../conversations/message-view';
+import { JobModerationService } from '../job-board/job-moderation.service';
 import { ModerationService } from './moderation.service';
 import type { CreateReportDto, ReportsQueryDto, ResolveReportDto } from './reports.dto';
 
@@ -18,6 +19,7 @@ export class ReportsService {
     private readonly realtime: RealtimeService,
     private readonly moderation: ModerationService,
     private readonly messageFiles: MessageFilesService,
+    private readonly jobs: JobModerationService,
   ) {}
 
   /** Who owns the reported thing, and a label moderators can read even after it's removed. */
@@ -42,6 +44,11 @@ export class ReportsService {
         const m = await this.prisma.message.findUnique({ where: { id }, select: { senderId: true, ...previewSelect } });
         if (!m) throw new NotFoundException('Message not found');
         return { ownerId: m.senderId, label: `Message: ${truncate(previewText({ ...m, deletedAt: null }), 150)}` };
+      }
+      case 'JOB': {
+        const j = await this.prisma.jobPost.findUnique({ where: { id }, select: { posterId: true, title: true } });
+        if (!j) throw new NotFoundException('Job not found');
+        return { ownerId: j.posterId, label: `Job: ${j.title}`, link: `/jobs/${id}` };
       }
     }
   }
@@ -141,7 +148,7 @@ export class ReportsService {
         ownerId = null;
       }
       // Content removal applies to every action except dismiss; account steps escalate on top.
-      await this.removeContent(report.targetType, report.targetId);
+      await this.removeContent(report.targetType, report.targetId, dto.note);
       if (ownerId) {
         if (dto.action === 'remove') {
           await this.prisma.moderationAction.create({
@@ -185,7 +192,8 @@ export class ReportsService {
     return updated;
   }
 
-  private async removeContent(type: ReportTarget, id: string) {
+  private async removeContent(type: ReportTarget, id: string, note: string) {
+    if (type === 'JOB') await this.jobs.takeDown(id, note);
     if (type === 'ARTWORK') await this.prisma.artwork.updateMany({ where: { id }, data: { status: 'REMOVED' } });
     if (type === 'COMMENT') {
       const hidden = await this.prisma.comment.updateManyAndReturn({ where: { id }, data: { isHidden: true }, select: { artworkId: true } });

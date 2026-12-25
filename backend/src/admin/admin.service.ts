@@ -2,6 +2,8 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import type { Prisma } from '@prisma/client';
 import { ArtworkPicturesService } from '../artworks/artwork-pictures.service';
 import { PrismaService } from '../database/prisma.service';
+import { PayoutsService } from '../payouts/payouts.service';
+import { RevenueService } from '../pricing/revenue.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { ModerationService } from '../reports/moderation.service';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
@@ -21,6 +23,8 @@ export class AdminService {
     private readonly moderation: ModerationService,
     private readonly realtime: RealtimeService,
     private readonly pictures: ArtworkPicturesService,
+    private readonly revenue: RevenueService,
+    private readonly payouts: PayoutsService,
   ) {}
 
   /** Staff home page: everything that needs attention, in one round of parallel queries. */
@@ -34,11 +38,14 @@ export class AdminService {
       published,
       orders30,
       gmv30,
-      fees30,
+      revenue30,
       openReports,
       openDisputes,
       activeCommissions,
       pendingPayouts,
+      heldCents,
+      openJobs,
+      adsToReview,
       recentReports,
       recentOrders,
     ] = await Promise.all([
@@ -48,11 +55,14 @@ export class AdminService {
       this.prisma.artwork.count({ where: { status: 'PUBLISHED' } }),
       this.prisma.order.count({ where: { ...sold, createdAt: { gte: since30 } } }),
       this.prisma.order.aggregate({ where: { ...sold, createdAt: { gte: since30 } }, _sum: { totalCents: true } }),
-      this.prisma.payout.aggregate({ where: { status: { not: 'CANCELLED' }, createdAt: { gte: since30 } }, _sum: { feeCents: true } }),
+      this.revenue.last30Days(),
       this.prisma.report.count({ where: { status: 'OPEN' } }),
       this.prisma.dispute.count({ where: { status: 'OPEN' } }),
       this.prisma.commission.count({ where: { status: { in: ['IN_PROGRESS', 'SKETCH_REVIEW', 'COLOUR_PASS', 'FINAL_PREVIEW'] } } }),
       this.prisma.payout.aggregate({ where: { status: { in: ['PENDING', 'HELD'] } }, _sum: { amountCents: true }, _count: true }),
+      this.payouts.heldFor(),
+      this.prisma.jobPost.count({ where: { status: 'OPEN' } }),
+      this.prisma.promotion.count({ where: { status: 'REVIEW' } }),
       this.prisma.report.findMany({
         where: { status: 'OPEN' },
         orderBy: { createdAt: 'desc' },
@@ -81,7 +91,10 @@ export class AdminService {
       publishedArtworks: published,
       orders30d: orders30,
       gmv30dCents: gmv30._sum.totalCents ?? 0,
-      fees30dCents: fees30._sum.feeCents ?? 0,
+      revenue30d: revenue30,
+      heldCents,
+      openJobs,
+      adsToReview,
       openReports,
       openDisputes,
       activeCommissions,

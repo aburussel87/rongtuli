@@ -7,7 +7,7 @@ import type { Order } from '@/lib/types';
 
 export type OrderSide = 'buyer' | 'seller';
 
-type OrderModal = null | 'ship' | 'cancel' | 'review' | 'dispute';
+type OrderModal = null | 'ship' | 'cancel' | 'review' | 'dispute' | 'confirm';
 
 /** One order plus everything that can be done to it. `text` is the note typed in the open dialog. */
 export function useOrder(id: string) {
@@ -17,14 +17,14 @@ export function useOrder(id: string) {
   const [text, setText] = useState('');
   const query = useQuery({ queryKey: ['order', id], queryFn: () => get<Order>(`/orders/${id}`) });
   const act = useMutation({
-    mutationFn: ({ path, body }: { path: string; body?: unknown }) => (path === 'dispute' ? post('/disputes', body) : post(`/orders/${id}/${path}`, body)),
+    mutationFn: ({ path, body }: { path: string; body?: unknown }) => post(`/orders/${id}/${path}`, body),
     onSuccess: (_d, v) => {
       const msgs: Record<string, string> = {
         ship: 'Marked as shipped. The buyer has been told.',
-        received: 'Thanks! The artist will be paid.',
+        delivered: 'Marked as delivered. The buyer can now confirm it.',
+        confirm: 'Confirmed. The artist gets paid.',
         cancel: 'Order cancelled and refunded',
         review: 'Thanks for your review!',
-        dispute: 'Case opened. Support will be in touch.',
       };
       toast(msgs[v.path] ?? 'Done', { tone: 'good' });
       setModal(null);

@@ -109,10 +109,10 @@ export class CommissionsController {
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  @Post('commissions/:id/pay-balance')
+  @Post('commissions/:id/confirm')
   @HttpCode(200)
-  payBalance(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
-    return this.commissions.payBalance(user, id);
+  confirm(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.commissions.confirm(user, id);
   }
 
   @Post('commissions/:id/cancel')

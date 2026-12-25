@@ -11,6 +11,7 @@ import {
 import type { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
 import { isStaff } from '../common/interfaces/auth-user.interface';
+import { PUBLIC_ARTWORK } from '../artworks/visible';
 import { PrismaService } from '../database/prisma.service';
 import { artworkRoom, roleRoom, sessionRoom, STAFF_ROOM, userRoom, type CommentTypingPayload, type DeliveredPayload, type PresencePayload, type TypingPayload } from './realtime.types';
 
@@ -194,7 +195,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     const watching = { id, ready: false, canComment: false, typingAt: 0 };
     st.artwork = watching;
     const artwork = await this.prisma.artwork.findFirst({
-      where: { id, OR: [{ status: 'PUBLISHED', artist: { isActive: true } }, { artistId: st.userId }] },
+      where: { id, OR: [PUBLIC_ARTWORK, { artistId: st.userId }] },
       select: { allowComments: true },
     });
     // The tab may have moved on, or closed, meanwhile.

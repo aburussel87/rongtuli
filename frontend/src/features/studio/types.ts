@@ -3,6 +3,8 @@ import type { OrderStatus, Person } from '@/lib/types';
 export interface StudioSummary {
   earnedThisMonthCents: number;
   pendingPayoutCents: number;
+  /** Paid by buyers and held until they confirm. */
+  heldCents: number;
   ordersToShip: number;
   newCommissionRequests: number;
   profileViews30d: number;

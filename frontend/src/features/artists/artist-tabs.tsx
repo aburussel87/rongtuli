@@ -10,9 +10,9 @@ export function CommissionsTab({ p }: { p: Profile }) {
       <ol className="list-decimal space-y-1 pl-5">
         <li>You send a brief, references and how you'll use the piece.</li>
         <li>{p.displayName.split(' ')[0]} replies within {p.commissions.replyDays} days with a final quote.</li>
-        <li>You pay a 50% deposit to start.</li>
+        <li>You accept the quote and pay. Tulio holds the money.</li>
         <li>You review a sketch: two rounds of changes are included.</li>
-        <li>You pay the last 50% and get the full-resolution file (or the piece ships).</li>
+        <li>You confirm the finished piece: the artist is paid and you get the full-resolution file.</li>
       </ol>
       <Link href="/legal/commissions" className="link mt-3 inline-block">
         Cancellation and refund rules

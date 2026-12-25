@@ -84,7 +84,7 @@ function MessageToast({ toast: t, from, onClose }: { toast: Toast; from: ToastSe
   return (
     <div
       role="status"
-      className="toast-in pointer-events-auto relative w-full max-w-sm rounded-2xl border border-line bg-white shadow-xl shadow-primary/10"
+      className="toast-in pointer-events-auto relative w-full max-w-sm rounded-2xl border border-line bg-surface shadow-xl shadow-primary/10"
     >
       {t.link ? (
         <Link href={t.link} onClick={onClose} className="flex items-center gap-3 rounded-2xl p-3 hover:bg-surface" aria-label={`New message from ${from.displayName}. Open chat`}>

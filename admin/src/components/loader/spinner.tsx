@@ -1,4 +1,4 @@
-/* Copied from frontend/src/components/loader by scripts/sync-loader.ts. Edit it there. */
+/* Copied from frontend/src/components/loader/spinner.tsx by scripts/sync-shared.ts. Edit it there. */
 /** The small one, inside buttons and lines of text: a brush stroke in the text's own colour. */
 export function Spinner({ className = '' }: { className?: string }) {
   const stroke = 'M3 15C6 7 10 7 11 12S16 18 20 9';

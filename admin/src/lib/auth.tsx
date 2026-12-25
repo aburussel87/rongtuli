@@ -20,6 +20,9 @@ export type Permission =
   | 'orders.refund'
   | 'payouts'
   | 'discounts'
+  | 'pricing'
+  | 'promotions'
+  | 'jobs'
   | 'settings'
   | 'audit';
 

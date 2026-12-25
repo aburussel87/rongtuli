@@ -31,7 +31,7 @@ export function CodeStep({ signIn, joining }: { signIn: EmailSignIn; joining: bo
       <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
         <MailIcon />
       </span>
-      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-[32px]">Check your email</h1>
+      <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight sm:text-[34px]">Check your email</h1>
       <p className="mt-2 text-[15px] text-muted">
         Enter the {codeLength}-digit code we sent to{' '}
         <button

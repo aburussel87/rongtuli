@@ -21,7 +21,7 @@ interface Payout {
 }
 
 const STATUS: Record<Payout['status'], { label: string; tone: string }> = {
-  PENDING: { label: 'Scheduled', tone: 'bg-primary-soft text-primary' },
+  PENDING: { label: 'On its way', tone: 'bg-primary-soft text-primary' },
   HELD: { label: 'On hold', tone: 'bg-warn-soft text-warn' },
   PAID: { label: 'Paid', tone: 'bg-good-soft text-good' },
   CANCELLED: { label: 'Cancelled', tone: 'bg-surface-2 text-muted' },
@@ -31,7 +31,7 @@ export function StudioPayouts() {
   const [page, setPage] = useState(1);
   const q = useQuery({
     queryKey: ['payouts', page],
-    queryFn: () => get<Paginated<Payout> & { totals: Record<string, number> }>(`/studio/payouts${qs({ page, limit: 20 })}`),
+    queryFn: () => get<Paginated<Payout> & { totals: Record<string, number>; heldCents: number }>(`/studio/payouts${qs({ page, limit: 20 })}`),
     placeholderData: keepPreviousData,
   });
   if (q.isLoading) return <PageLoader />;
@@ -39,16 +39,16 @@ export function StudioPayouts() {
   const t = q.data.totals;
   return (
     <div>
-      <h1 className="h1">Payouts</h1>
+      <h2 className="h2">Payouts</h2>
       <p className="mt-1 max-w-2xl text-sm text-muted">
-        Money from a sale is scheduled once the order is delivered and paid out a few days later. Payouts are paused while a support case is open.{' '}
-        <Link href="/legal/selling#fees" className="link">
-          Fees and timing
+        Buyers pay first and Tulio holds the money. It is released to you when the buyer confirms, or when they stay silent long enough.{' '}
+        <Link href="/legal/protect" className="link">
+          How Tulio Protect works
         </Link>
       </p>
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-        <Stat label="Scheduled" value={money(t.PENDING ?? 0)} />
-        <Stat label="On hold" value={money(t.HELD ?? 0)} />
+        <Stat label="Held by Tulio" value={money(q.data.heldCents + (t.HELD ?? 0))} />
+        <Stat label="On its way" value={money(t.PENDING ?? 0)} />
         <Stat label="Paid to you" value={money(t.PAID ?? 0)} />
       </div>
       <div className="mt-6">
@@ -80,7 +80,7 @@ export function StudioPayouts() {
                           p.description
                         )}
                       </td>
-                      <td data-label="Fee">−{money(p.feeCents)}</td>
+                      <td data-label="Fee">{p.feeCents ? `−${money(p.feeCents)}` : 'None'}</td>
                       <td data-label="Amount" className="font-semibold">
                         {money(p.amountCents)}
                       </td>

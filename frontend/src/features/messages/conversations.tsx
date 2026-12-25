@@ -26,10 +26,10 @@ export function Conversations({ activeId }: { activeId?: string }) {
   const shown = list.data?.filter((c) => !words || [c.with[0]?.displayName, c.with[0]?.username, c.commission?.title].some((t) => t?.toLowerCase().includes(words)));
 
   return (
-    <div className="-mx-4 -mt-6 flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] overflow-hidden bg-white font-chat sm:mx-0 sm:mt-0 sm:h-[calc(100dvh-10.5rem)] sm:rounded-2xl sm:border sm:border-line lg:-mb-10 lg:h-[calc(100dvh-7rem)]">
+    <div className="-mx-4 -mt-6 flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] overflow-hidden bg-surface font-chat sm:mx-0 sm:mt-0 sm:h-[calc(100dvh-10.5rem)] sm:rounded-[var(--radius-card)] sm:border sm:border-line lg:h-(--panel-h)">
       <aside className={`w-full min-w-0 flex-col border-line md:w-80 md:shrink-0 md:border-r lg:w-72 xl:w-80 2xl:w-96 ${activeId ? 'hidden md:flex' : 'flex'}`}>
         <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
-          <h1 className="font-sans text-2xl font-extrabold tracking-tight">Chats</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tight">Chats</h1>
           <button type="button" className="grid size-10 place-items-center rounded-full hover:bg-surface-2" onClick={() => setNewChat(true)} aria-label="New chat" title="New chat">
             <SquarePen />
           </button>
@@ -42,7 +42,7 @@ export function Conversations({ activeId }: { activeId?: string }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search chats…"
-            className="h-10 w-full rounded-xl border border-line bg-surface pl-10 pr-3 text-sm outline-none focus:border-primary focus:bg-white pointer-coarse:text-base"
+            className="h-10 w-full rounded-xl border border-line bg-page pl-10 pr-3 text-sm outline-none focus:border-primary focus:bg-surface pointer-coarse:text-base"
           />
         </label>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
@@ -75,13 +75,13 @@ export function Conversations({ activeId }: { activeId?: string }) {
       {activeId ? (
         // Phones: over the site's header and bottom bar, and above the keyboard.
         <section
-          className="flex min-w-0 flex-1 flex-col bg-white pb-[env(safe-area-inset-bottom)] max-md:fixed max-md:inset-x-0 max-md:top-(--top,0px) max-md:z-45 max-md:h-(--height,100dvh) md:pb-0"
+          className="flex min-w-0 flex-1 flex-col bg-surface pb-[env(safe-area-inset-bottom)] max-md:fixed max-md:inset-x-0 max-md:top-(--top,0px) max-md:z-45 max-md:h-(--height,100dvh) md:pb-0"
           style={area && ({ '--top': `${area.top}px`, '--height': `${area.height}px` } as CSSProperties)}
         >
           <ThreadView key={activeId} id={activeId} backHref="/messages" showCommission />
         </section>
       ) : (
-        <section className="hidden min-w-0 flex-1 place-items-center bg-surface p-6 text-center md:grid">
+        <section className="hidden min-w-0 flex-1 place-items-center bg-page p-6 text-center md:grid">
           <div>
             <span className="mx-auto grid size-16 place-items-center rounded-full bg-primary-soft text-primary">
               <Bubble size={32} />

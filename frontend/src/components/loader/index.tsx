@@ -6,7 +6,7 @@ import { Spinner } from './spinner';
  * Every loading state of the site and the admin panel comes from this folder:
  *   picture.tsx  the animated picture      spinner.tsx  the small one for buttons
  *   loader.css   how loaders fade in       index.tsx    the sizes and places they are used in
- * Edit it in frontend/ only. The admin panel copies it (admin/scripts/sync-loader.ts).
+ * Edit it in frontend/ only. The admin panel copies it (admin/scripts/sync-shared.ts).
  */
 export { Spinner };
 

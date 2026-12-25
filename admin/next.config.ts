@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants';
-import { syncLoader } from './scripts/sync-loader';
+import { syncShared } from './scripts/sync-shared';
 
 // The panel talks to the API through its own origin (/api/* is proxied), so the session cookie
 // stays first-party. Only the WebSocket connects to the API origin directly.
@@ -32,7 +32,7 @@ const config: NextConfig = {
 };
 
 export default function nextConfig(phase: string): NextConfig {
-  if (phase === PHASE_DEVELOPMENT_SERVER) syncLoader({ keep: true });
-  if (phase === PHASE_PRODUCTION_BUILD) syncLoader();
+  if (phase === PHASE_DEVELOPMENT_SERVER) syncShared({ keep: true });
+  if (phase === PHASE_PRODUCTION_BUILD) syncShared();
   return config;
 }

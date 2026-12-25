@@ -18,11 +18,15 @@ const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? 'http://localhost:4000'
 const TOPIC_KEYS: Record<string, string[][]> = {
   notifications: [['counts'], ['notifications']],
   messages: [['counts'], ['conversations'], ['thread'], ['library']],
-  orders: [['orders'], ['order'], ['studio']],
-  commissions: [['commissions'], ['commission'], ['studio']],
+  orders: [['orders'], ['order'], ['studio'], ['dispute']],
+  commissions: [['commissions'], ['commission'], ['studio'], ['dispute']],
   cart: [['cart'], ['counts']],
   artworks: [['feed']],
   payouts: [['studio'], ['payouts']],
+  disputes: [['dispute']],
+  plan: [['plan'], ['credits']],
+  promotions: [['promotions']],
+  jobs: [['jobs'], ['job']],
 };
 
 /** A connection attempt that hasn't worked after this long is started again. */
