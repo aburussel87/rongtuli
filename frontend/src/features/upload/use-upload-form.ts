@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
 import { api, get, post } from '@/lib/api';
+import type { Plan } from '@/features/plan/types';
 import { useMe } from '@/lib/auth';
 import { IMAGE_TYPES, MAX_IMAGE_MB } from '@/lib/images';
 import { useToast } from '@/lib/toast';
@@ -23,7 +24,9 @@ export function useUploadForm() {
   const [form, setForm] = useState<UploadFields>(initialFields);
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<unknown>(null);
+
+  // Editing is always possible; new work needs a paid plan (or a time when the plan is free).
+  const plan = useQuery({ queryKey: ['plan'], queryFn: () => get<Plan>('/plan'), enabled: !!me && !editId });
 
   const existing = useQuery({
     queryKey: ['artwork-edit', editId],
@@ -55,8 +58,13 @@ export function useUploadForm() {
     setFiles((cur) => [...cur, ...accepted].slice(0, 8 - existingImages.length));
   };
 
+  // The form is long: errors pop up, so they are seen wherever the page is scrolled.
+  const fail = (e: unknown) => {
+    toast((e as Error).message, { tone: 'bad' });
+    setBusy(null);
+  };
+
   async function save(publish: boolean) {
-    setError(null);
     try {
       if (!form.confirmed) throw new Error('Please confirm you made this work yourself and it is not AI-generated.');
       if (publish && files.length === 0 && existingImages.length === 0) throw new Error('Add at least one image before publishing.');
@@ -86,13 +94,10 @@ export function useUploadForm() {
         toast(publish ? 'Published! Your followers can see it now.' : 'Saved', { tone: 'good' });
         router.push(`/art/${art.slug}`);
       };
-      if (listings.length > 0) gate(() => void run().catch((e) => { setError(e); setBusy(null); }));
+      if (listings.length > 0) gate(() => void run().catch(fail));
       else await run();
     } catch (e) {
-      setError(e);
-      setBusy(null);
-      // Draft was created but a later step failed: continue in edit mode so nothing is lost.
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      fail(e);
     }
   }
 
@@ -116,7 +121,7 @@ export function useUploadForm() {
     }
   };
 
-  return { editId, loading, existing, existingImages, form, set, files, setFiles, previews, addFiles, busy, error, save, removeExisting, uploadDownloadFile, dialog };
+  return { editId, loading, plan, existing, existingImages, form, set, files, setFiles, previews, addFiles, busy, save, removeExisting, uploadDownloadFile, dialog };
 }
 
 export type UploadState = ReturnType<typeof useUploadForm>;

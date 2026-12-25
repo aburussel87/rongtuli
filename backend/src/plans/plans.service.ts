@@ -1,13 +1,13 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
-import { formatUsd } from '../common/utils/money';
+import { formatMoney } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { PrismaService } from '../database/prisma.service';
 import { PaymentsService } from '../payments/payments.service';
-import { addMonths } from '../pricing/launch';
 import { PricingService } from '../pricing/pricing.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { addMonths } from './add-months';
 import { planState, type PlanState } from './plan-state';
 
 /** Members who sell: something listed for sale, or commissions open. Buyers never need a plan. */
@@ -32,7 +32,7 @@ export class PlansService {
   async mine(user: AuthUser) {
     const [me, prices, history] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { createdAt: true, plan: true } }),
-      this.pricing.get(),
+      this.pricing.regular(),
       this.prisma.planPayment.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, take: 24 }),
     ]);
     const state = planState(prices, me.plan, me.createdAt);
@@ -45,6 +45,17 @@ export class PlansService {
     };
   }
 
+  /** Uploading needs a paid plan, or a time when the plan is free. */
+  async assertCanUpload(user: AuthUser) {
+    const [me, prices] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { createdAt: true, plan: true } }),
+      this.pricing.regular(),
+    ]);
+    if (planState(prices, me.plan, me.createdAt).status === 'PAUSED') {
+      throw new ForbiddenException(`Pay for your artist plan (${formatMoney(prices.monthlyCents)} a month) to upload art.`);
+    }
+  }
+
   /** One month at a time, and only the next one: a payment can't run years ahead. */
   private payable(state: PlanState, now = Date.now()): boolean {
     if (state.status === 'GRACE' || state.status === 'PAUSED') return true;
@@ -53,7 +64,7 @@ export class PlansService {
 
   async pay(user: AuthUser) {
     const me = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { createdAt: true, plan: true } });
-    const prices = await this.pricing.get();
+    const prices = await this.pricing.regular();
     const now = new Date();
     const state = planState(prices, me.plan, me.createdAt, now);
     if (state.status === 'FREE') throw new BadRequestException('Your plan is free right now. There is nothing to pay.');
@@ -109,7 +120,7 @@ export class PlansService {
    * once. Run by the timed jobs and whenever staff change prices.
    */
   async sync(): Promise<number> {
-    const prices = await this.pricing.get();
+    const prices = await this.pricing.regular();
     const now = new Date();
     // Free for everyone: only bring back whoever is still paused.
     if (planState(prices, null, new Date(0), now).status === 'FREE') {
@@ -147,11 +158,11 @@ export class PlansService {
     const soon = state.status === 'ACTIVE' && !state.cancelled && +state.until! - +now < 3 * 86_400_000;
     const [key, text] =
       state.status === 'PAUSED'
-        ? ['paused', 'Your works for sale are hidden and new orders are paused. Pay for your plan to bring them back.']
+        ? ['paused', 'Your plan is not paid. Works for sale are hidden, new orders are paused and you can’t upload. Pay to bring everything back.']
         : state.status === 'GRACE'
-          ? ['grace', `Your plan payment of ${formatUsd(monthlyCents)} is due. Pay before ${day(state.until!)} to keep selling.`]
+          ? ['grace', `Your plan payment of ${formatMoney(monthlyCents)} is due. Pay before ${day(state.until!)} to keep selling.`]
           : soon
-            ? ['soon', `Your plan renews on ${day(state.until!)}: ${formatUsd(monthlyCents)} for the next month.`]
+            ? ['soon', `Your plan renews on ${day(state.until!)}: ${formatMoney(monthlyCents)} for the next month.`]
             : [null, ''];
     if (!key) return;
     const mark = `${key}:${state.dueAt ? day(state.dueAt) : ''}`;
@@ -177,7 +188,7 @@ export class PlansService {
         select: { id: true, username: true, displayName: true, avatarUrl: true, createdAt: true, jobCredits: true, plan: true },
       }),
       this.prisma.user.count({ where }),
-      this.pricing.get(),
+      this.pricing.regular(),
     ]);
     return paginate(
       rows.map(({ plan, createdAt, ...u }) => ({ ...u, plan: planState(prices, plan, createdAt) })),

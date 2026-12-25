@@ -25,7 +25,7 @@ const faq = (p: Pricing): { q: string; a: React.ReactNode; text: string }[] => [
   },
   {
     q: 'How much does Tulio charge artists?',
-    a: <>The artist plan is {planPrice(p)}. {feeSentence(p)} See <Link href="/legal/selling">all prices</Link>.</>,
+    a: <>The artist plan is {planPrice(p)}. {feeSentence(p)} See <Link href="/pricing">all prices</Link>.</>,
     text: `The artist plan is ${planPrice(p)}. ${feeSentence(p)}`,
   },
   {
@@ -35,8 +35,8 @@ const faq = (p: Pricing): { q: string; a: React.ReactNode; text: string }[] => [
   },
   {
     q: 'How do I sell my art?',
-    a: <>Tap <Link href="/upload">Upload</Link>, add your images and details, and switch on “Original”, “Prints” or “Digital download” under Offer for sale. You'll be asked once to confirm you're 18 or older.</>,
-    text: 'Tap Upload, add your images and details, and switch on “Original”, “Prints” or “Digital download” under Offer for sale. You will be asked once to confirm you are 18 or older.',
+    a: <>You need the <Link href="/pricing">artist plan</Link>. Then tap <Link href="/upload">Upload</Link>, add your images and details, and switch on “Original”, “Prints” or “Digital download” under Offer for sale. You'll be asked once to confirm you're 18 or older.</>,
+    text: 'You need the artist plan. Then tap Upload, add your images and details, and switch on “Original”, “Prints” or “Digital download” under Offer for sale. You will be asked once to confirm you are 18 or older.',
   },
   {
     q: 'How do commissions work?',

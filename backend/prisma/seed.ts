@@ -42,9 +42,9 @@ const ARTISTS: ArtistSeed[] = [
     bio: 'Gouache painter. Quiet landscapes, big skies, and the occasional salt flat. Commissions open for portraits and pet paintings.',
     commissionsOpen: true,
     packages: [
-      { name: 'Pet portrait', description: 'Gouache on paper, A4', priceCents: 9000, turnaroundDays: 14 },
-      { name: 'Full-colour illustration', description: 'Digital, up to 3000 px', priceCents: 18000, turnaroundDays: 21 },
-      { name: 'Small landscape panel', description: 'Gouache on panel, 30 × 20 cm', priceCents: 26000, turnaroundDays: 28 },
+      { name: 'Pet portrait', description: 'Gouache on paper, A4', priceCents: 900000, turnaroundDays: 14 },
+      { name: 'Full-colour illustration', description: 'Digital, up to 3000 px', priceCents: 1800000, turnaroundDays: 21 },
+      { name: 'Small landscape panel', description: 'Gouache on panel, 30 × 20 cm', priceCents: 2600000, turnaroundDays: 28 },
     ],
   },
   {
@@ -54,7 +54,7 @@ const ARTISTS: ArtistSeed[] = [
     location: 'Valencia, Spain',
     bio: 'Risograph prints and shapes that bump into each other. Small editions, always signed.',
     commissionsOpen: true,
-    packages: [{ name: 'Two-colour riso poster', description: 'A3, edition of 20 for you', priceCents: 15000, turnaroundDays: 21 }],
+    packages: [{ name: 'Two-colour riso poster', description: 'A3, edition of 20 for you', priceCents: 1500000, turnaroundDays: 21 }],
   },
   {
     username: 'jinpark.art',
@@ -64,8 +64,8 @@ const ARTISTS: ArtistSeed[] = [
     bio: 'Digital painter. Night birds, quiet harbours and wallpapers for your phone.',
     commissionsOpen: true,
     packages: [
-      { name: 'Phone wallpaper', description: 'Digital, 1290 × 2796 px', priceCents: 4500, turnaroundDays: 7 },
-      { name: 'Book cover illustration', description: 'Digital, print-ready', priceCents: 32000, turnaroundDays: 30 },
+      { name: 'Phone wallpaper', description: 'Digital, 1290 × 2796 px', priceCents: 450000, turnaroundDays: 7 },
+      { name: 'Book cover illustration', description: 'Digital, print-ready', priceCents: 3200000, turnaroundDays: 30 },
     ],
   },
   {
@@ -75,7 +75,7 @@ const ARTISTS: ArtistSeed[] = [
     location: 'Oslo, Norway',
     bio: 'Ink and pattern. Studies from the ceramics studio next door.',
     commissionsOpen: true,
-    packages: [{ name: 'Ink pattern study', description: 'Ink on paper, A4', priceCents: 7500, turnaroundDays: 10 }],
+    packages: [{ name: 'Ink pattern study', description: 'Ink on paper, A4', priceCents: 750000, turnaroundDays: 10 }],
   },
   {
     username: 'devkapoor',
@@ -84,7 +84,7 @@ const ARTISTS: ArtistSeed[] = [
     location: 'Pune, India',
     bio: 'Pixel art and flat colour. Game backgrounds and album art.',
     commissionsOpen: true,
-    packages: [{ name: 'Pixel scene', description: '320 × 180, upscaled', priceCents: 12000, turnaroundDays: 14 }],
+    packages: [{ name: 'Pixel scene', description: '320 × 180, upscaled', priceCents: 1200000, turnaroundDays: 14 }],
   },
   {
     username: 'ana.beltran',
@@ -93,7 +93,7 @@ const ARTISTS: ArtistSeed[] = [
     location: 'Quito, Ecuador',
     bio: 'Watercolour, mostly suns. Prints made in small batches at a local studio.',
     commissionsOpen: true,
-    packages: [{ name: 'Watercolour postcard', description: 'Watercolour, A6', priceCents: 4000, turnaroundDays: 7 }],
+    packages: [{ name: 'Watercolour postcard', description: 'Watercolour, A6', priceCents: 400000, turnaroundDays: 7 }],
   },
 ];
 
@@ -144,9 +144,9 @@ const ARTWORKS: ArtworkSeed[] = [
     ageDays: 0.1,
     licence: 'COMMERCIAL_ON_REQUEST',
     listings: [
-      { type: 'ORIGINAL', name: 'Original painting', details: '1 of 1 · ships in a protective crate', priceCents: 34000, shippingCents: 3800, returnDays: 14 },
-      { type: 'PRINT', name: 'Giclée print, A3', details: 'Cotton rag paper · signed', priceCents: 4500, shippingCents: 900, editionSize: 100 },
-      { type: 'PRINT', name: 'Giclée print, A2', details: 'Cotton rag paper · signed', priceCents: 7000, shippingCents: 1200, editionSize: 50 },
+      { type: 'ORIGINAL', name: 'Original painting', details: '1 of 1 · ships in a protective crate', priceCents: 3400000, shippingCents: 380000, returnDays: 14 },
+      { type: 'PRINT', name: 'Giclée print, A3', details: 'Cotton rag paper · signed', priceCents: 450000, shippingCents: 90000, editionSize: 100 },
+      { type: 'PRINT', name: 'Giclée print, A2', details: 'Cotton rag paper · signed', priceCents: 700000, shippingCents: 120000, editionSize: 50 },
     ],
   },
   {
@@ -163,13 +163,13 @@ const ARTWORKS: ArtworkSeed[] = [
     shipsFrom: 'Valencia, Spain',
     shippingDays: '3 to 7 days',
     ageDays: 0.2,
-    listings: [{ type: 'PRINT', name: 'Risograph print, A3', details: 'Numbered and signed', priceCents: 2800, shippingCents: 600, editionSize: 50 }],
+    listings: [{ type: 'PRINT', name: 'Risograph print, A3', details: 'Numbered and signed', priceCents: 280000, shippingCents: 60000, editionSize: 50 }],
   },
   {
     slug: 'night-heron',
     artist: 'jinpark.art',
     title: 'Night Heron',
-    description: 'Wallpaper pack out now: five sizes included. Prints from $24 on the artwork page.',
+    description: 'Wallpaper pack out now: five sizes included. Prints from ৳2,400 on the artwork page.',
     category: 'ILLUSTRATION',
     medium: 'Digital, 6000 × 4500 px',
     madeHow: 'DIGITAL_BY_ME',
@@ -177,8 +177,8 @@ const ARTWORKS: ArtworkSeed[] = [
     art: 'nightHeron',
     ageDays: 1,
     listings: [
-      { type: 'DIGITAL', name: 'Digital download', details: '6000 × 4500 px, five sizes', priceCents: 1200 },
-      { type: 'PRINT', name: 'Art print, A4', details: 'Matte paper', priceCents: 2400, shippingCents: 700, editionSize: 200 },
+      { type: 'DIGITAL', name: 'Digital download', details: '6000 × 4500 px, five sizes', priceCents: 120000 },
+      { type: 'PRINT', name: 'Art print, A4', details: 'Matte paper', priceCents: 240000, shippingCents: 70000, editionSize: 200 },
     ],
   },
   {
@@ -194,7 +194,7 @@ const ARTWORKS: ArtworkSeed[] = [
     art: 'kilnStudy',
     shipsFrom: 'Oslo, Norway',
     ageDays: 2,
-    listings: [{ type: 'ORIGINAL', name: 'Original drawing', details: '1 of 1', priceCents: 8500, shippingCents: 1500 }],
+    listings: [{ type: 'ORIGINAL', name: 'Original drawing', details: '1 of 1', priceCents: 850000, shippingCents: 150000 }],
   },
   {
     slug: 'green-fold',
@@ -208,7 +208,7 @@ const ARTWORKS: ArtworkSeed[] = [
     art: 'greenFold',
     shipsFrom: 'Lagos, Nigeria',
     ageDays: 3,
-    listings: [{ type: 'PRINT', name: 'Giclée print, A3', details: 'Cotton rag paper · signed', priceCents: 4500, shippingCents: 900, editionSize: 100 }],
+    listings: [{ type: 'PRINT', name: 'Giclée print, A3', details: 'Cotton rag paper · signed', priceCents: 450000, shippingCents: 90000, editionSize: 100 }],
   },
   {
     slug: 'harbour-late',
@@ -223,7 +223,7 @@ const ARTWORKS: ArtworkSeed[] = [
     art: 'harbour',
     shipsFrom: 'Oslo, Norway',
     ageDays: 4,
-    listings: [{ type: 'ORIGINAL', name: 'Original painting', details: '1 of 1', priceCents: 21000, shippingCents: 2500 }],
+    listings: [{ type: 'ORIGINAL', name: 'Original painting', details: '1 of 1', priceCents: 2100000, shippingCents: 250000 }],
   },
   {
     slug: 'sun-spiral',
@@ -238,7 +238,7 @@ const ARTWORKS: ArtworkSeed[] = [
     art: 'sunSpiral',
     shipsFrom: 'Seoul, South Korea',
     ageDays: 5,
-    listings: [{ type: 'ORIGINAL', name: 'Original painting', details: '1 of 1', priceCents: 12000, shippingCents: 3000 }],
+    listings: [{ type: 'ORIGINAL', name: 'Original painting', details: '1 of 1', priceCents: 1200000, shippingCents: 300000 }],
   },
   {
     slug: 'orange-hour',
@@ -253,7 +253,7 @@ const ARTWORKS: ArtworkSeed[] = [
     shipsFrom: 'Quito, Ecuador',
     ageDays: 6,
     listings: [
-      { type: 'PRINT', name: 'Giclée print, A2', details: 'Watercolour paper', priceCents: 6000, shippingCents: 1200, editionSize: 30 },
+      { type: 'PRINT', name: 'Giclée print, A2', details: 'Watercolour paper', priceCents: 600000, shippingCents: 120000, editionSize: 30 },
     ],
   },
   {
@@ -267,7 +267,7 @@ const ARTWORKS: ArtworkSeed[] = [
     tags: ['wallpaper', 'sun', 'digital'],
     art: 'marigold',
     ageDays: 7,
-    listings: [{ type: 'DIGITAL', name: 'Digital download', details: 'Phone + desktop sizes', priceCents: 1800 }],
+    listings: [{ type: 'DIGITAL', name: 'Digital download', details: 'Phone + desktop sizes', priceCents: 180000 }],
   },
   {
     slug: 'split-sky',
@@ -280,7 +280,7 @@ const ARTWORKS: ArtworkSeed[] = [
     tags: ['flat', 'minimal', 'pixel art'],
     art: 'splitSky',
     ageDays: 8,
-    listings: [{ type: 'DIGITAL', name: 'Digital download', details: '4K wallpaper', priceCents: 900 }],
+    listings: [{ type: 'DIGITAL', name: 'Digital download', details: '4K wallpaper', priceCents: 90000 }],
   },
   {
     slug: 'two-moons',
@@ -295,7 +295,7 @@ const ARTWORKS: ArtworkSeed[] = [
     art: 'twoMoons',
     shipsFrom: 'Valencia, Spain',
     ageDays: 9,
-    listings: [{ type: 'PRINT', name: 'Risograph print, A3', details: 'Edition of 40', priceCents: 3200, shippingCents: 600, editionSize: 40 }],
+    listings: [{ type: 'PRINT', name: 'Risograph print, A3', details: 'Edition of 40', priceCents: 320000, shippingCents: 60000, editionSize: 40 }],
   },
   {
     slug: 'hill-stripe',
@@ -309,7 +309,7 @@ const ARTWORKS: ArtworkSeed[] = [
     art: 'hillStripe',
     shipsFrom: 'Pune, India',
     ageDays: 10,
-    listings: [{ type: 'PRINT', name: 'Art print, A3', details: 'Matte paper', priceCents: 3800, shippingCents: 800, editionSize: 75 }],
+    listings: [{ type: 'PRINT', name: 'Art print, A3', details: 'Matte paper', priceCents: 380000, shippingCents: 80000, editionSize: 75 }],
   },
 ];
 
@@ -496,9 +496,9 @@ async function demoCommerce(ids: Record<string, string>, artworkIds: Record<stri
       title: 'Pet portrait: Biscuit',
       brief: 'Biscuit, our grey tabby, sitting on the windowsill in warm evening light. Soft colours, a bit of blue in the shadows.',
       intendedUse: 'PERSONAL',
-      startingPriceCents: 9000,
-      quoteCents: 9000,
-      paidCents: 9000,
+      startingPriceCents: 900000,
+      quoteCents: 900000,
+      paidCents: 900000,
       platformFeeCents: 0,
       dueDate: new Date('2027-01-05'),
       status: 'SKETCH_REVIEW',
@@ -546,8 +546,8 @@ async function demoCommerce(ids: Record<string, string>, artworkIds: Record<stri
       title: 'Album cover, landscape',
       brief: 'Cover art for our band’s first EP: a wide, empty salt flat at dawn. Square crop, room for the title at the top.',
       intendedUse: 'COMMERCIAL',
-      budgetCents: 26000,
-      startingPriceCents: 26000,
+      budgetCents: 2600000,
+      startingPriceCents: 2600000,
     },
   });
   await prisma.conversation.create({
@@ -566,8 +566,8 @@ async function demoCommerce(ids: Record<string, string>, artworkIds: Record<stri
       title: 'Mural sketch for a small café',
       description: 'We are opening a café in spring and want a sketch for the back wall, about 3 × 2 metres. Plants, warm colours, nothing too busy. We paint it ourselves from your drawing.',
       category: 'ILLUSTRATION',
-      budgetMinCents: 15000,
-      budgetMaxCents: 30000,
+      budgetMinCents: 1500000,
+      budgetMaxCents: 3000000,
       deadline: inDays(21),
     },
   });
@@ -576,7 +576,7 @@ async function demoCommerce(ids: Record<string, string>, artworkIds: Record<stri
       jobId: cafe.id,
       artistId: mira,
       message: 'I have drawn two café walls before and would love to do this one. First sketch within a week.',
-      priceCents: 22000,
+      priceCents: 2200000,
       dueDate: inDays(35),
     },
   });
@@ -586,8 +586,8 @@ async function demoCommerce(ids: Record<string, string>, artworkIds: Record<stri
       title: 'Six pixel-art icons for a mobile game',
       description: 'A cosy fishing game needs six 64 × 64 icons: rod, bait, basket, boat, lantern and map. You get the palette and two finished icons as a guide.',
       category: 'PIXEL_ART',
-      budgetMinCents: 6000,
-      budgetMaxCents: 9000,
+      budgetMinCents: 600000,
+      budgetMaxCents: 900000,
       deadline: inDays(10),
       maxApplications: 8,
     },

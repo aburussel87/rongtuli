@@ -59,7 +59,7 @@ const tomas = await demoLogin(API, 'tomasdraws');
 const prices = (body) => call(staff, 'PUT', '/admin/pricing', body);
 const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 const FREE = {
-  launchedAt: null, freeMonths: 2, monthlyCents: 0, graceDays: 7, artworkDayCents: 0, profileDayCents: 0, jobDayCents: 0, adDayCents: 0,
+  freeFrom: null, freeUntil: null, monthlyCents: 0, graceDays: 0, artworkDayCents: 0, profileDayCents: 0, jobDayCents: 0, adDayCents: 0,
   protectFeeBps: 0, protectFeePayer: 'BUYER', paymentFeeBps: 0, paymentFeePayer: 'BUYER', autoConfirmDays: 7, evidenceDays: 3, decisionDays: 7, creditsPerApplication: 0,
 };
 
@@ -218,29 +218,58 @@ try {
   const adId = promos.find((p) => p.kind === 'AD').id;
   ok(!(await shown('placement=feed')).includes('AD'), 'a company ad waits for review');
   await call(staff, 'POST', `/admin/promotions/${adId}/approve`);
-  ok((await shown('placement=feed')).includes('AD'), 'and runs once approved');
+  // Tomas now runs two; the others run one each. Five people share three places.
+  for (const who of [jin, mira, dev, sam]) await call(who, 'POST', '/promotions', { kind: 'PROFILE', days: 1 });
+  const visits = [];
+  for (let i = 0; i < 300; i++) visits.push(await call(null, 'GET', '/promotions?placement=feed'));
+  const ofTomas = visits.map((v) => v.filter((p) => p.kind === 'AD' || p.artwork).length);
+  ok(visits.some((v) => v.some((p) => p.kind === 'AD')), 'and runs once approved');
+  ok(visits.every((v) => v.length === 3) && Math.max(...ofTomas) === 1, 'one person never takes two places');
+  const share = ofTomas.filter(Boolean).length / visits.length;
+  ok(share > 0.48 && share < 0.72, `running two gives no better chance than one (${Math.round(share * 100)}%, fair is 60%)`);
   await call(staff, 'POST', `/admin/promotions/${adId}/take-down`, { note: 'Broken link' });
   ok(!(await shown('placement=feed')).includes('AD'), 'staff can take it down');
 
   console.log('Artist plan');
-  await prices({ launchedAt: day(-10), monthlyCents: 500 });
+  const at = (ms) => new Date(Date.now() + ms).toISOString();
+  await refused(400, 'a free period needs both ends', staff, 'PUT', '/admin/pricing', { freeFrom: at(0) });
+  await refused(400, 'and must end after it starts', staff, 'PUT', '/admin/pricing', { freeFrom: at(9000), freeUntil: at(1000) });
+  await prices({ freeFrom: at(-1000), freeUntil: at(3_600_000), monthlyCents: 500, artworkDayCents: 100, protectFeeBps: 500, protectFeePayer: 'BUYER', creditsPerApplication: 2 });
+  const now = await call(null, 'GET', '/pricing');
+  ok(now.isFree && now.monthlyCents === 0 && now.artworkDayCents === 0 && now.protectFeeBps === 0 && now.creditsPerApplication === 0, 'in the free period everything costs 0');
+  ok(now.regular.monthlyCents === 500 && now.regular.protectFeeBps === 500 && (await call(staff, 'GET', '/admin/pricing')).monthlyCents === 500, 'the usual prices are kept, to show crossed out');
+  const freeQuote = await call(sam, 'POST', '/checkout/quote', { items });
+  ok(freeQuote.feeCents === 0 && freeQuote.regularFeeCents > 0, 'no fees at checkout');
+  await refused(400, 'no credits are sold while applying is free', mira, 'POST', '/credits/buy', { packId: pack.id, clientId: randomUUID() });
   let plan = await call(tomas, 'GET', '/plan');
-  ok(plan.status === 'FREE' && plan.until, 'free for two months after launch');
-  await prices({ launchedAt: day(-100) });
+  ok(plan.status === 'FREE' && plan.until && plan.monthlyCents === 500, 'the plan is free until the period ends');
+  await prices({ freeFrom: at(3_600_000), freeUntil: at(7_200_000) });
+  ok(!(await call(null, 'GET', '/pricing')).isFree, 'a period that has not started changes nothing yet');
+  await prices({ freeFrom: at(-1000), freeUntil: at(1500) });
+  ok((await call(null, 'GET', '/pricing')).isFree, 'running');
+  await new Promise((r) => setTimeout(r, 1700));
+  ok((await call(null, 'GET', '/pricing')).monthlyCents === 500, 'ends by itself, to the second');
   plan = await call(tomas, 'GET', '/plan');
-  ok(plan.status === 'GRACE' && plan.canPay, 'then due, with days to pay; nobody is cut off at once');
+  ok(plan.status === 'PAUSED' && plan.canPay, 'then a payment is due and selling pauses at once');
+  await prices({ graceDays: 7 });
+  plan = await call(tomas, 'GET', '/plan');
+  ok(plan.status === 'GRACE' && plan.canPay, 'staff can allow extra days to pay');
   await prices({ graceDays: 0 });
-  plan = await call(tomas, 'GET', '/plan');
-  ok(plan.status === 'PAUSED', 'after the grace period selling pauses');
   await refused(404, 'works for sale are hidden', sam, 'GET', '/artworks/two-moons');
   ok((await call(tomas, 'GET', '/artworks/two-moons')).isOwner, 'their artist still sees them');
   await refused(400, 'new orders are paused', sam, 'POST', '/checkout/quote', { items });
   ok(!(await shown('placement=explore')).includes('two-moons'), 'their promotion stops showing too');
   await refused(409, 'new commissions are paused', sam, 'POST', '/commissions', { artistUsername: 'jinpark.art', packageId: info.packages[0].id, brief: 'A small heron on a dark blue night.', intendedUse: 'PERSONAL' });
+  const work = { title: 'Unpaid heron', category: 'PAINTING', medium: 'Oil', madeHow: 'BY_HAND', humanMadeConfirmed: true };
+  await refused(403, 'no uploading without a paid plan', tomas, 'POST', '/artworks', work);
+  await refused(403, 'also for someone who never sold anything', sam, 'POST', '/artworks', work);
   const pays = await Promise.all([1, 2].map(() => raw(tomas, 'POST', '/plan/pay')));
   plan = await call(tomas, 'GET', '/plan');
   ok(pays.filter((r) => r.status === 200).length === 1 && plan.status === 'ACTIVE' && plan.payments.length === 1, 'paying twice at once pays one month');
   ok((await call(sam, 'GET', '/artworks/two-moons')).id === moons.id, 'the works are back straight away');
+  const uploaded = await call(tomas, 'POST', '/artworks', work);
+  ok(uploaded.id, 'and uploading works again');
+  await call(tomas, 'DELETE', `/artworks/${uploaded.id}`);
   await refused(409, 'the next month cannot be paid yet', tomas, 'POST', '/plan/pay');
   plan = await call(tomas, 'POST', '/plan/cancel');
   ok(plan.status === 'ACTIVE' && plan.cancelled, 'cancelled, but active until the month ends');

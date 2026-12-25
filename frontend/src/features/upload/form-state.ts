@@ -38,7 +38,7 @@ export interface UploadFields {
 
 export const emptyPrint = (): PrintRow => ({ name: 'Giclée print, A3', details: 'Cotton rag paper · signed', price: '', shipping: '', edition: '50' });
 
-const toDollars = (c: number | null | undefined) => (c === null || c === undefined ? '' : String(c / 100));
+const toTaka = (c: number | null | undefined) => (c === null || c === undefined ? '' : String(c / 100));
 
 export function initialFields(): UploadFields {
   return {
@@ -79,14 +79,14 @@ export function fromArtwork(a: ArtworkDetail): UploadFields {
     tags: a.tags.join(', '),
     madeHow: a.madeHow,
     confirmed: true,
-    original: { on: !!original, id: original?.id, price: toDollars(original?.priceCents), shipping: toDollars(original?.shippingCents), returnDays: original?.returnDays ? String(original.returnDays) : '' },
+    original: { on: !!original, id: original?.id, price: toTaka(original?.priceCents), shipping: toTaka(original?.shippingCents), returnDays: original?.returnDays ? String(original.returnDays) : '' },
     prints: {
       on: prints.length > 0,
       rows: prints.length
-        ? prints.map((p) => ({ id: p.id, name: p.name, details: p.details ?? '', price: toDollars(p.priceCents), shipping: toDollars(p.shippingCents), edition: p.editionSize ? String(p.editionSize) : '' }))
+        ? prints.map((p) => ({ id: p.id, name: p.name, details: p.details ?? '', price: toTaka(p.priceCents), shipping: toTaka(p.shippingCents), edition: p.editionSize ? String(p.editionSize) : '' }))
         : [emptyPrint()],
     },
-    digital: { on: !!digital, id: digital?.id, price: toDollars(digital?.priceCents), commercial: digital?.commercialLicence ?? false },
+    digital: { on: !!digital, id: digital?.id, price: toTaka(digital?.priceCents), commercial: digital?.commercialLicence ?? false },
     licence: a.licence,
     shipsFrom: a.shipsFrom ?? '',
     shippingDays: a.shippingDays ?? '',

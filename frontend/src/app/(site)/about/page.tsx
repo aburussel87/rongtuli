@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const points = (p: Pricing) => [
   { t: 'Made by people', b: 'Every piece is made by the artist who posts it. No AI-generated art, ever.' },
   { t: 'Artists keep their rights', b: 'Posting or selling never transfers copyright, and we never train AI on your work.' },
-  { t: 'Fair, simple fees', b: `Buying and posting are free. The artist plan is ${planPrice(p)}. ${feeSentence(p)}` },
+  { t: 'Fair, simple fees', b: `Buying is free. The artist plan, for uploading and selling, is ${planPrice(p)}. ${feeSentence(p)}` },
   { t: 'Protected payments', b: 'With Tulio Protect we hold the buyer’s payment and release it to the artist when the buyer confirms the piece.' },
 ];
 

@@ -2,32 +2,33 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Check } from '@/components/icons';
+import { PriceTag } from '@/components/price-tag';
 import { Busy, ErrorBox, Modal, PageLoader } from '@/components/ui';
 import { get, post } from '@/lib/api';
+import { bdTime } from '@/lib/bd-time';
 import { date, money } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { INCLUDED } from './included';
 import type { Plan } from './types';
-
-const INCLUDED = ['Your artist page', 'Unlimited uploads', 'Selling originals, prints and downloads', 'Commissions', 'Tulio Protect on every sale', 'Applying on the jobs board'];
 
 const STATUS: Record<Plan['status'], { label: string; tone: string }> = {
   FREE: { label: 'Free', tone: 'bg-good-soft text-good' },
   ACTIVE: { label: 'Active', tone: 'bg-good-soft text-good' },
   GRACE: { label: 'Payment due', tone: 'bg-warn-soft text-warn' },
-  PAUSED: { label: 'Selling paused', tone: 'bg-bad-soft text-bad' },
+  PAUSED: { label: 'Not paid', tone: 'bg-bad-soft text-bad' },
 };
 
 function explain(p: Plan): string {
   const price = money(p.monthlyCents);
   switch (p.status) {
     case 'FREE':
-      return p.until ? `Free until ${date(p.until)}. After that it is ${price} a month.` : 'Everything below is free right now. We will tell you well before that changes.';
+      return p.until ? `Free until ${bdTime(p.until)}. After that it is ${price} a month.` : 'Everything below is free right now. We will tell you well before that changes.';
     case 'ACTIVE':
       return p.cancelled ? `Cancelled. You can keep selling until ${date(p.until)}.` : `Paid until ${date(p.until)}. The next payment is ${price}.`;
     case 'GRACE':
       return `Your payment of ${price} was due on ${date(p.dueAt)}. Pay before ${date(p.until)} to keep selling.`;
     case 'PAUSED':
-      return 'Your works for sale are hidden and you can’t take new orders. Orders in progress go on and stay protected. Pay to bring everything back.';
+      return 'You can’t upload or take new orders, and any works you have for sale are hidden. Orders in progress go on and stay protected. Pay to bring everything back.';
   }
 }
 
@@ -54,8 +55,7 @@ export function PlanCard() {
         <div>
           <h3 className="h2">Artist plan</h3>
           <p className="mt-1 text-3xl font-extrabold tracking-tight">
-            {p.monthlyCents ? money(p.monthlyCents) : 'Free'}
-            {p.monthlyCents > 0 && <span className="text-sm font-semibold text-muted"> a month</span>}
+            <PriceTag usual={p.monthlyCents && money(p.monthlyCents)} unit="a month" isFree={p.status === 'FREE'} />
           </p>
         </div>
         <span className={`pill ${s.tone}`}>{s.label}</span>

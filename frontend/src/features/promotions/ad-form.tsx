@@ -73,7 +73,7 @@ export function AdForm({ pricing }: { pricing: Pricing }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={preview} alt="Your ad’s picture" className="aspect-[4/3] w-52 rounded-2xl object-cover" />
       )}
-      <DaysPicker days={days} onChange={setDays} dayCents={pricing.adDayCents} />
+      <DaysPicker days={days} onChange={setDays} dayCents={pricing.regular.adDayCents} isFree={pricing.isFree} />
       <ErrorBox error={send.error} />
       <button className="btn btn-primary" disabled={send.isPending || !image}>
         <Busy on={send.isPending}>Send for review</Busy>

@@ -22,10 +22,10 @@ export function SaleOptions({ form, set, editId }: Pick<UploadState, 'form' | 's
       <h2 className="pt-2 text-sm font-bold">Offer for sale</h2>
       <SaleRow title="Original, 1 of 1" on={form.original.on} onToggle={(v) => set('original', { ...form.original, on: v })}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Field label="Price (USD)">
+          <Field label="Price (৳)">
             <input className="field" inputMode="decimal" value={form.original.price} onChange={(e) => set('original', { ...form.original, price: e.target.value })} placeholder="340" />
           </Field>
-          <Field label="Shipping (USD)">
+          <Field label="Shipping (৳)">
             <input className="field" inputMode="decimal" value={form.original.shipping} onChange={(e) => set('original', { ...form.original, shipping: e.target.value })} placeholder="38" />
           </Field>
           <Field label="Returns (days)" hint="Blank = no change-of-mind returns">
@@ -38,7 +38,7 @@ export function SaleOptions({ form, set, editId }: Pick<UploadState, 'form' | 's
       </SaleRow>
       <SaleRow title="Digital download" on={form.digital.on} onToggle={(v) => set('digital', { ...form.digital, on: v })}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Price (USD)">
+          <Field label="Price (৳)">
             <input className="field" inputMode="decimal" value={form.digital.price} onChange={(e) => set('digital', { ...form.digital, price: e.target.value })} placeholder="12" />
           </Field>
           <label className="flex items-center gap-3 self-end pb-3 text-sm">

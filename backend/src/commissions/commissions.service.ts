@@ -17,7 +17,7 @@ import { StorageService } from '../storage/storage.service';
 import { assertImage, EXT_FOR, MIME_FOR, processPublicImage } from '../storage/image.util';
 import { ACTIVE_COMMISSION } from '../profiles/profiles.service';
 import { PUBLIC_MEMBER, can, type AuthUser } from '../common/interfaces/auth-user.interface';
-import { formatUsd } from '../common/utils/money';
+import { formatMoney } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
 import type {
@@ -269,7 +269,7 @@ export class CommissionsService {
   private cancelOutcome(c: Commission, role: string): string | null {
     if (!['buyer', 'artist'].includes(role)) return null;
     if (!c.paidAt) return 'Nothing has been charged, so nothing is owed.';
-    if (role === 'artist') return `The buyer gets everything back: ${formatUsd(c.paidCents + c.buyerFeeCents)}.`;
+    if (role === 'artist') return `The buyer gets everything back: ${formatMoney(c.paidCents + c.buyerFeeCents)}.`;
     return null;
   }
 
@@ -349,7 +349,7 @@ export class CommissionsService {
     await this.conversations.createForCommission(c.id, [job.posterId, application.artistId], tx);
     await this.conversations.systemMessage(
       c.id,
-      `${artistName} was chosen for the job “${job.title}” at ${formatUsd(application.priceCents)}. The work starts once it is paid; Tulio holds the payment until you both confirm.`,
+      `${artistName} was chosen for the job “${job.title}” at ${formatMoney(application.priceCents)}. The work starts once it is paid; Tulio holds the payment until you both confirm.`,
       tx,
     );
     return c.id;
@@ -384,11 +384,11 @@ export class CommissionsService {
       });
       await this.conversations.systemMessage(
         id,
-        `${user.displayName} sent a quote: ${formatUsd(dto.quoteCents)}, due ${due.toISOString().slice(0, 10)}.${dto.note ? ` “${plainText(dto.note)}”` : ''}`,
+        `${user.displayName} sent a quote: ${formatMoney(dto.quoteCents)}, due ${due.toISOString().slice(0, 10)}.${dto.note ? ` “${plainText(dto.note)}”` : ''}`,
         tx,
       );
     });
-    await this.notifyOther(user, c, `${user.displayName} sent a quote for ${c.title}: ${formatUsd(dto.quoteCents)}`);
+    await this.notifyOther(user, c, `${user.displayName} sent a quote for ${c.title}: ${formatMoney(dto.quoteCents)}`);
     return this.get(user, id);
   }
 
@@ -444,7 +444,7 @@ export class CommissionsService {
       if (res.count !== 1) throw new ConflictException('This quote changed. Refresh and try again.');
       await this.conversations.systemMessage(
         id,
-        `${user.displayName} accepted the quote and paid ${formatUsd(quote)}. Tulio holds the payment until you both confirm the finished piece.`,
+        `${user.displayName} accepted the quote and paid ${formatMoney(quote)}. Tulio holds the payment until you both confirm the finished piece.`,
         tx,
       );
     }).catch(async (err) => {
@@ -600,7 +600,7 @@ export class CommissionsService {
       await this.payouts.cancel({ commissionId: id }, tx);
       await this.conversations.systemMessage(
         id,
-        `${user.displayName} cancelled the commission.${reason ? ` “${reason}”` : ''}${refund ? ` ${formatUsd(refund)} goes back to the buyer.` : ''}`,
+        `${user.displayName} cancelled the commission.${reason ? ` “${reason}”` : ''}${refund ? ` ${formatMoney(refund)} goes back to the buyer.` : ''}`,
         tx,
       );
     });

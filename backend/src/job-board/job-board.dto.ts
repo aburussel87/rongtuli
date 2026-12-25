@@ -18,10 +18,10 @@ export class CreateJobDto {
   @IsEnum(ArtworkCategory)
   category!: ArtworkCategory;
 
-  @IsInt() @Min(500) @Max(10_000_000)
+  @IsInt() @Min(5_000) @Max(100_000_000)
   budgetMinCents!: number;
 
-  @IsInt() @Min(500) @Max(10_000_000)
+  @IsInt() @Min(5_000) @Max(100_000_000)
   budgetMaxCents!: number;
 
   /** Applications close at the end of this day. */
@@ -37,7 +37,7 @@ export class ApplyDto {
   @IsString() @MinLength(20, { message: 'Say a little more about how you would do it (at least 20 characters)' }) @MaxLength(2000)
   message!: string;
 
-  @IsInt() @Min(500) @Max(10_000_000)
+  @IsInt() @Min(5_000) @Max(100_000_000)
   priceCents!: number;
 
   @IsISO8601({ strict: true })

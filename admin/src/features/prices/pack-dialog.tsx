@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Busy, ErrorBox, Field, Modal } from '@/components/ui';
 import { del, patch, post } from '@/lib/api';
-import { dollarsToCents } from '@/lib/format';
+import { toPaisa } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import type { CreditPack } from './types';
 
@@ -21,7 +21,7 @@ export function PackDialog({ pack, onClose }: { pack?: CreditPack; onClose: () =
   };
   const save = useMutation({
     mutationFn: () => {
-      const body = { credits: Number(credits), priceCents: dollarsToCents(price) };
+      const body = { credits: Number(credits), priceCents: toPaisa(price) };
       return pack ? patch(`/admin/credit-packs/${pack.id}`, { ...body, isActive }) : post('/admin/credit-packs', body);
     },
     onSuccess: done('Pack saved'),
@@ -40,7 +40,7 @@ export function PackDialog({ pack, onClose }: { pack?: CreditPack; onClose: () =
           <Field label="Credits" htmlFor="pack-credits">
             <input id="pack-credits" className="field" type="number" min={1} max={10000} required value={credits} onChange={(e) => setCredits(e.target.value)} />
           </Field>
-          <Field label="Price ($)" htmlFor="pack-price">
+          <Field label="Price (৳)" htmlFor="pack-price">
             <input id="pack-price" className="field" type="number" min={0} max={100000} step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} />
           </Field>
         </div>

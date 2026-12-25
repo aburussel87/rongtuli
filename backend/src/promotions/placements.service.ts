@@ -29,9 +29,10 @@ export class PlacementsService {
     const running = { status: 'ACTIVE', startsAt: { lte: now }, endsAt: { gt: now }, owner: PUBLIC_MEMBER } satisfies Prisma.PromotionWhereInput;
     const fits = await this.fits(kinds, category, q);
     if (!fits.length) return [];
-    const ids = await this.prisma.promotion.findMany({ where: { ...running, OR: fits }, select: { id: true }, orderBy: { startsAt: 'desc' }, take: 500 });
-    // Everyone who paid gets an equal chance on each visit.
-    const chosen = shuffle(ids.map((p) => p.id)).slice(0, take);
+    const all = await this.prisma.promotion.findMany({ where: { ...running, OR: fits }, select: { id: true, ownerId: true }, orderBy: { startsAt: 'desc' }, take: 500 });
+    // One per person, picked at random. Then everyone has an equal chance, however many they run.
+    const onePerOwner = new Map(shuffle(all).map((p) => [p.ownerId, p.id]));
+    const chosen = shuffle([...onePerOwner.values()]).slice(0, take);
     if (!chosen.length) return [];
     const rows = await this.prisma.promotion.findMany({
       where: { id: { in: chosen } },

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { NoteDialog } from '@/components/admin';
 import { Field } from '@/components/ui';
 import { post } from '@/lib/api';
-import { dollarsToCents, money } from '@/lib/format';
+import { toPaisa, money } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 
 type Outcome = 'RELEASED' | 'PARTIAL_REFUND' | 'REFUNDED';
@@ -21,7 +21,7 @@ export function DecidePanel({ id, paidCents }: { id: string; paidCents: number }
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [amount, setAmount] = useState('');
   const decide = useMutation({
-    mutationFn: (note: string) => post(`/admin/disputes/${id}/decide`, { outcome, note, ...(outcome === 'PARTIAL_REFUND' ? { refundCents: dollarsToCents(amount) } : {}) }),
+    mutationFn: (note: string) => post(`/admin/disputes/${id}/decide`, { outcome, note, ...(outcome === 'PARTIAL_REFUND' ? { refundCents: toPaisa(amount) } : {}) }),
     onSuccess: () => {
       toast('Decided. Both sides were told.', { tone: 'good' });
       setOutcome(null);
@@ -29,7 +29,7 @@ export function DecidePanel({ id, paidCents }: { id: string; paidCents: number }
     },
   });
   const chosen = OUTCOMES.find((o) => o.value === outcome);
-  const back = dollarsToCents(amount);
+  const back = toPaisa(amount);
   return (
     <section className="card p-5">
       <h2 className="text-sm font-bold">Decide</h2>
@@ -61,7 +61,7 @@ export function DecidePanel({ id, paidCents }: { id: string; paidCents: number }
         onConfirm={(note) => decide.mutate(note)}
         extra={
           outcome === 'PARTIAL_REFUND' ? (
-            <Field label="Back to the buyer ($)" htmlFor="split" hint={back && back < paidCents ? `${money(paidCents - back)} is left for the artist, before fees.` : `Less than ${money(paidCents)}`}>
+            <Field label="Back to the buyer (৳)" htmlFor="split" hint={back && back < paidCents ? `${money(paidCents - back)} is left for the artist, before fees.` : `Less than ${money(paidCents)}`}>
               <input id="split" className="field" inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
             </Field>
           ) : undefined

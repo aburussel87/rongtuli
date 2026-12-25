@@ -9,7 +9,7 @@ import type { MyJobs } from '@/features/jobs/types';
 import { get, post } from '@/lib/api';
 import type { Pricing } from '@/lib/pricing';
 import { useToast } from '@/lib/toast';
-import type { ArtworkCard, Paginated } from '@/lib/types';
+import type { ArtworkCard, ArtworkDetail, Paginated } from '@/lib/types';
 import { DaysPicker } from './days-picker';
 import type { Promotion } from './types';
 
@@ -32,11 +32,16 @@ export function PromoteForm({ pricing }: { pricing: Pricing }) {
   const [days, setDays] = useState(7);
 
   const works = useQuery({ queryKey: ['my-artworks', 'promotable'], queryFn: () => get<Paginated<ArtworkCard>>('/me/artworks?status=PUBLISHED&limit=60') });
+  // Opened from an artwork's Promote button: it may be older than the newest ones above.
+  const presetId = params.get('artwork');
+  const preset = useQuery({ queryKey: ['artwork', presetId], queryFn: () => get<ArtworkDetail>(`/artworks/${presetId}`), enabled: !!presetId });
   const jobs = useQuery({ queryKey: ['jobs', 'mine'], queryFn: () => get<MyJobs>('/jobs/mine') });
+  const older = preset.data?.isOwner && preset.data.status === 'PUBLISHED' && !works.data?.data.some((a) => a.id === presetId) ? [preset.data] : [];
+  const myWorks = [...older, ...(works.data?.data ?? [])].filter((a) => !a.isMature);
   const options =
-    kind === 'ARTWORK' ? (works.data?.data.filter((a) => !a.isMature) ?? []) : kind === 'JOB' ? (jobs.data?.posted.filter((j) => j.acceptsApplications) ?? []) : [];
+    kind === 'ARTWORK' ? myWorks : kind === 'JOB' ? (jobs.data?.posted.filter((j) => j.acceptsApplications) ?? []) : [];
   const chosen = options.some((o) => o.id === target) ? target : (options[0]?.id ?? '');
-  const loading = kind === 'ARTWORK' ? works.isLoading : kind === 'JOB' && jobs.isLoading;
+  const loading = kind === 'ARTWORK' ? works.isLoading || preset.isLoading : kind === 'JOB' && jobs.isLoading;
 
   const send = useMutation({
     mutationFn: () => post<Promotion[]>('/promotions', { kind, days, ...(kind === 'PROFILE' ? {} : { targetId: chosen }) }),
@@ -45,7 +50,7 @@ export function PromoteForm({ pricing }: { pricing: Pricing }) {
       toast('Your promotion is running', { tone: 'good' });
     },
   });
-  const dayCents = { ARTWORK: pricing.artworkDayCents, PROFILE: pricing.profileDayCents, JOB: pricing.jobDayCents }[kind];
+  const dayCents = { ARTWORK: pricing.regular.artworkDayCents, PROFILE: pricing.regular.profileDayCents, JOB: pricing.regular.jobDayCents }[kind];
   return (
     <form
       className="space-y-5"
@@ -82,9 +87,9 @@ export function PromoteForm({ pricing }: { pricing: Pricing }) {
         ) : (
           !loading && <p className="text-sm text-muted">{kind === 'ARTWORK' ? 'You have no published artwork to promote yet.' : 'You have no open job to promote.'}</p>
         ))}
-      <DaysPicker days={days} onChange={setDays} dayCents={dayCents} />
+      <DaysPicker days={days} onChange={setDays} dayCents={dayCents} isFree={pricing.isFree} />
       <ErrorBox error={send.error} />
-      <button className="btn btn-primary" disabled={send.isPending || (kind !== 'PROFILE' && !chosen)}>
+      <button className="btn btn-primary" disabled={send.isPending || loading || (kind !== 'PROFILE' && !chosen)}>
         <Busy on={send.isPending}>Start promotion</Busy>
       </button>
       {dialog}

@@ -3,15 +3,16 @@ import { IsEnum, IsInt, IsISO8601, IsOptional, Max, Min, ValidateIf } from 'clas
 
 const MAX_PRICE = 10_000_000;
 
-/** Any subset of the prices. Money in cents, fees in hundredths of a percent. */
+/** Any subset of the prices. Money in paisa, fees in hundredths of a percent. */
 export class UpdatePricingDto {
-  /** null clears it: Tulio counts as not launched, so no plan is charged. */
-  @ValidateIf((o: UpdatePricingDto) => o.launchedAt !== undefined && o.launchedAt !== null)
+  /** The free period. null clears it; both ends or neither. */
+  @ValidateIf((o: UpdatePricingDto) => o.freeFrom !== undefined && o.freeFrom !== null)
   @IsISO8601({ strict: true })
-  launchedAt?: string | null;
+  freeFrom?: string | null;
 
-  @IsOptional() @IsInt() @Min(0) @Max(24)
-  freeMonths?: number;
+  @ValidateIf((o: UpdatePricingDto) => o.freeUntil !== undefined && o.freeUntil !== null)
+  @IsISO8601({ strict: true })
+  freeUntil?: string | null;
 
   @IsOptional() @IsInt() @Min(0) @Max(MAX_PRICE)
   monthlyCents?: number;

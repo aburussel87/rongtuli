@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Busy, Field } from '@/components/ui';
-import { dollarsToCents } from '@/lib/format';
+import { toPaisa } from '@/lib/format';
 import type { CommissionDetail } from '@/lib/types';
 import { feeSentence } from '@/lib/pricing';
 import { usePricing } from '@/lib/use-pricing';
@@ -20,11 +20,11 @@ export function QuoteForm({ c, act }: { c: CommissionDetail; act: CommissionStat
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        act.mutate({ path: 'quote', body: { quoteCents: dollarsToCents(quote.price), dueDate: quote.due, note: quote.note || undefined } });
+        act.mutate({ path: 'quote', body: { quoteCents: toPaisa(quote.price), dueDate: quote.due, note: quote.note || undefined } });
       }}
     >
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Price (USD)">
+        <Field label="Price (৳)">
           <input className="field" inputMode="decimal" required value={quote.price} onChange={(e) => setQuote({ ...quote, price: e.target.value })} />
         </Field>
         <Field label="Delivery date">

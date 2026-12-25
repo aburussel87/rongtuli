@@ -1,4 +1,4 @@
-import { Bookmark, Box, Briefcase, Brush, Bubble, Cart, Compass, Easel, Home, Palette } from '@/components/icons';
+import { Bookmark, Box, Briefcase, Brush, Bubble, Cart, Compass, Easel, Home, Palette, Tag } from '@/components/icons';
 import { sectionPaint, type Section } from '@/lib/theme';
 import type { NavItem } from './nav-list';
 
@@ -19,6 +19,7 @@ export const NAV_LINKS: NavLink[] = [
   { href: '/commissions', label: 'My commissions', Icon: Brush, paint: sectionPaint('commissions') },
   { href: '/messages', label: 'Messages', Icon: Bubble, paint: sectionPaint('messages'), count: 'messages' },
   { href: '/studio', label: 'Seller studio', Icon: Easel, paint: sectionPaint('studio') },
+  { href: '/pricing', label: 'Pricing', Icon: Tag, paint: sectionPaint('studio'), open: true },
 ];
 
 /** The section of the site a page belongs to, if it is one of the navbar's. */

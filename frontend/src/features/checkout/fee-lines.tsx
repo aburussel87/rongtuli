@@ -1,9 +1,18 @@
+import { PriceTag } from '@/components/price-tag';
 import { money } from '@/lib/format';
 import type { Quote } from './types';
 
 /** The fees the buyer pays, each on its own line. Nothing while there are none. */
 export function FeeLines({ q }: { q: Quote }) {
-  if (!q.feeCents) return null;
+  if (!q.feeCents)
+    return q.regularFeeCents ? (
+      <div className="flex justify-between">
+        <dt className="text-muted">Fees</dt>
+        <dd className="font-semibold">
+          <PriceTag usual={money(q.regularFeeCents)} isFree />
+        </dd>
+      </div>
+    ) : null;
   const sum = (key: 'protectCents' | 'paymentCents') => q.sellers.reduce((n, s) => n + s.fees[key], 0);
   const protect = sum('protectCents');
   const payment = sum('paymentCents');

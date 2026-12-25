@@ -56,8 +56,8 @@ export class CommissionPackageDto {
   description?: string;
 
   @IsInt()
-  @Min(500)
-  @Max(10_000_000)
+  @Min(5_000)
+  @Max(100_000_000)
   priceCents!: number;
 
   @IsInt()

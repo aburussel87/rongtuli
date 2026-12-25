@@ -1,13 +1,4 @@
-export function money(cents: number | null | undefined, opts: { exact?: boolean } = {}): string {
-  if (cents === null || cents === undefined) return '—';
-  const exact = opts.exact || cents % 100 !== 0;
-  return `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: exact ? 2 : 0, maximumFractionDigits: exact ? 2 : 0 })}`;
-}
-
-export const dollarsToCents = (value: string): number | undefined => {
-  const n = Number(value.replace(/[$,\s]/g, ''));
-  return Number.isFinite(n) && value.trim() !== '' ? Math.round(n * 100) : undefined;
-};
+export { money, toPaisa } from './money';
 
 export const date = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';

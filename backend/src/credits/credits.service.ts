@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma } from '@prisma/client';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { PrismaService } from '../database/prisma.service';
+import { PricingService } from '../pricing/pricing.service';
 import { PaymentsService } from '../payments/payments.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import type { CreditPackDto, UpdateCreditPackDto } from './credits.dto';
@@ -15,6 +16,7 @@ export class CreditsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsService,
+    private readonly pricing: PricingService,
     private readonly realtime: RealtimeService,
   ) {}
 
@@ -35,6 +37,7 @@ export class CreditsService {
   /** `clientId` is made by the browser per purchase, so a double click or a retry never buys twice. */
   async buy(user: AuthUser, packId: string, clientId: string) {
     if (await this.prisma.creditEntry.findFirst({ where: { clientId, userId: user.id } })) return this.mine(user);
+    if (!(await this.pricing.get()).creditsPerApplication) throw new BadRequestException('Applying is free right now, so you don’t need credits');
     const pack = await this.prisma.creditPack.findFirst({ where: { id: packId, isActive: true } });
     if (!pack) throw new NotFoundException('This pack is no longer sold');
     const payment = await this.payments.charge({ amountCents: pack.priceCents, description: `${pack.credits} job credits`, buyerId: user.id });

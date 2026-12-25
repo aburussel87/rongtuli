@@ -56,7 +56,7 @@ Every request passes, in order:
 
 `prisma/schema.prisma` is the source of truth. Points worth knowing:
 
-- Money is stored as integer cents. Orders and order items snapshot titles and prices at purchase.
+- Money is Bangladeshi taka, stored as integer paisa (100 = ৳1). Columns and fields are still called `…_cents`. Show it with `money()` and read input with `toPaisa()` (`lib/money.ts`, shared with admin), or `formatMoney()` in the API. Orders and order items snapshot titles and prices at purchase.
 - The home feed (`artworks/feed.service.ts`, scoring in `feed-ranking.ts`) is ranked per member: relationship with the artist, taste, popularity, likes by people they follow and freshness; artworks already seen or liked move down, artists are spread out, and suggestions are mixed in. The order is kept in memory for one visit (`load`). Visitors share one order for a minute.
 - `Artwork.priceFromCents` is denormalised from active listings so feeds can sort and filter by price.
 - `Listing.soldCount` is incremented atomically with a condition on the edition size, so editions can't oversell.
@@ -84,11 +84,12 @@ Every request passes, in order:
 
 The rules come from the monetization and transaction policy PDF. Everything starts at 0, so the site is free until staff with the "pricing" permission change it at `/prices`.
 
-- `GET /api/pricing` is public and holds every price, fee and deadline. The website reads it with `usePricing`; never write a price or a number of days into a page.
-- Money is integer cents, fees are basis points (250 = 2.5%). `feesFor()` in `pricing/fees.ts` is the only place that works out a fee. The Tulio Protect fee is a share of the price of the work, the payment fee a share of the money that moves; each is paid by the buyer or the seller, as set in the panel. Orders and commissions store the fees they were charged, so a price change never touches old ones.
-- **Artist plan:** nobody pays until the launch day is set, the free months are over and the monthly price is above 0. After a missed payment selling goes on for the grace days, then pauses: works for sale are hidden and new orders, commissions and promotions stop. The rest of the portfolio stays, open orders carry on, and paying brings everything back at once. Months are paid by hand; nothing is charged automatically.
+- `GET /api/pricing` is public and holds every price, fee and deadline. Members see it at `/pricing` and their own plan at `/studio/plan`. The website reads it with `usePricing`; never write a price or a number of days into a page.
+- Money is integer paisa, fees are basis points (250 = 2.5%). `feesFor()` in `pricing/fees.ts` is the only place that works out a fee. The Tulio Protect fee is a share of the price of the work, the payment fee a share of the money that moves; each is paid by the buyer or the seller, as set in the panel. Orders and commissions store the fees they were charged, so a price change never touches old ones.
+- **Free period:** staff set a start and an end at `/prices`. Between them every charge is 0. `PricingService.get()` gives what counts now, so charge with it; `regular()` gives the usual prices. `GET /api/pricing` returns both, and `<PriceTag>` (`components/price-tag.tsx`) crosses out the usual price in red. Always show a Tulio price with it. Times are typed and shown in Bangladesh time (`lib/bd-time.ts`).
+- **Artist plan:** nobody pays while the monthly price is 0 or a free period is running. When a payment is missed selling pauses at once (staff can allow extra days with `graceDays`, normally 0): works for sale are hidden and new orders, commissions, promotions and uploads stop (`PlansService.assertCanUpload`, also for members who never sold). The rest of the portfolio stays, open orders carry on, and paying brings everything back at once. Months are paid by hand; nothing is charged automatically.
 - **What visitors may see** is decided by `PUBLIC_ARTWORK` / `isPublicArtwork` in `artworks/visible.ts`. Use it for every public list of artworks (search results go through it too).
-- **Promotions** are always marked "Promoted" and never change the order of normal results. In a search or category only fitting ones appear. Outside ads wait for staff (`promotions` permission); when they refuse one or take it down they choose whether to refund the unused days.
+- **Promotions** are always marked "Promoted" and never change the order of normal results. A page shows at most one per person, and everyone has the same chance however many they run. In a search or category only fitting ones appear. Outside ads wait for staff (`promotions` permission); when they refuse one or take it down they choose whether to refund the unused days.
 
 ### Money flow
 
@@ -160,7 +161,7 @@ The website (`frontend/src`) is organised by feature:
 | `app/` | Routes only: read the URL params, wrap in `RequireLogin` or `Suspense`, render one view from `features/`. Static pages (about, help, legal) keep their content here. |
 | `features/<domain>/` | Everything for one domain (`artworks`, `orders`, `commissions`, `messages`, `upload`…): the view, its parts, and hooks such as `use-order.ts` that hold its data and actions. |
 | `components/ui/` | Generic building blocks, one per file, imported from `@/components/ui`. They know nothing about the domain. |
-| `components/loader/` | Every loading state. `picture.tsx` is the animated picture, `spinner.tsx` the small one for buttons; `index.tsx` has the ready-made uses (`PageLoader`, `SectionLoader`, `Loader`, `Busy`). `loading.tsx` files show it while a page opens. See it at `/dev/loader` (development only). |
+| `components/loader/` | Every loading state. `picture.tsx` is the animated picture (the home page's ribbon of paint, from `components/motion/ribbon.ts`, going round an infinity sign), `spinner.tsx` the small one for buttons; `index.tsx` has the ready-made uses (`PageLoader`, `SectionLoader`, `Loader`, `Busy`). `loading.tsx` files show it while a page opens. See it at `/dev/loader` (development only). |
 | `components/picture/` | The artwork picture (see Files). |
 | `components/layout/` | Header, navigation, account menu and the announcement bar. `side-panel.tsx` is the fixed left panel from 1024 px, `drawer.tsx` the fold-out one below that; both show the links in `nav-links.ts`. Settings, profile and log out are only in the account menu, top right. |
 | `components/layout/site-main.tsx` | The box every page sits in, as tall as the sidebar (`--panel-h`) and tinted by its section (`nav-links.ts`). Pages start with `PageHeader`. The feed and Messages bring their own boxes. |

@@ -8,7 +8,7 @@ import { useAdultGate } from '@/features/auth/use-adult-gate';
 import { OffPlatformWarning } from '@/features/protect/off-platform-warning';
 import { ProtectNote } from '@/features/protect/protect-note';
 import { post } from '@/lib/api';
-import { CATEGORY_LABEL, dollarsToCents } from '@/lib/format';
+import { CATEGORY_LABEL, toPaisa } from '@/lib/format';
 import type { JobDetail } from './types';
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
@@ -25,8 +25,8 @@ export function JobForm() {
         title: f.title,
         description: f.description,
         category: f.category,
-        budgetMinCents: dollarsToCents(f.min),
-        budgetMaxCents: dollarsToCents(f.max),
+        budgetMinCents: toPaisa(f.min),
+        budgetMaxCents: toPaisa(f.max),
         deadline: f.deadline,
         maxApplications: Number(f.spots),
       }),
@@ -66,10 +66,10 @@ export function JobForm() {
           <Field label="Last day to apply" htmlFor="job-until">
             <input id="job-until" className="field" type="date" required min={inDays(0)} value={f.deadline} onChange={set('deadline')} />
           </Field>
-          <Field label="Budget from (USD)" htmlFor="job-min">
+          <Field label="Budget from (৳)" htmlFor="job-min">
             <input id="job-min" className="field" inputMode="decimal" required value={f.min} onChange={set('min')} placeholder="50" />
           </Field>
-          <Field label="Budget up to (USD)" htmlFor="job-max">
+          <Field label="Budget up to (৳)" htmlFor="job-max">
             <input id="job-max" className="field" inputMode="decimal" required value={f.max} onChange={set('max')} placeholder="150" />
           </Field>
           <Field label="Most applications" htmlFor="job-spots" hint="The job stops taking applications at this number.">

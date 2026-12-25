@@ -26,6 +26,8 @@ export interface Quote {
   discountCents: number;
   /** Fees the buyer pays on top. */
   feeCents: number;
+  /** What the fees would be outside the free period. */
+  regularFeeCents: number;
   totalCents: number;
 }
 

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import { Avatar } from '@/components/ui';
+import { Avatar } from '@/components/ui/avatar';
 import { Close } from '@/components/icons';
 
 /** The sender of a chat message, shown as a message-style pop-up. */
@@ -33,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const id = Date.now() + Math.random();
       setToasts((t) => [...t.slice(-3), { id, text, link: opts.link, from: opts.from, tone: opts.tone ?? 'info' }]);
       // Messages stay a little longer: there's a name and a preview to read.
-      setTimeout(() => dismiss(id), opts.from ? 7000 : 5000);
+      setTimeout(() => dismiss(id), opts.from || opts.tone === 'bad' ? 7000 : 5000);
     },
     [dismiss],
   );

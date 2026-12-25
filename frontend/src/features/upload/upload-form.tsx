@@ -1,7 +1,8 @@
 'use client';
 import { PageHeader } from '@/components/layout/page-header';
 import { Upload } from '@/components/icons';
-import { Busy, ErrorBox, PageLoader } from '@/components/ui';
+import { Busy, PageLoader } from '@/components/ui';
+import { PlanCard } from '@/features/plan/plan-card';
 import { DetailFields } from './detail-fields';
 import { DisplayOptions } from './display-options';
 import { ImagePanel } from './image-panel';
@@ -11,15 +12,23 @@ import { useUploadForm } from './use-upload-form';
 
 export function UploadForm() {
   const upload = useUploadForm();
-  const { editId, loading, existing, form, set, busy, error, save, dialog } = upload;
+  const { editId, loading, plan, existing, form, set, busy, save, dialog } = upload;
 
-  if (loading || (editId && existing.isLoading)) return <PageLoader />;
+  if (loading || plan.isLoading || (editId && existing.isLoading)) return <PageLoader />;
   if (editId && existing.data && !existing.data.isOwner) return <p>You can only edit your own work.</p>;
+
+  // Paying updates the plan, and the form takes this card's place.
+  if (!editId && plan.data?.status === 'PAUSED')
+    return (
+      <div className="mx-auto max-w-2xl">
+        <PageHeader title="Upload art" note="Uploading needs the artist plan. Pay for a month to start." icon={Upload} />
+        <PlanCard />
+      </div>
+    );
 
   return (
     <div>
       <PageHeader title={editId ? 'Edit artwork' : 'Upload art'} note="Post it to your followers, and choose whether it's also for sale." icon={Upload} />
-      <ErrorBox error={error} />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <ImagePanel upload={upload} />

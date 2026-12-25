@@ -7,6 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import type { Artwork } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
+import { PlansService } from '../plans/plans.service';
 import { StorageService } from '../storage/storage.service';
 import { assertImage, EXT_FOR, MIME_FOR } from '../storage/image.util';
 import { can, type AuthUser } from '../common/interfaces/auth-user.interface';
@@ -47,6 +48,7 @@ export class ArtworksService {
     private readonly search: SearchService,
     private readonly likeNotices: LikeNoticesService,
     private readonly pictures: ArtworkPicturesService,
+    private readonly plans: PlansService,
   ) {}
 
   /** Visibility rule for anything shown publicly. */
@@ -242,6 +244,7 @@ export class ArtworksService {
   // ───────────── Artist writes ─────────────
 
   async create(user: AuthUser, dto: CreateArtworkDto) {
+    await this.plans.assertCanUpload(user);
     this.validateListings(dto.listings ?? []);
     if ((dto.listings?.length ?? 0) > 0 && !user.adultConfirmed) {
       throw new ForbiddenException('Confirm you are 18 or older before offering work for sale');
@@ -350,6 +353,7 @@ export class ArtworksService {
 
   async addImages(user: AuthUser, id: string, files: Express.Multer.File[]) {
     await this.ownArtwork(user, id);
+    await this.plans.assertCanUpload(user);
     await this.pictures.add(id, files);
     return this.detail(id, user);
   }
@@ -357,6 +361,7 @@ export class ArtworksService {
   /** Replaces the private full-size file buyers receive for a digital download. */
   async setDownloadFile(user: AuthUser, id: string, file: Express.Multer.File) {
     const artwork = await this.ownArtwork(user, id);
+    await this.plans.assertCanUpload(user);
     const kind = assertImage(file);
     const stored = await this.storage.upload('downloads', EXT_FOR[kind], await removePrivateData(file.buffer, kind), MIME_FOR[kind]);
     await this.prisma.artwork.update({ where: { id }, data: { downloadPath: stored.path } });
@@ -391,6 +396,7 @@ export class ArtworksService {
   async publish(user: AuthUser, id: string) {
     const artwork = await this.ownArtwork(user, id);
     if (artwork.status === 'REMOVED') throw new ForbiddenException('This work was removed by moderation and cannot be republished');
+    if (artwork.status !== 'PUBLISHED') await this.plans.assertCanUpload(user);
     await this.assertPublishable(id);
     await this.prisma.artwork.update({
       where: { id },

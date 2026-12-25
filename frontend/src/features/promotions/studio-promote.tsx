@@ -20,7 +20,7 @@ export function StudioPromote() {
     <div>
       <h2 className="h2">Promote</h2>
       <p className="mt-1 max-w-2xl text-sm text-muted">
-        Be shown at the top of search results, in the feed and on category pages, always with a “Promoted” tag. Up to 5 at a time.{' '}
+        Be shown at the top of search results, in the feed and on category pages, always with a “Promoted” tag. You can run up to 5 at a time. A page shows one of yours per visit, so everyone gets a fair turn.{' '}
         <Link href="/legal/selling#promoted" className="link">
           Rules
         </Link>

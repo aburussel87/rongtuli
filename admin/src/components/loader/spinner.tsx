@@ -1,13 +1,14 @@
 /* Copied from frontend/src/components/loader/spinner.tsx by scripts/sync-shared.ts. Edit it there. */
-/** The small one, inside buttons and lines of text: a brush stroke in the text's own colour. */
+const SIGN = 'M12 12C9.5 8.5 7.8 7.5 6 7.5a4.5 4.5 0 0 0 0 9C7.8 16.5 9.5 15.5 12 12S16.2 7.5 18 7.5a4.5 4.5 0 0 1 0 9C16.2 16.5 14.5 15.5 12 12Z';
+
+/** The small one, inside buttons and lines of text: the same infinity sign, in the text's own colour so it can be read on any button. */
 export function Spinner({ className = '' }: { className?: string }) {
-  const stroke = 'M3 15C6 7 10 7 11 12S16 18 20 9';
   return (
     <span role="status" aria-label="Loading" className={`inline-block h-5 w-5 align-middle ${className}`}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.4} strokeLinecap="round" className="h-full w-full" aria-hidden>
-        <path d={stroke} opacity={0.25} />
-        <path d={stroke} pathLength={1} strokeDasharray="1 2" strokeDashoffset={1.02}>
-          <animate attributeName="stroke-dashoffset" dur="1.3s" repeatCount="indefinite" values="1.02;0;0;-1" keyTimes="0;0.5;0.6;1" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" className="h-full w-full" aria-hidden>
+        <path d={SIGN} opacity={0.28} />
+        <path d={SIGN} pathLength={1} strokeDasharray="0.35 0.65">
+          <animate attributeName="stroke-dashoffset" dur="1.2s" repeatCount="indefinite" values="1;0" />
         </path>
       </svg>
     </span>

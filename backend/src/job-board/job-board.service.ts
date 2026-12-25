@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import type { JobPost, JobStatus, Prisma } from '@prisma/client';
 import { CommissionsService } from '../commissions/commissions.service';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
-import { formatUsd } from '../common/utils/money';
+import { formatMoney } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
 import { CreditsService } from '../credits/credits.service';
@@ -185,7 +185,7 @@ export class JobBoardService {
       return row;
     });
     await this.realtime.notify(job.posterId, {
-      text: `${user.displayName} applied to “${job.title}” for ${formatUsd(dto.priceCents)}`,
+      text: `${user.displayName} applied to “${job.title}” for ${formatMoney(dto.priceCents)}`,
       link: `/jobs/${id}`,
       topic: 'jobs',
     }, user.id);

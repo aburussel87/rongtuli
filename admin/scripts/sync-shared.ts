@@ -34,6 +34,8 @@ const SHARED = [
   'features/settings/appearance-section.tsx',
   'features/settings/palette-editor.tsx',
   'features/settings/settings-section.tsx',
+  'lib/bd-time.ts',
+  'lib/money.ts',
   'lib/pricing.ts',
   'lib/theme.ts',
   'lib/toast.tsx',

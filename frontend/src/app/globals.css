@@ -113,10 +113,6 @@
 [data-theme='dark'] select.field {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23cfcae2' stroke-width='1.6' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
 }
-/* The loading tulip is drawn in dark ink: turn it light, keeping its hues. */
-[data-theme='dark'] .loader-in svg {
-  filter: invert(0.9) hue-rotate(180deg);
-}
 :root {
   --panel-h: calc(100dvh - 114px);
 }
@@ -254,25 +250,6 @@ body {
       @apply absolute right-3 top-3 w-auto;
     }
   }
-}
-
-.masonry {
-  column-gap: 1.25rem;
-  columns: 2;
-}
-@media (min-width: 768px) {
-  .masonry { columns: 3; }
-}
-@media (min-width: 1100px) {
-  .masonry { columns: 4; }
-}
-.masonry > * {
-  break-inside: avoid;
-  margin-bottom: 1.25rem;
-}
-@media (max-width: 420px) {
-  .masonry { column-gap: 0.75rem; }
-  .masonry > * { margin-bottom: 0.9rem; }
 }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }

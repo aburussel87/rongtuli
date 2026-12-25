@@ -17,7 +17,7 @@ const CHIPS: Chip[] = [
   { label: 'Originals', params: { type: 'ORIGINAL' } },
   { label: 'Prints', params: { type: 'PRINT' } },
   { label: 'Digital', params: { type: 'DIGITAL' } },
-  { label: 'Under $50', params: { maxPriceCents: '5000' } },
+  { label: 'Under ৳5,000', params: { maxPriceCents: '500000' } },
   { label: 'Illustration', params: { category: 'ILLUSTRATION' } },
   { label: 'Painting', params: { category: 'PAINTING' } },
   { label: 'Pixel art', params: { category: 'PIXEL_ART' } },

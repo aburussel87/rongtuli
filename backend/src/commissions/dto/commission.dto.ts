@@ -36,15 +36,15 @@ export class CreateCommissionDto {
 
   @IsOptional()
   @IsInt()
-  @Min(100)
-  @Max(10_000_000)
+  @Min(1_000)
+  @Max(100_000_000)
   budgetCents?: number;
 }
 
 export class QuoteCommissionDto {
   @IsInt()
-  @Min(500)
-  @Max(10_000_000)
+  @Min(5_000)
+  @Max(100_000_000)
   quoteCents!: number;
 
   @IsISO8601({ strict: true })

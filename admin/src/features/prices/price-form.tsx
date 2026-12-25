@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { Busy, ErrorBox, Modal } from '@/components/ui';
-import { PRICE_SECTIONS } from './fields';
+import { FREE_PERIOD, PRICE_SECTIONS } from './fields';
+import { FreeStatus } from './free-status';
 import { PriceInput } from './price-input';
 import type { AdminPricing } from './types';
 import { usePriceForm } from './use-price-form';
@@ -21,7 +22,10 @@ export function PriceForm({ prices }: { prices: AdminPricing }) {
     >
       {PRICE_SECTIONS.map(({ title, note, fields }) => (
         <section key={title} className="card p-5 sm:p-6">
-          <h2 className="h2">{title}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="h2">{title}</h2>
+            {title === FREE_PERIOD.title && <FreeStatus prices={prices} />}
+          </div>
           <p className="mb-5 mt-1 max-w-2xl text-sm text-muted">{note}</p>
           <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
             {fields.map((field) => {
@@ -29,17 +33,22 @@ export function PriceForm({ prices }: { prices: AdminPricing }) {
               return <PriceInput key={field.key} field={field} value={text} changed={changed} wrong={wrong} onChange={(v) => form.set(field.key, v)} />;
             })}
           </div>
+          {title === FREE_PERIOD.title && FREE_PERIOD.fields.some((f) => form.of(f.key).text) && (
+            <button type="button" className="btn btn-ghost btn-sm mt-4" onClick={() => FREE_PERIOD.fields.forEach((f) => form.set(f.key, ''))}>
+              Clear free period
+            </button>
+          )}
         </section>
       ))}
 
       {/* Stays in sight while scrolling, only once there is something to save. */}
-      {(n > 0 || form.wrong) && (
+      {(n > 0 || form.problem) && (
         <div className="sticky bottom-4 z-20 flex animate-[rise_0.25s_ease-out] flex-wrap items-center gap-2 rounded-2xl bg-surface p-3 pl-5 shadow-[var(--shadow-pop)] ring-1 ring-line">
-          <p className="mr-auto text-sm font-semibold">{form.wrong ? 'Check the marked field' : `${n} ${n === 1 ? 'change' : 'changes'}`}</p>
+          <p className="mr-auto text-sm font-semibold">{form.problem ?? `${n} ${n === 1 ? 'change' : 'changes'}`}</p>
           <button type="button" className="btn btn-ghost btn-sm" onClick={form.reset}>
             Undo
           </button>
-          <button className="btn btn-primary btn-sm" disabled={form.wrong || !n}>
+          <button className="btn btn-primary btn-sm" disabled={!!form.problem || !n}>
             Save prices
           </button>
         </div>

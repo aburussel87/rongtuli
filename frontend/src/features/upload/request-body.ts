@@ -1,4 +1,4 @@
-import { dollarsToCents } from '@/lib/format';
+import { toPaisa } from '@/lib/format';
 import type { ListingType } from '@/lib/types';
 import type { UploadFields } from './form-state';
 
@@ -6,8 +6,8 @@ import type { UploadFields } from './form-state';
 export function buildListings(form: UploadFields) {
   const listings: Record<string, unknown>[] = [];
   const need = (v: string | undefined, label: string) => {
-    const c = dollarsToCents(v ?? '');
-    if (c === undefined || c < 100) throw new Error(`Enter a price of at least $1 for ${label}`);
+    const c = toPaisa(v ?? '');
+    if (c === undefined || c < 1000) throw new Error(`Enter a price of at least ৳10 for ${label}`);
     return c;
   };
   if (form.original.on) {
@@ -17,7 +17,7 @@ export function buildListings(form: UploadFields) {
       name: 'Original, 1 of 1',
       details: form.size ? `${form.size} · 1 of 1` : '1 of 1',
       priceCents: need(form.original.price, 'the original'),
-      shippingCents: dollarsToCents(form.original.shipping) ?? 0,
+      shippingCents: toPaisa(form.original.shipping) ?? 0,
       ...(form.original.returnDays ? { returnDays: Number(form.original.returnDays) } : {}),
     });
   }
@@ -30,7 +30,7 @@ export function buildListings(form: UploadFields) {
         name: r.name.trim(),
         details: r.details.trim() || undefined,
         priceCents: need(r.price, r.name),
-        shippingCents: dollarsToCents(r.shipping) ?? 0,
+        shippingCents: toPaisa(r.shipping) ?? 0,
         ...(r.edition ? { editionSize: Number(r.edition) } : {}),
       });
     }

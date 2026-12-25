@@ -1,9 +1,8 @@
-import type { Pricing } from '@/lib/pricing';
+import type { PriceRules } from '@/lib/pricing';
 import type { Revenue } from '@/lib/use-dashboard';
 
-export interface AdminPricing extends Pricing {
-  /** The day Tulio opened. The artist plan's free months count from here. */
-  launchedAt: string | null;
+/** The prices as set, whether or not the free period is running. */
+export interface AdminPricing extends PriceRules {
   revenue: Revenue;
 }
 

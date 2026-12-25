@@ -1,22 +1,15 @@
 'use client';
-import { Picture } from '@/components/picture';
 import { Eye, Images, Pencil, Trash } from '@/components/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Busy, Empty, ErrorBox, Modal, PageLoader, Pagination, Tabs } from '@/components/ui';
 import { del, get, post, qs } from '@/lib/api';
-import { date, money } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import type { ArtworkCard, Paginated } from '@/lib/types';
+import { ArtworkRow } from './artwork-row';
 
 type Filter = '' | 'PUBLISHED' | 'DRAFT' | 'REMOVED';
-
-const STATUS: Record<string, { label: string; tone: string }> = {
-  PUBLISHED: { label: 'Published', tone: 'bg-good-soft text-good' },
-  DRAFT: { label: 'Draft', tone: 'bg-surface-2 text-muted' },
-  REMOVED: { label: 'Removed', tone: 'bg-bad-soft text-bad' },
-};
 
 export function StudioArtworks() {
   const qc = useQueryClient();
@@ -63,52 +56,9 @@ export function StudioArtworks() {
         <Empty title="Nothing here yet" body="Upload your work to share it and sell it." action={<Link href="/upload" className="btn btn-primary">Upload art</Link>} />
       )}
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {q.data?.data.map((a) => {
-          const s = STATUS[a.status];
-          return (
-            <li key={a.id} className="card flex min-w-0 gap-3 p-3">
-              <Link href={`/art/${a.slug}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-surface-2">
-                {a.image && <Picture src={a.image.url} alt="" className="h-full w-full object-cover" />}
-              </Link>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <div className="flex items-start justify-between gap-2">
-                  <Link href={`/art/${a.slug}`} className="truncate font-bold hover:underline">
-                    {a.title}
-                  </Link>
-                  <span className={`pill shrink-0 ${s.tone}`}>{s.label}</span>
-                </div>
-                <p className="truncate text-xs text-muted">
-                  {a.priceFromCents !== null ? `From ${money(a.priceFromCents)}` : 'Not for sale'} · ♥ {a.likeCount}
-                  {a.publishedAt ? ` · ${date(a.publishedAt)}` : ''}
-                </p>
-                <div className="mt-auto flex flex-wrap gap-1 pt-2">
-                  {a.status !== 'REMOVED' && (
-                    <Link href={`/upload?edit=${a.id}`} className="btn btn-soft btn-sm">
-                      Edit
-                    </Link>
-                  )}
-                  {a.status === 'DRAFT' && (
-                    <button className="btn btn-primary btn-sm" disabled={act.isPending} onClick={() => act.mutate({ id: a.id, action: 'publish' })}>
-                      <Busy on={act.isPending && act.variables.id === a.id}>
-                        Publish
-                      </Busy>
-                    </button>
-                  )}
-                  {a.status === 'PUBLISHED' && (
-                    <button className="btn btn-ghost btn-sm" disabled={act.isPending} onClick={() => act.mutate({ id: a.id, action: 'unpublish' })}>
-                      <Busy on={act.isPending && act.variables.id === a.id}>
-                        Unpublish
-                      </Busy>
-                    </button>
-                  )}
-                  <button className="btn btn-ghost btn-sm text-bad" onClick={() => setDeleting(a)}>
-                    Delete
-                  </button>
-                </div>
-              </div>
-            </li>
-          );
-        })}
+        {q.data?.data.map((a) => (
+          <ArtworkRow key={a.id} art={a} busy={act.isPending} acting={act.isPending && act.variables.id === a.id} onAct={(action) => act.mutate({ id: a.id, action })} onDelete={() => setDeleting(a)} />
+        ))}
       </ul>
       {q.data && <Pagination page={page} totalPages={q.data.meta.totalPages} onChange={setPage} />}
       <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete this artwork?">

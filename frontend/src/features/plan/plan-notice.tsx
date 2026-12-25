@@ -13,7 +13,7 @@ export function PlanNotice() {
   return (
     <div role="status" className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm ${paused ? 'bg-bad-soft text-bad' : 'bg-warn-soft text-warn'}`}>
       <p className="min-w-0 flex-1 basis-60 font-medium">
-        {paused ? 'Your works for sale are hidden and new orders are paused.' : `Your plan payment of ${money(plan.monthlyCents)} is due. Pay before ${date(plan.until)} to keep selling.`}
+        {paused ? 'Your plan is not paid: you can’t upload or take new orders, and works for sale are hidden.' : `Your plan payment of ${money(plan.monthlyCents)} is due. Pay before ${date(plan.until)} to keep selling.`}
       </p>
       <Link href="/studio/plan" className="btn btn-sm bg-surface text-ink">
         See my plan

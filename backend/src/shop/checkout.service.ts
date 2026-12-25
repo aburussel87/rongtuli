@@ -14,7 +14,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { feesFor } from '../pricing/fees';
 import { PricingService } from '../pricing/pricing.service';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
-import { formatUsd, percentOf } from '../common/utils/money';
+import { formatMoney, percentOf } from '../common/utils/money';
 import { ArtworksService } from '../artworks/artworks.service';
 import { isAvailable } from '../artworks/artwork.mapper';
 import type { CheckoutDto, CheckoutItemDto, QuoteDto } from './dto/shop.dto';
@@ -266,7 +266,7 @@ export class CheckoutService {
       await this.realtime.notify(
         order.sellerId,
         {
-          text: `New order #${order.number}: ${first.listing.artwork.title} (${formatUsd(order.totalCents)})`,
+          text: `New order #${order.number}: ${first.listing.artwork.title} (${formatMoney(order.totalCents)})`,
           link: `/studio/orders/${order.id}`,
           topic: 'orders',
         },
@@ -337,7 +337,7 @@ export class CheckoutService {
 
   /** Prices the lines per seller (one order each), fees included. Discounts apply to item prices, not shipping. */
   private async price(lines: Line[], discount: DiscountCode | null) {
-    const rules = await this.pricing.get();
+    const [rules, regular] = await Promise.all([this.pricing.get(), this.pricing.regular()]);
     const sellerIds = [...new Set(lines.map((l) => l.listing.artwork.artistId))];
     const sellers = sellerIds.map((sellerId) => {
       const own = lines.filter((l) => l.listing.artwork.artistId === sellerId);
@@ -354,10 +354,12 @@ export class CheckoutService {
         discountCents,
         fees,
         feeCents: fees.buyerCents,
+        /** What the fees would be outside a free period, to show crossed out. */
+        regularFeeCents: feesFor(regular, subtotalCents - discountCents, beforeFees).buyerCents,
         totalCents: beforeFees + fees.buyerCents,
       };
     });
-    const sum = (k: 'subtotalCents' | 'shippingCents' | 'discountCents' | 'feeCents' | 'totalCents') =>
+    const sum = (k: 'subtotalCents' | 'shippingCents' | 'discountCents' | 'feeCents' | 'regularFeeCents' | 'totalCents') =>
       sellers.reduce((s, x) => s + x[k], 0);
     return {
       items: lines.map(({ listing, quantity }) => ({
@@ -384,6 +386,7 @@ export class CheckoutService {
       discountCents: sum('discountCents'),
       /** Shown before paying: what the buyer pays on top of the price. */
       feeCents: sum('feeCents'),
+      regularFeeCents: sum('regularFeeCents'),
       totalCents: sum('totalCents'),
     };
   }

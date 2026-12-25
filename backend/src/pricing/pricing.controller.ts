@@ -27,7 +27,7 @@ export class PricingController {
   @RequirePermission('pricing')
   @Get('admin/pricing')
   async getAdmin() {
-    return { ...(await this.pricing.publicPrices()), revenue: await this.revenue.last30Days() };
+    return { ...(await this.pricing.adminPrices()), revenue: await this.revenue.last30Days() };
   }
 
   @Staff()
@@ -38,6 +38,6 @@ export class PricingController {
     await this.pricing.update(dto);
     // A new price or launch day can pause or bring back artists straight away.
     await this.plans.sync();
-    return { ...(await this.pricing.publicPrices()), name: `Prices: ${Object.keys(dto).join(', ')}` };
+    return { ...(await this.pricing.adminPrices()), name: `Prices: ${Object.keys(dto).join(', ')}` };
   }
 }

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Plus } from '@/components/icons';
 import { Busy, ErrorBox, Field, Modal, SectionLoader } from '@/components/ui';
 import { del, get, patch, post } from '@/lib/api';
-import { dollarsToCents, money } from '@/lib/format';
+import { toPaisa, money } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import type { CommissionPackage } from '@/lib/types';
 
@@ -21,7 +21,7 @@ export function PackageManager() {
   const save = useMutation({
     mutationFn: () => {
       const e = editing!;
-      const body = { name: e.name, description: e.description || undefined, priceCents: dollarsToCents(e.price), turnaroundDays: Number(e.days), isActive: e.isActive };
+      const body = { name: e.name, description: e.description || undefined, priceCents: toPaisa(e.price), turnaroundDays: Number(e.days), isActive: e.isActive };
       return e.id ? patch(`/me/commission-packages/${e.id}`, body) : post('/me/commission-packages', body);
     },
     onSuccess: () => done('Package saved'),
@@ -77,7 +77,7 @@ export function PackageManager() {
               <textarea className="field" rows={3} maxLength={500} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} placeholder="One pet, simple background, A4 digital file" />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Starting price (USD)">
+              <Field label="Starting price (৳)">
                 <input className="field" inputMode="decimal" required value={editing.price} onChange={(e) => setEditing({ ...editing, price: e.target.value })} />
               </Field>
               <Field label="Turnaround (days)">

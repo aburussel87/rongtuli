@@ -7,7 +7,7 @@ import { BackLink, Empty, ErrorBox, Field, PageLoader } from '@/components/ui';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
 import { api, get, post } from '@/lib/api';
 import { useMe } from '@/lib/auth';
-import { dollarsToCents } from '@/lib/format';
+import { toPaisa } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import { PackagePicker } from './package-picker';
 import { ReferencePicker } from './reference-picker';
@@ -44,7 +44,7 @@ export function CommissionRequestForm({ username }: { username: string }) {
         brief,
         intendedUse,
         neededBy: neededBy || undefined,
-        budgetCents: dollarsToCents(budget),
+        budgetCents: toPaisa(budget),
       });
       if (files.length) {
         const fd = new FormData();
@@ -141,7 +141,7 @@ export function CommissionRequestForm({ username }: { username: string }) {
               <Field label="Needed by (optional)" htmlFor="needed">
                 <input id="needed" type="date" min={minDate} className="field" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
               </Field>
-              <Field label="Budget in USD (optional)" htmlFor="budget">
+              <Field label="Budget in taka (optional)" htmlFor="budget">
                 <input id="budget" inputMode="decimal" className="field" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder={pkg ? String(pkg.priceCents / 100) : ''} />
               </Field>
             </div>

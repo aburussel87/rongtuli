@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Busy, Modal } from '@/components/ui';
+import { useHiddenWork } from '@/features/plan/use-hidden-work';
 import { del, post } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import type { ArtworkDetail } from '@/lib/types';
@@ -13,6 +14,7 @@ export function OwnerTools({ art }: { art: ArtworkDetail }) {
   const router = useRouter();
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
+  const hidden = useHiddenWork(art);
   const toggle = useMutation({
     mutationFn: () => post(`/artworks/${art.id}/${art.status === 'PUBLISHED' ? 'unpublish' : 'publish'}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['artwork', art.slug] }),
@@ -29,7 +31,18 @@ export function OwnerTools({ art }: { art: ArtworkDetail }) {
     <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-primary-soft/60 p-3">
       <span className="mr-auto text-sm font-semibold text-ink-2">
         This is your work{art.status !== 'PUBLISHED' && ` · ${art.status === 'DRAFT' ? 'Draft (only you can see it)' : 'Removed by moderators'}`}
+        {hidden && <span className="block text-bad">Hidden: plan not paid. Only you can see it.</span>}
       </span>
+      {hidden && (
+        <Link href="/studio/plan" className="btn btn-primary btn-sm">
+          Pay to show it
+        </Link>
+      )}
+      {art.status === 'PUBLISHED' && !hidden && !art.isMature && (
+        <Link href={`/studio/promote?artwork=${art.id}`} className="btn btn-primary btn-sm">
+          Promote
+        </Link>
+      )}
       <Link href={`/upload?edit=${art.id}`} className="btn btn-soft btn-sm">
         Edit
       </Link>

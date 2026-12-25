@@ -43,16 +43,16 @@ export class ListingInputDto {
   @MaxLength(160)
   details?: string;
 
-  /** Price in US cents ($1 – $100,000). */
+  /** Price in paisa (৳10 – ৳10,00,000). */
   @IsInt()
-  @Min(100)
-  @Max(10_000_000)
+  @Min(1_000)
+  @Max(100_000_000)
   priceCents!: number;
 
   @IsOptional()
   @IsInt()
   @Min(0)
-  @Max(1_000_000)
+  @Max(5_000_000)
   shippingCents?: number;
 
   /** Prints only: the edition size. Originals are always 1 of 1; digital downloads are unlimited. */

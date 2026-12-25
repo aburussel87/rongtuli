@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import type { Pricing, Prisma, Promotion, PromotionKind } from '@prisma/client';
 import { isPublicArtwork } from '../artworks/visible';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
-import { formatUsd } from '../common/utils/money';
+import { formatMoney } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { PrismaService } from '../database/prisma.service';
 import { startOfToday } from '../job-board/job-view';
@@ -170,7 +170,7 @@ export class PromotionsService {
     if (res.count !== 1) throw new ConflictException('This promotion changed. Refresh and try again.');
     await this.payments.refund(p.paymentRef, refundCents, `promotion ${id}`);
     await this.realtime.notify(p.ownerId, {
-      text: `Your promotion was ${waiting ? 'not approved' : 'removed'}: ${dto.note}${refundCents ? ` You get ${formatUsd(refundCents)} back.` : ''}`,
+      text: `Your promotion was ${waiting ? 'not approved' : 'removed'}: ${dto.note}${refundCents ? ` You get ${formatMoney(refundCents)} back.` : ''}`,
       link: LINK,
       topic: 'promotions',
       push: false,

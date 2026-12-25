@@ -1,9 +1,10 @@
 import { count, percent } from '@/lib/pricing';
-import { date, dollarsToCents, money } from '@/lib/format';
+import { bdTime, fromBdInput, toBdInput } from '@/lib/bd-time';
+import { toPaisa, money } from '@/lib/format';
 import type { AdminPricing } from './types';
 
-export type PriceKey = Exclude<keyof AdminPricing, 'freeUntil' | 'revenue'>;
-type Kind = 'money' | 'percent' | 'days' | 'months' | 'credits' | 'payer' | 'day';
+export type PriceKey = Exclude<keyof AdminPricing, 'isFree' | 'revenue'>;
+type Kind = 'money' | 'percent' | 'days' | 'credits' | 'payer' | 'time';
 
 export interface PriceField {
   key: PriceKey;
@@ -18,13 +19,19 @@ export interface PriceField {
 /** Everything on the Prices page. A new price needs a line here and in the API, nothing else. */
 export const PRICE_SECTIONS: { title: string; note: string; fields: PriceField[] }[] = [
   {
+    title: 'Free period',
+    note: 'Between these two moments everything on Tulio is free: every price below is crossed out in red on the site, with “Free” beside it. It starts and ends by itself. Bangladesh time.',
+    fields: [
+      { key: 'freeFrom', label: 'Starts', kind: 'time' },
+      { key: 'freeUntil', label: 'Ends', kind: 'time' },
+    ],
+  },
+  {
     title: 'Artist plan',
-    note: 'What an artist pays to keep work for sale. After the last paid day and the extra days, their listings are hidden until they pay.',
+    note: 'What an artist pays to upload and sell. Until they pay, they can’t upload and their listings are hidden.',
     fields: [
       { key: 'monthlyCents', label: 'Price a month', kind: 'money' },
-      { key: 'freeMonths', label: 'Free at the start', kind: 'months', max: 24 },
-      { key: 'graceDays', label: 'Extra days to pay', kind: 'days', min: 0, max: 60 },
-      { key: 'launchedAt', label: 'Launch day', kind: 'day', hint: 'The free months count from here. While empty, nobody pays.' },
+      { key: 'graceDays', label: 'Extra days to pay', kind: 'days', min: 0, max: 60, hint: '0: selling pauses as soon as a payment is due' },
     ],
   },
   {
@@ -63,6 +70,7 @@ export const PRICE_SECTIONS: { title: string; note: string; fields: PriceField[]
   },
 ];
 
+export const FREE_PERIOD = PRICE_SECTIONS[0]!;
 export const PRICE_FIELDS = PRICE_SECTIONS.flatMap((s) => s.fields);
 
 /** What the API sends, as it is typed into the form. */
@@ -70,24 +78,30 @@ export function toText({ kind, key }: PriceField, prices: AdminPricing): string 
   const v = prices[key];
   if (v === null) return '';
   if (kind === 'money' || kind === 'percent') return String(Number(v) / 100);
-  return kind === 'day' ? String(v).slice(0, 10) : String(v);
+  return kind === 'time' ? toBdInput(String(v)) : String(v);
 }
 
 /** What was typed, as the API wants it. Undefined when it makes no sense. */
 export function fromText({ kind, min = 0, max = 100_000 }: PriceField, text: string): number | string | null | undefined {
   if (kind === 'payer') return text;
-  if (kind === 'day') return text ? `${text}T00:00:00.000Z` : null;
-  const hundredths = dollarsToCents(text);
+  if (kind === 'time') return text ? fromBdInput(text) : null;
+  const hundredths = toPaisa(text);
   if (hundredths === undefined || hundredths < min * 100 || hundredths > max * 100) return undefined;
   if (kind === 'money' || kind === 'percent') return hundredths;
   return hundredths % 100 ? undefined : hundredths / 100;
 }
 
-/** For reading: "Free", "$5", "5%", "7 days". */
+/** For reading: "Free", "৳500", "5%", "7 days". */
 export function describe({ kind }: PriceField, value: unknown): string {
   if (kind === 'money') return value ? money(value as number) : 'Free';
   if (kind === 'percent') return value ? percent(value as number) : 'No fee';
   if (kind === 'payer') return value === 'BUYER' ? 'the buyer' : 'the artist';
-  if (kind === 'day') return value ? date(value as string) : 'Not set';
+  if (kind === 'time') return value ? bdTime(value as string) : 'Not set';
   return count(value as number, kind.slice(0, -1));
+}
+
+/** What is wrong with the free period as typed, if anything. */
+export function periodProblem(from: unknown, until: unknown): string | undefined {
+  if (!from !== !until) return 'Set both the start and the end of the free period, or clear both.';
+  if (from && until && Date.parse(from as string) >= Date.parse(until as string)) return 'The free period must end after it starts.';
 }

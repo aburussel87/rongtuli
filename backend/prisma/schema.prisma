@@ -1,6 +1,6 @@
 // Tulio data model.
 // Conventions: UUID ids, camelCase fields mapped to snake_case columns, plural snake_case tables,
-// money stored as integer cents (USD), timestamps as timestamptz(3).
+// money stored as integer paisa (BDT; 100 = 1 taka, whatever the column is called), timestamps as timestamptz(3).
 
 generator client {
   provider        = "prisma-client-js"
@@ -1056,14 +1056,16 @@ model ActivityLog {
 model Pricing {
   id Int @id @default(1)
 
+  // Free period: between these moments nothing below costs anything. Both or neither.
+  freeFrom  DateTime? @map("free_from") @db.Timestamptz(3)
+  freeUntil DateTime? @map("free_until") @db.Timestamptz(3)
+
   // Artist subscription
-  /// Tulio's launch day. Nobody pays a subscription until `freeMonths` after it, nor while it is empty.
-  launchedAt   DateTime? @map("launched_at") @db.Timestamptz(3)
-  freeMonths   Int       @default(2) @map("free_months")
   monthlyCents Int       @default(0) @map("monthly_cents")
   /// When the plan last went from free to paid, so nobody owes for time before that.
   monthlyFrom  DateTime? @map("monthly_from") @db.Timestamptz(3)
-  graceDays    Int       @default(7) @map("grace_days")
+  /// Extra days to pay after a missed payment. 0: selling pauses as soon as a payment is due.
+  graceDays    Int       @default(0) @map("grace_days")
 
   // Promotion, per day
   artworkDayCents Int @default(0) @map("artwork_day_cents")

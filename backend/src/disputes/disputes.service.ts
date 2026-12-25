@@ -10,7 +10,7 @@ import { CommissionsService, HELD_COMMISSION } from '../commissions/commissions.
 import { PricingService } from '../pricing/pricing.service';
 import { HELD, OrdersService } from '../shop/orders.service';
 import { can, type AuthUser } from '../common/interfaces/auth-user.interface';
-import { formatUsd } from '../common/utils/money';
+import { formatMoney } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
 import type { DecideDisputeDto, DisputesQueryDto, OpenDisputeDto } from './disputes.dto';
@@ -199,7 +199,7 @@ export class DisputesService {
     if (dto.outcome === 'REFUNDED') refund = paid;
     if (dto.outcome === 'PARTIAL_REFUND') {
       if (!dto.refundCents || dto.refundCents >= paid) {
-        throw new BadRequestException(`The buyer's part must be between $0.01 and ${formatUsd(paid - 1)}`);
+        throw new BadRequestException(`The buyer's part must be between ৳0.01 and ${formatMoney(paid - 1)}`);
       }
       refund = dto.refundCents;
     }
@@ -256,9 +256,9 @@ export class DisputesService {
 
   private outcomeText(outcome: string, refund: number) {
     return outcome === 'REFUNDED'
-      ? `full refund (${formatUsd(refund)})`
+      ? `full refund (${formatMoney(refund)})`
       : outcome === 'PARTIAL_REFUND'
-        ? `payment split, ${formatUsd(refund)} back to the buyer`
+        ? `payment split, ${formatMoney(refund)} back to the buyer`
         : 'payment released to the seller';
   }
 

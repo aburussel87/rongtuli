@@ -1,21 +1,27 @@
-import { count, feeSentence, planPrice, priceOr } from '@/lib/pricing';
+import { PriceTag } from '@/components/price-tag';
+import { bdTime } from '@/lib/bd-time';
+import { money } from '@/lib/money';
+import { count, feeSentence, planPrice, type Pricing } from '@/lib/pricing';
 import { TBC, Table, type Policy } from './parts';
+
+const day = (p: Pricing, cents: number) => <PriceTag usual={cents && money(cents)} unit="a day" isFree={p.isFree} />;
 
 export const selling: Policy = {
   title: 'Selling and prices',
   summary: 'What Tulio costs, promoted works and ads, listings, payouts and shipping.',
   body: (p) => (
     <>
-      <p>Buying, browsing, following and posting art are free. Here is everything that can cost money.</p>
+      <p>Buying, browsing and following are free. Here is everything that can cost money.</p>
       <h2 id="plan">Artist plan</h2>
       <p>
         The plan is {planPrice(p)}. It covers your artist page, unlimited uploads, selling and commission tools, Tulio Protect and the jobs board.
       </p>
       <ul>
-        <li>The plan is free for the first {count(p.freeMonths, 'month')} after Tulio launches.</li>
-        <li>After that it is paid once a month, on the same date.</li>
+        {p.isFree && p.freeUntil && <li>Everything on Tulio is free until {bdTime(p.freeUntil)}, Bangladesh time. Nobody owes anything for that time.</li>}
+        <li>You need the plan to upload and sell art.</li>
+        <li>The plan is paid once a month, on the same date.</li>
         <li>
-          If a payment is missed you have {count(p.graceDays, 'more day', 'more days')}. Then your works for sale are hidden and new orders are paused. Orders already in progress go on and stay protected.
+          If a payment is missed{p.graceDays > 0 && ` you have ${count(p.graceDays, 'more day', 'more days')}. After that`}, your works for sale are hidden, new orders are paused and you can’t upload until you pay. Orders already in progress go on and stay protected.
         </li>
         <li>You can cancel at any time. The plan runs to the end of the month you paid for, which is not refunded.</li>
       </ul>
@@ -25,10 +31,10 @@ export const selling: Policy = {
       <Table
         head={['What', 'Price', 'Where it is shown']}
         rows={[
-          ['An artwork', priceOr(p.artworkDayCents, 'a day'), 'Top of search results and category pages, and the feed'],
-          ['An artist’s profile', priceOr(p.profileDayCents, 'a day'), 'Top of search results and category pages, and the feed'],
-          ['A job post', priceOr(p.jobDayCents, 'a day'), 'Top of the jobs board, and the feed'],
-          ['A company’s ad', priceOr(p.adDayCents, 'a day'), 'Feed, Explore and the jobs board'],
+          ['An artwork', day(p, p.regular.artworkDayCents), 'Top of search results and category pages, and the feed'],
+          ['An artist’s profile', day(p, p.regular.profileDayCents), 'Top of search results and category pages, and the feed'],
+          ['A job post', day(p, p.regular.jobDayCents), 'Top of the jobs board, and the feed'],
+          ['A company’s ad', day(p, p.regular.adDayCents), 'Feed, Explore and the jobs board'],
         ]}
       />
       <ul>
@@ -41,7 +47,7 @@ export const selling: Policy = {
       <ul>
         <li>Posting a job is free.</li>
         <li>
-          {p.creditsPerApplication ? `Applying uses ${count(p.creditsPerApplication, 'credit')}, bought in packs.` : 'Applying is free right now. It may later use credits, bought in packs.'} Credits are not refunded, whether or not you are chosen,
+          {p.isFree || !p.creditsPerApplication ? 'Applying is free right now. ' : ''}{p.regular.creditsPerApplication ? `${p.isFree ? 'Normally it' : 'Applying'} uses ${count(p.regular.creditsPerApplication, 'credit')}, bought in packs.` : 'It may later use credits, bought in packs.'} Credits are not refunded, whether or not you are chosen,
           unless Tulio removes the job.
         </li>
         <li>Before applying you see how many artists applied, the budget, how long the job stays open and how many spots are left.</li>
