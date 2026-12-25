@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { NoteDialog, PageHeader, StatusPill } from '@/components/admin';
 import { Avatar, BackLink, ErrorBox, Field, PageLoader } from '@/components/ui';
 import { GrantDialog } from '@/features/plans/grant-dialog';
+import { giftAfter, planLabel, planUntil, type PlanState } from '@/features/plans/plan';
 import { get, post } from '@/lib/api';
 import { can, useStaff } from '@/lib/auth';
 import { date, dateTime, humanize, memberState, SITE_URL } from '@/lib/format';
@@ -29,6 +30,8 @@ interface Member {
   _count: { artworks: number; sales: number; purchases: number; commissionsAsArtist: number; commissionsAsBuyer: number; followers: number };
   history: { id: string; type: string; reason: string; until: string | null; createdAt: string; actor: { username: string } | null }[];
   reportsAgainst: number;
+  /** Null for staff. */
+  plan?: PlanState | null;
   recentArtworks: { id: string; slug: string; title: string; status: string; images: { url: string }[] }[];
 }
 
@@ -107,6 +110,15 @@ export default function MemberPage() {
                   <dd className="font-bold">{v}</dd>
                 </div>
               ))}
+              {u.plan && (
+                <div className="col-span-full rounded-xl bg-surface-2/70 p-3">
+                  <dt className="text-xs text-muted">Artist plan</dt>
+                  <dd>
+                    <b>{planLabel(u.plan)}</b> · until: {planUntil(u.plan)}
+                    {giftAfter(u.plan) && <span className="block text-xs text-ink-2">{giftAfter(u.plan)}</span>}
+                  </dd>
+                </div>
+              )}
             </dl>
           </section>
 

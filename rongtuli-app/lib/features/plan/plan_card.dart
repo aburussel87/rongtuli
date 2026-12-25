@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/acting.dart';
-import '../../core/bd_time.dart';
 import '../../core/data/json.dart';
 import '../../core/format.dart';
 import '../../core/money.dart';
@@ -29,22 +28,12 @@ class _PlanCardState extends ConsumerState<PlanCard> with Acting {
     'BASIC': Pill('You are on the free plan'),
   };
 
-  static String _explain(Plan p) {
-    final price = money(p.monthlyCents);
-    return switch (p.status) {
-      'FREE' => p.until != null ? 'Free until ${bdTime(p.until!)}. After that it is $price a month.' : 'Everything below is free right now. We will tell you well before that changes.',
-      'ACTIVE' => p.cancelled ? 'Cancelled. You can keep selling until ${dateText(p.until)}.' : 'Paid until ${dateText(p.until)}. The next payment is $price.',
-      'GRACE' => 'Your payment of $price was due on ${dateText(p.dueAt)}. Pay before ${dateText(p.until)} to keep selling.',
-      _ => 'The free plan has room for ${p.freeArtworks} artworks, shown and for sale. You have ${p.artworks}${p.hidden > 0 ? ', of which ${p.hidden} hidden' : ''}. Pay for unlimited artworks, commissions and job applications.',
-    };
-  }
-
   Future<void> _step(String step, String done) => act(what: step, done: done, changes: ['plan', 'artworks'], () => ref.read(apiProvider).post<Json>('/plan/$step'));
 
   void _cancel(Plan p) => ask(
         context,
         title: 'Cancel your plan?',
-        body: 'You can sell until ${dateText(p.until)}. Then you keep ${p.freeArtworks} artworks of your choice; the others are hidden, and commissions close. The month you paid for is not refunded.',
+        body: 'You can sell until ${dateText(p.until)}. Then you keep ${p.freeArtworks} artworks of your choice; the others are hidden, and commissions close.${p.payments.isNotEmpty ? ' The month you paid for is not refunded.' : ''}',
         no: 'Keep it',
         yes: 'Cancel plan',
         kind: Btn.danger,
@@ -59,7 +48,7 @@ class _PlanCardState extends ConsumerState<PlanCard> with Acting {
             Expanded(child: Stacked(gap: 4, [Text('Artist plan', style: context.title(20)), PriceTag(p.price, show: money, unit: 'a month', size: context.isWide ? 30 : 26, weight: 800)])),
             _pills[p.status] ?? const SizedBox.shrink(),
           ]),
-          Text(_explain(p), style: context.text(14, colour: c.ink2)),
+          Text(p.explained, style: context.text(14, colour: c.ink2)),
           CheckList(included, columns: context.isWide ? 2 : 1),
           if (p.canPay || p.status == 'ACTIVE')
             Wrap(spacing: 8, runSpacing: 8, children: [

@@ -7,7 +7,7 @@ import { Busy, ErrorBox, Modal, PageLoader } from '@/components/ui';
 import { get, post } from '@/lib/api';
 import { bdTime } from '@/lib/bd-time';
 import { date, money } from '@/lib/format';
-import { cost } from '@/lib/pricing';
+import { cost, count } from '@/lib/pricing';
 import { useToast } from '@/lib/toast';
 import { INCLUDED } from './included';
 import type { Plan } from './types';
@@ -21,6 +21,13 @@ const STATUS: Record<Plan['status'], { label: string; tone: string }> = {
 
 function explain(p: Plan): string {
   const price = money(p.monthlyCents);
+  const { gift } = p;
+  if (gift && (p.status === 'FREE' || p.status === 'ACTIVE')) {
+    const before = p.status === 'FREE' ? (p.until ? `Free for everyone until ${bdTime(p.until)}.` : 'Everything below is free right now.') : gift.from ? `Paid until ${date(gift.from)}.` : '';
+    const days = gift.from ? `Then you have ${count(gift.daysLeft, 'free day')} from Tulio, until ${date(gift.until)}.` : `Free days from Tulio: ${count(gift.daysLeft, 'day')} left, until ${date(gift.until)}.`;
+    const after = p.cancelled ? 'You cancelled your plan, so it ends then.' : p.monthlyCents ? `After that it is ${price} a month.` : '';
+    return [before, days, after].filter(Boolean).join(' ');
+  }
   switch (p.status) {
     case 'FREE':
       return p.until ? `Free until ${bdTime(p.until)}. After that it is ${price} a month.` : 'Everything below is free right now. We will tell you well before that changes.';
@@ -108,7 +115,7 @@ export function PlanCard() {
       )}
       <Modal open={cancelling} onClose={() => setCancelling(false)} title="Cancel your plan?">
         <p className="text-sm text-ink-2">
-          You can sell until {date(p.until)}. Then you keep {p.freeArtworks} artworks of your choice; the others are hidden, and commissions close. The month you paid for is not refunded.
+          You can sell until {date(p.until)}. Then you keep {p.freeArtworks} artworks of your choice; the others are hidden, and commissions close.{p.payments.length > 0 && ' The month you paid for is not refunded.'}
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button className="btn btn-ghost" onClick={() => setCancelling(false)}>

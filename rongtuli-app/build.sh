@@ -78,7 +78,11 @@ build_apk() {
   [ -f android/app/google-services.json ] || note 'android/app/google-services.json is missing: this APK has no notifications.'
   [ -f android/key.properties ] || note 'android/key.properties is missing: signed with a test key. Fine for trying out, not for the Play Store.'
   flutter build apk "${defines[@]}"
-  results+=("Android  build/app/outputs/flutter-apk/app-release.apk")
+  # One file under one name: each build replaces the one before. A failed build leaves it alone.
+  local out=build/app/outputs/flutter-apk
+  mv -f "$out/app-release.apk" "$out/tulio.apk"
+  rm -f "$out/app-release.apk.sha1"
+  results+=("Android  $out/tulio.apk")
 }
 
 build_ios() {

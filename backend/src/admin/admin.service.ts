@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { ArtworkPicturesService } from '../artworks/artwork-pictures.service';
 import { PrismaService } from '../database/prisma.service';
 import { PayoutsService } from '../payouts/payouts.service';
+import { PlansService } from '../plans/plans.service';
 import { RevenueService } from '../pricing/revenue.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { ModerationService } from '../reports/moderation.service';
@@ -25,6 +26,7 @@ export class AdminService {
     private readonly pictures: ArtworkPicturesService,
     private readonly revenue: RevenueService,
     private readonly payouts: PayoutsService,
+    private readonly plans: PlansService,
   ) {}
 
   /** Staff home page: everything that needs attention, in one round of parallel queries. */
@@ -176,7 +178,7 @@ export class AdminService {
       },
     });
     if (!user) throw new NotFoundException('User not found');
-    const [history, reportsAgainst, recentArtworks] = await Promise.all([
+    const [history, reportsAgainst, recentArtworks, plan] = await Promise.all([
       this.moderation.history(id),
       this.prisma.report.count({ where: { targetType: 'USER', targetId: id } }),
       this.prisma.artwork.findMany({
@@ -185,8 +187,9 @@ export class AdminService {
         take: 8,
         select: { id: true, slug: true, title: true, status: true, images: { take: 1, orderBy: { position: 'asc' }, select: { url: true } } },
       }),
+      user.role === 'USER' ? this.plans.adminState(id) : null,
     ]);
-    return { ...user, history, reportsAgainst, recentArtworks };
+    return { ...user, history, reportsAgainst, recentArtworks, plan };
   }
 
   moderate(actor: AuthUser, id: string, dto: ModerateUserDto) {

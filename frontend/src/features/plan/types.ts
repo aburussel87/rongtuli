@@ -3,6 +3,8 @@ export interface Plan {
   until: string | null;
   dueAt: string | null;
   cancelled: boolean;
+  /** Free days from Tulio I still have. `from`: when they start, or null while they run. */
+  gift?: { from: string | null; until: string; daysLeft: number } | null;
   monthlyCents: number;
   /** A higher price to cross out. 0: none. */
   compareCents?: number;

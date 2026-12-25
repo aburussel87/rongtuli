@@ -9,6 +9,7 @@ import 'core/theme/theme.dart';
 import 'features/messages/data/live_chat.dart';
 import 'layout/nav_links.dart';
 import 'routes.dart';
+import 'widgets/logo/opening.dart';
 import 'widgets/ui/toast.dart';
 
 class TulioApp extends ConsumerWidget {
@@ -30,7 +31,7 @@ class TulioApp extends ConsumerWidget {
         child: ActivityReporter(
           child: PushTaps(
             open: open,
-            child: Overlay.wrap(child: Stack(children: [Positioned.fill(child: child!), Material(type: MaterialType.transparency, child: Stack(children: [ToastLayer(open: open)]))])),
+            child: Overlay.wrap(child: Stack(children: [Positioned.fill(child: child!), Material(type: MaterialType.transparency, child: Stack(children: [ToastLayer(open: open)])), const Positioned.fill(child: Opening())])),
           ),
         ),
       ),

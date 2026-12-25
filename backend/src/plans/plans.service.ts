@@ -10,6 +10,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { FREE_ARTWORKS } from '../pricing/free-plan';
 import { addMonths } from './add-months';
 import { FreePlanService } from './free-plan.service';
+import { LAST_PAYMENT, giftEnd, giftOf } from './gift';
 import { planState, type PlanState } from './plan-state';
 
 /** Artists: anyone with artworks or open commissions. Buyers never need a plan. */
@@ -34,7 +35,7 @@ export class PlansService {
 
   async mine(user: AuthUser) {
     const [me, prices, compare, usage, history] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { createdAt: true, plan: true } }),
+      this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { createdAt: true, plan: true, planPayments: LAST_PAYMENT } }),
       this.pricing.regular(),
       this.pricing.crossedOut(),
       this.freePlan.usage(user.id),
@@ -43,6 +44,7 @@ export class PlansService {
     const state = planState(prices, me.plan, me.createdAt);
     return {
       ...state,
+      gift: giftOf(prices, me.plan, me.planPayments[0]),
       monthlyCents: prices.monthlyCents,
       compareCents: compare.monthlyCents,
       graceDays: prices.graceDays,
@@ -229,7 +231,8 @@ export class PlansService {
   async adminList(q: { q?: string; page: number; limit: number }) {
     const where: Prisma.UserWhereInput = {
       AND: [
-        ARTIST,
+        // Anyone given free days too, even before their first artwork.
+        { OR: [ARTIST, { role: 'USER', plan: { paidUntil: { gt: new Date() } } }] },
         q.q ? { OR: [{ username: { contains: q.q.replace(/^@/, ''), mode: 'insensitive' } }, { displayName: { contains: q.q, mode: 'insensitive' } }] } : {},
       ],
     };
@@ -238,32 +241,46 @@ export class PlansService {
         where,
         orderBy: { createdAt: 'desc' },
         ...skipTake(q.page, q.limit),
-        select: { id: true, username: true, displayName: true, avatarUrl: true, createdAt: true, jobCredits: true, plan: true },
+        select: { id: true, username: true, displayName: true, avatarUrl: true, createdAt: true, jobCredits: true, plan: true, planPayments: LAST_PAYMENT },
       }),
       this.prisma.user.count({ where }),
       this.pricing.regular(),
     ]);
     return paginate(
-      rows.map(({ plan, createdAt, ...u }) => ({ ...u, plan: planState(prices, plan, createdAt) })),
+      rows.map(({ plan, planPayments, createdAt, ...u }) => ({ ...u, plan: { ...planState(prices, plan, createdAt), gift: giftOf(prices, plan, planPayments[0]) } })),
       total,
       q.page,
       q.limit,
     );
   }
 
+  /** One member's plan, for their page in the admin panel. */
+  async adminState(userId: string) {
+    const [user, prices] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { createdAt: true, plan: true, planPayments: LAST_PAYMENT } }),
+      this.pricing.regular(),
+    ]);
+    return { ...planState(prices, user.plan, user.createdAt), gift: giftOf(prices, user.plan, user.planPayments[0]) };
+  }
+
   /** Free time from staff, for example to make up for a problem. */
   async grantDays(userId: string, days: number) {
-    const user = await this.prisma.user.findFirst({ where: { id: userId, role: 'USER' }, include: { plan: true } });
+    const user = await this.prisma.user.findFirst({ where: { id: userId, role: 'USER' }, select: { username: true } });
     if (!user) throw new NotFoundException('Artist not found');
-    const from = Math.max(Date.now(), +(user.plan?.paidUntil ?? 0));
-    const paidUntil = new Date(from + days * 86_400_000);
-    const data = { paidUntil, billingDay: paidUntil.getUTCDate(), reminded: null };
-    await this.prisma.$transaction(async (tx) => {
+    const prices = await this.pricing.regular();
+    if (prices.monthlyCents === 0) throw new BadRequestException('The artist plan costs nothing right now, so free days would be used up for nothing. Set its price first.');
+    const paidUntil = await this.prisma.$transaction(async (tx) => {
+      // Two gifts at once: the second is added after the first.
+      await this.freePlan.lock(tx, userId);
+      const plan = await tx.artistPlan.findUnique({ where: { userId } });
+      const paidUntil = giftEnd(prices, plan?.paidUntil ?? null, days);
+      const data = { paidUntil, billingDay: paidUntil.getUTCDate(), reminded: null };
       await tx.user.update({ where: { id: userId }, data: { sellingPausedAt: null } });
       await tx.artistPlan.upsert({ where: { userId }, update: data, create: { userId, ...data } });
       await this.freePlan.lift(tx, userId);
+      return paidUntil;
     });
-    await this.realtime.notify(userId, { text: `Tulio gave you ${days} free ${days === 1 ? 'day' : 'days'} on your plan.`, link: PLAN_LINK, topic: 'plan' });
+    await this.realtime.notify(userId, { text: `Tulio gave you ${days} free ${days === 1 ? 'day' : 'days'} on your plan, until ${paidUntil.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Dhaka' })}.`, link: PLAN_LINK, topic: 'plan' });
     return { id: userId, name: `@${user.username}: ${days} free days`, paidUntil };
   }
 }
