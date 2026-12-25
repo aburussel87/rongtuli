@@ -26,7 +26,7 @@ export function PicturePreview({ source, settings, paid }: { source: PreviewSour
       </figcaption>
       <Modal open={open && !!preview} onClose={() => setOpen(false)} title="What visitors will see" wide>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {preview && <img src={preview.url} alt="" className="mx-auto max-w-full rounded-xl" />}
+        {preview && <img src={preview.url} alt="" className="mx-auto max-h-[calc(92dvh-7rem)] max-w-full rounded-xl" />}
       </Modal>
     </figure>
   );

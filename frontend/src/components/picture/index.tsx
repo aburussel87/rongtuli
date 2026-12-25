@@ -1,11 +1,12 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { unseal } from './unseal';
 
 interface Props {
   src: string;
   alt: string;
   className?: string;
+  style?: CSSProperties;
   /** Real size, so the page keeps the right space while it loads. */
   width?: number;
   height?: number;
@@ -25,7 +26,7 @@ export function Picture(props: Props) {
   return <SealedPicture {...props} />;
 }
 
-function SealedPicture({ src, alt, className, width, height }: Props) {
+function SealedPicture({ src, alt, className, style, width, height }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -74,6 +75,7 @@ function SealedPicture({ src, alt, className, width, height }: Props) {
       width={width}
       height={height}
       className={className}
+      style={style}
       {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
       onContextMenu={(e) => e.preventDefault()}
     />

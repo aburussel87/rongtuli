@@ -8,11 +8,13 @@ import type { ArtworkDetail } from '@/lib/types';
 export function ArtworkGallery({ art }: { art: ArtworkDetail }) {
   const [imageIdx, setImageIdx] = useState(0);
   const image = art.images[imageIdx] ?? art.images[0];
+  // The whole picture fits on the screen: this much goes to the header, the owner's bar above it and the thumbnails below.
+  const taken = 9.5 + (art.isOwner ? 5 : 0) + (art.images.length > 1 ? 5.5 : 0);
   return (
     <div className="min-w-0">
       <div className="overflow-hidden rounded-[1.75rem] bg-surface-2 shadow-[var(--shadow-soft)]">
         {image && (
-          <Picture src={image.url} alt={art.title} width={image.width} height={image.height} className="max-h-[78vh] w-full object-contain" />
+          <Picture src={image.url} alt={art.title} width={image.width} height={image.height} style={{ maxHeight: `max(16rem, calc(100dvh - ${taken}rem))` }} className="w-full object-contain" />
         )}
       </div>
       {image && art.freeDownload && !art.listings.some((l) => l.type === 'DIGITAL') && (
