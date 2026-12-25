@@ -1,6 +1,7 @@
-import { Body, Controller, Get, HttpCode, HttpException, Logger, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpException, Logger, Post, Query, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { createHash } from 'node:crypto';
 import { Throttle } from '@nestjs/throttler';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
@@ -18,6 +19,7 @@ import {
   ChangePasswordDto,
   ConfirmAdultDto,
   FinishSignupDto,
+  GoogleAppDto,
   GoogleStartQueryDto,
   SendEmailCodeDto,
   StaffLoginDto,
@@ -34,7 +36,18 @@ interface OAuthState {
   v: string; // PKCE verifier
   x: string; // where to go afterwards
   t: boolean; // "Trust this device" was ticked
+  a?: string; // the phone app's own challenge, when it started this
 }
+
+/** Goes back to the phone app through the browser. Worth nothing without the app's secret. */
+interface AppSignIn {
+  typ: 'google-app';
+  sub: string;
+  a: string; // the challenge
+  n: boolean; // a new member
+}
+/** The phone app's address, registered in its Android and iOS projects. */
+const APP_SIGN_IN = 'tulio://signin';
 
 /** Only same-site paths, so the redirect after sign-in can't be pointed at another site. */
 const safeNext = (value?: string): string =>
@@ -58,7 +71,7 @@ export class AuthController {
   @Public()
   @Get('providers')
   providers() {
-    return { google: this.google.enabled, emailCode: true, codeLength: this.codes.codeLength };
+    return { google: this.google.enabled, googleApp: this.google.enabled, emailCode: true, codeLength: this.codes.codeLength };
   }
 
   // ───────────── Members: email code ─────────────
@@ -91,7 +104,7 @@ export class AuthController {
     const site = this.siteUrl();
     if (!this.google.enabled) return res.redirect(302, `${site}/login?error=${encodeURIComponent('Google sign-in is not set up yet')}`);
     const { url, state, nonce, verifier } = this.google.start(site);
-    const payload: OAuthState = { typ: 'oauth', s: state, n: nonce, v: verifier, x: safeNext(q.next), t: q.trust === true };
+    const payload: OAuthState = { typ: 'oauth', s: state, n: nonce, v: verifier, x: safeNext(q.next), t: q.trust === true, a: q.app };
     const sealed = await this.jwt.signAsync(payload, { expiresIn: 600 });
     res.cookie(OAUTH_COOKIE, sealed, { ...this.oauthCookieOptions(), maxAge: 600_000 });
     return res.redirect(302, url);
@@ -101,23 +114,24 @@ export class AuthController {
   @Get('google/callback')
   async googleCallback(@Req() req: Request, @Res() res: Response) {
     const site = this.siteUrl();
+    const saved = await this.jwt.verifyAsync<OAuthState>(String(req.cookies?.[OAUTH_COOKIE] ?? ''), { algorithms: ['HS256'] }).catch(() => null);
     const fail = (message: string) => {
       res.clearCookie(OAUTH_COOKIE, this.oauthCookieOptions());
-      return res.redirect(302, `${site}/login?error=${encodeURIComponent(message)}`);
+      return res.redirect(302, `${saved?.a ? APP_SIGN_IN : `${site}/login`}?error=${encodeURIComponent(message)}`);
     };
     const { code, state, error } = req.query as Record<string, string | undefined>;
     if (error) return fail(error === 'access_denied' ? 'Google sign-in was cancelled' : 'Google sign-in failed');
-
-    let saved: OAuthState;
-    try {
-      saved = await this.jwt.verifyAsync<OAuthState>(String(req.cookies?.[OAUTH_COOKIE] ?? ''), { algorithms: ['HS256'] });
-    } catch {
-      return fail('Your sign-in took too long. Please try again.');
-    }
+    if (!saved) return fail('Your sign-in took too long. Please try again.');
     if (saved.typ !== 'oauth' || !code || !state || state !== saved.s) return fail('Google sign-in failed. Please try again.');
 
     try {
       const profile = await this.google.finish(site, code, saved.v, saved.n);
+      if (saved.a) {
+        const { user, isNew } = await this.auth.memberFor(profile);
+        const pass: AppSignIn = { typ: 'google-app', sub: user.id, a: saved.a, n: isNew };
+        res.clearCookie(OAUTH_COOKIE, this.oauthCookieOptions());
+        return res.redirect(302, `${APP_SIGN_IN}?code=${await this.jwt.signAsync(pass, { expiresIn: 60 })}`);
+      }
       const result = await this.auth.memberSignIn(profile, this.device(req, saved.t));
       res.clearCookie(OAUTH_COOKIE, this.oauthCookieOptions());
       await this.signIn(req, res, result.session);
@@ -128,6 +142,23 @@ export class AuthController {
       this.logger.warn(`Google sign-in failed: ${(err as Error).message}`);
       return fail('Google sign-in failed. Please try again.');
     }
+  }
+
+  /**
+   * The phone app swaps what its browser brought back for a session. Another app listening on the same
+   * address could catch the code, but not the secret that belongs to it.
+   */
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('google/app')
+  @HttpCode(200)
+  async googleApp(@Body() dto: GoogleAppDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const pass = await this.jwt.verifyAsync<AppSignIn>(dto.code, { algorithms: ['HS256'] }).catch(() => null);
+    const challenge = createHash('sha256').update(dto.verifier).digest('base64url');
+    if (pass?.typ !== 'google-app' || pass.a !== challenge) throw new UnauthorizedException('Google sign-in failed. Please try again.');
+    const result = await this.auth.memberSignInById(pass.sub, pass.n, this.device(req, dto.trust));
+    await this.signIn(req, res, result.session);
+    return { user: result.user, isNew: result.isNew };
   }
 
   /** New members choose their public name and username. */

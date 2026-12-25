@@ -55,6 +55,26 @@ export class GoogleStartQueryDto {
   @Transform(({ value }) => value === true || value === 'true')
   @IsBoolean()
   trust?: boolean;
+
+  /** From the phone app: the S256 challenge of a secret it keeps. The answer then goes to the app. */
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9_-]{43}$/)
+  app?: string;
+}
+
+export class GoogleAppDto {
+  /** What came back to the app from the browser. */
+  @IsString()
+  @MaxLength(2000)
+  code!: string;
+
+  /** The secret behind the challenge. Only the app that started the sign-in has it. */
+  @Matches(/^[A-Za-z0-9_-]{43,128}$/)
+  verifier!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  trust?: boolean;
 }
 
 // ── Staff ──

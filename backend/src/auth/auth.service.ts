@@ -85,6 +85,19 @@ export class AuthService {
    * account with the same email is a separate account and isn't touched.
    */
   async memberSignIn(profile: GoogleProfile, device: SignInDevice): Promise<SignInResult> {
+    const { user, isNew } = await this.memberFor(profile);
+    return this.startMember(user, isNew, device);
+  }
+
+  /** The phone app's second step: the browser already proved who it is, now the app gets the session. */
+  async memberSignInById(userId: string, isNew: boolean, device: SignInDevice): Promise<SignInResult> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.role !== 'USER') throw new UnauthorizedException('Google sign-in failed. Please try again.');
+    return this.startMember(user, isNew, device);
+  }
+
+  /** The member with this email, made on their first visit. Refuses blocked accounts. */
+  async memberFor(profile: GoogleProfile): Promise<{ user: User; isNew: boolean }> {
     const email = profile.email.toLowerCase();
     let user = await this.findMember(email);
     let isNew = false;
@@ -92,11 +105,19 @@ export class AuthService {
       user = await this.createMember(email, profile.name);
       isNew = true;
     }
-    const blocked = this.users.blockReason(user);
-    if (blocked) throw new ForbiddenException(blocked);
+    this.refuseBlocked(user);
+    return { user, isNew };
+  }
 
+  private async startMember(user: User, isNew: boolean, device: SignInDevice): Promise<SignInResult> {
+    this.refuseBlocked(user);
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     return { user: this.users.toAuthUser(user), session: await this.startSession(user, device), isNew };
+  }
+
+  private refuseBlocked(user: User) {
+    const blocked = this.users.blockReason(user);
+    if (blocked) throw new ForbiddenException(blocked);
   }
 
   private findMember(email: string): Promise<User | null> {

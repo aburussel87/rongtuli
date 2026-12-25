@@ -20,8 +20,8 @@ const KIND_COLUMN = { messages: 'pushMessages', orders: 'pushOrders', social: 'p
  * Phone and browser push notifications through Firebase Cloud Messaging. Off until
  * FIREBASE_SERVICE_ACCOUNT is set. Pushes are best-effort: they never fail the action that caused them.
  *
- * A push goes to every device. Firebase's service worker shows it only when no Tulio tab is
- * visible on that device; an open tab already shows the live pop-up instead.
+ * A push goes to every device: browsers and the phone apps. It shows only when Tulio isn't open in
+ * front on that device; an open tab or app already shows the live pop-up instead.
  */
 @Injectable()
 export class PushService {
@@ -203,6 +203,16 @@ export class PushService {
           ...(content.tag ? { tag: content.tag, renotify: true } : {}),
         },
         fcmOptions: { link },
+      },
+      // Each device takes only its own part, so a browser never shows it twice.
+      android: {
+        priority: 'high',
+        notification: { title: content.title, body: content.body, channelId: 'tulio', tag: content.tag, imageUrl: content.image || undefined },
+      },
+      apns: {
+        // One per tag on the iPhone too: a newer one replaces it.
+        headers: content.tag ? { 'apns-collapse-id': content.tag.slice(0, 64) } : undefined,
+        payload: { aps: { alert: { title: content.title, body: content.body }, sound: 'default', threadId: content.tag } },
       },
       data: { link },
     });

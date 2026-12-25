@@ -6,6 +6,7 @@ export interface DeviceInfo {
 
 // Order matters: most browsers also claim to be Chrome or Safari, and Android also says Linux.
 const BROWSERS: [RegExp, string][] = [
+  [/^TulioApp\//, 'Tulio app'],
   [/Edg(e|A|iOS)?\//, 'Edge'],
   [/OPR\/|Opera/, 'Opera'],
   [/SamsungBrowser\//, 'Samsung Internet'],
