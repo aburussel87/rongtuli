@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
-import { BrandMark } from '@/components/brand-mark';
+import { BrandMark, Wordmark } from '@/components/logo';
 
-export const Logo = ({ className = '' }: { className?: string }) => (
+/** On narrow phones only the mark, unless `full`. */
+export const Logo = ({ className = '', full = false }: { className?: string; full?: boolean }) => (
   <Link href="/" className={`group flex items-center gap-2 font-display text-[1.375rem] font-extrabold tracking-tight text-ink ${className}`} aria-label="Tulio home">
     <BrandMark size={30} className="transition duration-500 ease-[var(--spring)] group-hover:-rotate-12 group-hover:scale-110" />
-    <span className="max-[379px]:hidden">tulio</span>
+    <span data-wordmark={full ? undefined : ''} className={full ? '' : 'max-[379px]:hidden'}><Wordmark /></span>
   </Link>
 );

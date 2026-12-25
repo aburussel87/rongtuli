@@ -64,7 +64,7 @@ export function Drawer({ count, children }: { count?: number; children: (open: b
               }`}
             >
               <div className="flex items-center justify-between">
-                <Logo />
+                <Logo full />
                 <button type="button" onClick={close} aria-label="Close menu" className="rounded-full p-2 text-muted hover:bg-surface-2">
                   <Close />
                 </button>

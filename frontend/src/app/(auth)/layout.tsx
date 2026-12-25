@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { BrandMark } from '@/components/brand-mark';
+import { BrandMark, Wordmark } from '@/components/logo';
 import { AuthShowcase } from '@/features/auth/auth-showcase';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             <div className="pointer-events-none absolute -bottom-20 left-10 h-40 w-40 rounded-full bg-(--paint-3) opacity-50 blur-2xl" />
             <Link href="/" className="relative flex items-center gap-2.5 font-display text-lg font-bold tracking-tight">
               <BrandMark size={30} />
-              tulio
+              <Wordmark />
             </Link>
             <p className="relative mt-3 text-sm text-white/75">A home for independent artists.</p>
           </div>

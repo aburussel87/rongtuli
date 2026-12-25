@@ -1,6 +1,7 @@
 /* Copied from frontend/src/app/globals.css by scripts/sync-shared.ts. Edit it there. */
 @import "tailwindcss";
 @import "../components/loader/loader.css";
+@import "../components/logo/logo.css";
 @import "./motion.css";
 
 @theme {

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../components/loader/loader.css";
+@import "../components/logo/logo.css";
 @import "./motion.css";
 
 @theme {

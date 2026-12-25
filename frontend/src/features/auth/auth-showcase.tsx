@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { BrandMark } from '@/components/brand-mark';
+import { BrandMark, Wordmark } from '@/components/logo';
 import { PaintRibbon } from '@/components/motion/paint-ribbon';
 
 /** Abstract "artworks" for the showcase panel (pure CSS, no image downloads). */
@@ -50,7 +50,7 @@ export function AuthShowcase() {
 
       <Link href="/" className="relative z-10 flex items-center gap-2.5 p-9 font-display text-xl font-bold tracking-tight">
         <BrandMark size={34} />
-        tulio
+        <Wordmark />
       </Link>
 
       <div className="relative z-10 mx-9 min-h-[340px] flex-1" aria-hidden>

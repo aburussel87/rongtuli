@@ -41,6 +41,12 @@ export const Bell = (p: P) => (
     <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
   </svg>
 );
+export const BellPlus = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M18.4 12.3c.7 2.7 2.6 3.7 2.6 3.7H3s3-1 3-8a6 6 0 0 1 7-5.9" />
+    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0M18 3v6M15 6h6" />
+  </svg>
+);
 export const Cart = (p: P) => (
   <svg {...base(p)}>
     <circle cx="9" cy="20" r="1.3" />

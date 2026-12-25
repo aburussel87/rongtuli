@@ -1,0 +1,19 @@
+/* Copied from frontend/src/components/logo/logo.css by scripts/sync-shared.ts. Edit it there. */
+/* The o. `ex` follows whichever font is chosen in Settings. */
+.living-o { display: inline-block; width: 1.24ex; height: 1.24ex; margin-left: 0.04em; vertical-align: -0.12ex; }
+.living-o svg { display: block; width: 100%; height: 100%; overflow: visible; animation: logo-turn 5s linear infinite; will-change: transform; }
+@keyframes logo-turn { to { transform: rotate(1turn); } }
+
+/* The picture: the wave runs by exactly one wavelength, and the brush rides on it without lifting. */
+.logo-wave { animation: logo-flow 3s linear infinite; }
+.logo-brush { animation: logo-ride 3s infinite; }
+@keyframes logo-flow { to { transform: translateX(-24px); } }
+@keyframes logo-ride {
+  0%, 100% { transform: translateY(0); }
+  0% { animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1); }
+  25% { transform: translateY(-3px); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  75% { transform: translateY(3px); animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .living-o svg, .logo-wave, .logo-brush { animation: none; }
+}
