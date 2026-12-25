@@ -18,6 +18,7 @@ const SHARED = [
   'components/loader',
   'components/motion',
   'components/picture',
+  'components/price-tag.tsx',
   'components/ui',
   // The frame around a page. Its links are our own: components/layout/nav-links.ts.
   'components/layout/account-menu.tsx',

@@ -1,6 +1,7 @@
 'use client';
 import type { ReactNode } from 'react';
 import { Field } from '@/components/ui';
+import { ArtworkFile } from './artwork-file';
 import { PrintRows } from './print-rows';
 import type { UploadState } from './use-upload-form';
 
@@ -16,7 +17,8 @@ function SaleRow({ on, onToggle, title, children }: { on: boolean; onToggle: (v:
   );
 }
 
-export function SaleOptions({ form, set, editId }: Pick<UploadState, 'form' | 'set' | 'editId'>) {
+export function SaleOptions({ upload }: { upload: UploadState }) {
+  const { form, set } = upload;
   return (
     <>
       <h2 className="pt-2 text-sm font-bold">Offer for sale</h2>
@@ -46,7 +48,7 @@ export function SaleOptions({ form, set, editId }: Pick<UploadState, 'form' | 's
             Include a commercial licence
           </label>
         </div>
-        {!editId && <p className="hint">Your first image is kept privately as the full-size file; buyers see a watermarked preview.</p>}
+        <ArtworkFile upload={upload} />
       </SaleRow>
     </>
   );

@@ -6,7 +6,7 @@ import { Busy, ErrorBox, Field } from '@/components/ui';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
 import { OffPlatformWarning } from '@/features/protect/off-platform-warning';
 import { toPaisa } from '@/lib/format';
-import { count } from '@/lib/pricing';
+import { cost, costOf, count } from '@/lib/pricing';
 import { usePricing } from '@/lib/use-pricing';
 import type { JobDetail } from './types';
 import type { JobActions } from './use-job';
@@ -14,19 +14,21 @@ import type { JobActions } from './use-job';
 export function ApplyForm({ job, act }: { job: JobDetail; act: JobActions }) {
   const { gate, dialog } = useAdultGate();
   const [f, setF] = useState({ message: '', price: '', due: '' });
-  const cost = job.creditsPerApplication;
+  const credits = job.creditsPerApplication;
   const pricing = usePricing();
-  const usual = pricing?.isFree && pricing.regular.creditsPerApplication;
-  const short = job.myCredits < cost;
+  const price = cost(credits, pricing && costOf(pricing, 'creditsPerApplication').was);
+  const short = job.myCredits < credits;
   return (
     <section className="card p-5">
       <h2 className="h2">Send your offer</h2>
       <p className="mt-1 text-sm text-muted">
-        {cost === 0 && usual ? (
+        {price.was > 0 && (
           <>
-            Applying: <PriceTag usual={count(usual, 'credit')} isFree className="font-semibold" />
+            Applying: <PriceTag cost={price} show={(n) => count(n, 'credit')} className="font-semibold" />
+            {credits > 0 && '. '}
           </>
-        ) : cost === 0 ? 'Applying is free right now.' : `Applying uses ${count(cost, 'credit')}. You have ${job.myCredits}. Credits come back only if Tulio removes the job.`}
+        )}
+        {credits > 0 ? `${price.was ? '' : `Applying uses ${count(credits, 'credit')}. `}You have ${job.myCredits}. Credits come back only if Tulio removes the job.` : !price.was && 'Applying is free right now.'}
       </p>
       {short ? (
         <Link href="/studio/plan#credits" className="btn btn-primary mt-4">
@@ -54,7 +56,7 @@ export function ApplyForm({ job, act }: { job: JobDetail; act: JobActions }) {
           </div>
           <ErrorBox error={act.error} />
           <button className="btn btn-primary w-full" disabled={act.isPending}>
-            <Busy on={act.isPending}>{cost ? `Apply for ${count(cost, 'credit')}` : 'Apply'}</Busy>
+            <Busy on={act.isPending}>{credits ? `Apply for ${count(credits, 'credit')}` : 'Apply'}</Busy>
           </button>
         </form>
       )}

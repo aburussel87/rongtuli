@@ -154,6 +154,11 @@ export class CreateArtworkDto {
   @IsBoolean()
   isMature?: boolean;
 
+  /** The artist already compressed or marked the picture: show it as it is. */
+  @IsOptional()
+  @IsBoolean()
+  displayAsIs?: boolean;
+
   /** Longest side of the pictures visitors see, in pixels. */
   @IsOptional()
   @IsInt()

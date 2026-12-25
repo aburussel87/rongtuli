@@ -38,6 +38,8 @@ export interface ArtworkCard {
   category: string;
   isMature: boolean;
   status: 'DRAFT' | 'PUBLISHED' | 'REMOVED';
+  /** My own work, hidden because my free plan has no room for it. */
+  hiddenByPlan?: boolean;
   publishedAt: string | null;
   artist: ArtistSummary;
   image: { url: string; width: number; height: number } | null;
@@ -87,6 +89,8 @@ export interface ArtworkDetail {
   status: 'DRAFT' | 'PUBLISHED' | 'REMOVED';
   publishedAt: string | null;
   /** Longest side of the public pictures, in pixels. */
+  hiddenByPlan?: boolean;
+  displayAsIs: boolean;
   displaySize: number;
   displayQuality: number;
   markStrength: number;

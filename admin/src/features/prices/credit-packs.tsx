@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { Plus } from '@/components/icons';
 import { ErrorBox } from '@/components/ui';
 import { get } from '@/lib/api';
+import { PriceTag } from '@/components/price-tag';
 import { money } from '@/lib/format';
+import { cost } from '@/lib/pricing';
 import { PackDialog } from './pack-dialog';
 import type { CreditPack } from './types';
 
@@ -22,7 +24,7 @@ export function CreditPacks() {
           <li key={p.id}>
             <button type="button" onClick={() => setOpen(p)} className={`w-full rounded-2xl bg-surface p-4 text-left ring-1 ring-line transition hover:-translate-y-0.5 hover:ring-primary ${p.isActive ? '' : 'opacity-60'}`}>
               <span className="block text-xl font-extrabold">{p.credits}</span>
-              <span className="block text-sm text-muted">{p.isActive ? `credits · ${p.priceCents ? money(p.priceCents) : 'Free'}` : 'credits · not on sale'}</span>
+              <span className="block text-sm text-muted">{p.isActive ? <>credits · <PriceTag cost={p.isFree ? cost(0, Math.max(p.priceCents, p.compareCents)) : cost(p.priceCents, p.compareCents)} show={money} /></> : 'credits · not on sale'}</span>
             </button>
           </li>
         ))}

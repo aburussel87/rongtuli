@@ -10,6 +10,7 @@ import { clearTyping, setPresence, setTyping, type Presence } from './presence';
 import { useToast, type ToastSender } from './toast';
 import { addMessageToCache, markDeletedInCache, markReadInCache, setEditedInCache, setReactionInCache, setReceiptInCache } from './chat-cache';
 import { initPush } from './push';
+import { withDefaults, type Pricing } from './pricing';
 import type { Message } from './types';
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? 'http://localhost:4000';
@@ -27,7 +28,13 @@ const TOPIC_KEYS: Record<string, string[][]> = {
   plan: [['plan'], ['credits']],
   promotions: [['promotions']],
   jobs: [['jobs'], ['job']],
+  prices: [['pricing'], ['quote']],
 };
+
+/** Pages that also show something worked out from the prices. */
+const PRICED_KEYS = [['plan'], ['credits'], ['job']];
+/** They ask the server again spread over this long, so not every open tab does at once. */
+const PRICED_SPREAD_MS = 3_000;
 
 /** A connection attempt that hasn't worked after this long is started again. */
 const ATTEMPT_MS = 15_000;
@@ -95,6 +102,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
     let next: ReturnType<typeof setTimeout> | undefined;
     let settled: ReturnType<typeof setTimeout> | undefined;
+    let priced: ReturnType<typeof setTimeout> | undefined;
     const attempt = () => {
       clearTimeout(next);
       if (stopped || !socket || socket.connected) return;
@@ -154,6 +162,15 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       toast(n.text, { link: n.link });
     });
 
+    // New prices arrive whole, so every price on the page changes at once.
+    socket.on('prices', (p: Partial<Pricing>) => {
+      qc.setQueryData(['pricing'], withDefaults(p));
+      // Someone about to pay must see the new total at once.
+      void qc.invalidateQueries({ queryKey: ['quote'] });
+      clearTimeout(priced);
+      priced = setTimeout(() => PRICED_KEYS.forEach((queryKey) => void qc.invalidateQueries({ queryKey })), Math.random() * PRICED_SPREAD_MS);
+    });
+
     // Chat extras: these carry only IDs, flags and timestamps.
     socket.on('typing', (t: { conversationId: string; userId: string; typing: boolean }) => setTyping(t.conversationId, t.userId, t.typing));
     socket.on('presence', (p: Presence & { userId: string }) => setPresence(p.userId, { online: p.online, lastSeenAt: p.lastSeenAt }));
@@ -180,6 +197,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       stopped = true;
       clearTimeout(next);
       clearTimeout(settled);
+      clearTimeout(priced);
       window.removeEventListener('online', onOnline);
       stopActivity?.();
       socket?.removeAllListeners();

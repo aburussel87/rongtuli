@@ -2,10 +2,10 @@
 import { useState } from 'react';
 import { CustomPicture } from './custom-picture';
 import { PicturePreview } from './picture-preview';
-import { PRESETS, presetOf, type PictureSettings } from './picture-settings';
+import { PRESETS, presetOf, validSize, type PictureSettings } from './picture-settings';
 import type { UploadState } from './use-upload-form';
 
-/** Size, compression, watermark and free download of the pictures visitors see. The full photo stays private. */
+/** Size, compression, watermark and free download of the pictures visitors see. The artist's original is never sent. */
 export function DisplayOptions({ upload }: { upload: UploadState }) {
   const { form, set, setForm, existingImages, files } = upload;
   const [byHand, setByHand] = useState(false);
@@ -14,7 +14,7 @@ export function DisplayOptions({ upload }: { upload: UploadState }) {
   const fixed = existingImages.some((i) => i.adjustable === false);
   const first = existingImages[0];
   const source = first ? (first.adjustable === false ? null : { imageId: first.id }) : (files[0] ?? null);
-  const change = (to: Partial<PictureSettings>) => setForm((f) => ({ ...f, ...to }));
+  const change = (to: Partial<PictureSettings & { displayAsIs: boolean }>) => setForm((f) => ({ ...f, ...to }));
   const pick = (p: (typeof PRESETS)[number]) => {
     setByHand(false);
     change(p.settings);
@@ -28,11 +28,20 @@ export function DisplayOptions({ upload }: { upload: UploadState }) {
       <legend className="sr-only">How visitors see it</legend>
       <div>
         <h2 className="text-sm font-bold">How visitors see it</h2>
-        <p className="text-xs text-muted">Upload your best photo. It stays private, and visitors get a copy made with these settings. You can change them any time.</p>
+        <p className="text-xs text-muted">Visitors get a copy made with these settings. You can change them any time.</p>
       </div>
-      {form.digital.on ? (
+      <label className={`flex cursor-pointer items-start gap-3 rounded-2xl p-3 transition ${form.displayAsIs ? 'bg-primary-soft ring-2 ring-primary' : 'ring-1 ring-line hover:bg-surface-2'}`}>
+        <input type="checkbox" role="switch" className="mt-0.5 h-4 w-4 accent-primary" checked={form.displayAsIs} onChange={(e) => change({ displayAsIs: e.target.checked, ...(validSize(form.displaySize) ? {} : PRESETS[1].settings) })} />
+        <span>
+          <span className="block text-sm font-bold">Already compressed</span>
+          <span className="block text-xs text-muted">My picture is ready. Show it as it is, with no watermark added.</span>
+        </span>
+      </label>
+      {form.displayAsIs ? (
+        form.digital.on && <p className="rounded-xl bg-primary-soft px-3 py-2 text-sm text-ink-2">Because you sell the download, visitors see your picture at no more than 1200 px. We add no watermark, so put your own on it if you want one.</p>
+      ) : form.digital.on ? (
         <p className="rounded-xl bg-primary-soft px-3 py-2 text-sm text-ink-2">
-          With a paid download, visitors see a preview of at most 1200 px with a repeated watermark, and there is no free download. To choose size and watermark yourself, turn off “Digital download” above.
+          With a paid download, visitors see a preview of at most 1200 px with a repeated watermark, and there is no free download. If you prepared a smaller or marked picture yourself, turn on “Already compressed”.
         </p>
       ) : (
         <>
@@ -53,7 +62,7 @@ export function DisplayOptions({ upload }: { upload: UploadState }) {
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={form.freeDownload} onChange={(e) => set('freeDownload', e.target.checked)} />
           <span>
             Let visitors download it for free
-            <span className="block text-xs text-muted">They get the picture as shown, with its watermark, never your full photo. Without this there is no download button and the picture has no link to open or save, but anyone can still take a screenshot.</span>
+            <span className="block text-xs text-muted">They get the picture as shown, never your original. Without this there is no download button and the picture has no link to open or save, but anyone can still take a screenshot.</span>
           </span>
         </label>
       )}

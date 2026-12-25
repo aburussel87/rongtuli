@@ -3,13 +3,13 @@ import { Picture } from '@/components/picture';
 import { useRef, useState } from 'react';
 import { Trash, Upload } from '@/components/icons';
 import { IMAGE_ACCEPT, MAX_IMAGE_MB } from '@/lib/images';
+import { OriginalNote } from './original-note';
 import type { UploadState } from './use-upload-form';
 
-/** Drop zone, thumbnails, and the private full-size file for digital downloads. */
+/** Drop zone, thumbnails, and what happens to the pictures. */
 export function ImagePanel({ upload }: { upload: UploadState }) {
-  const { editId, existing, existingImages, form, setFiles, previews, addFiles, removeExisting, uploadDownloadFile } = upload;
+  const { existingImages, form, files, setFiles, previews, addFiles, removeExisting } = upload;
   const fileInput = useRef<HTMLInputElement>(null);
-  const downloadInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   return (
     <div className="min-w-0">
@@ -60,19 +60,7 @@ export function ImagePanel({ upload }: { upload: UploadState }) {
           </div>
         ))}
       </div>
-      <p className="mt-3 text-xs text-muted">
-        Your full photo is kept private. Visitors see a copy in the size and with the watermark you choose. Hidden data such as the place it was taken is removed.
-      </p>
-      {editId && form.digital.on && (
-        <div className="mt-4 rounded-2xl bg-surface p-4 text-sm shadow-[var(--shadow-soft)]">
-          <p className="font-bold">Full-size download file</p>
-          <p className="text-muted">{existing.data?.hasDownloadFile ? 'Uploaded. Buyers get this file after paying.' : 'Not uploaded yet: needed before you can publish.'}</p>
-          <button type="button" className="btn btn-soft btn-sm mt-2" onClick={() => downloadInput.current?.click()}>
-            {existing.data?.hasDownloadFile ? 'Replace file' : 'Upload file'}
-          </button>
-          <input ref={downloadInput} type="file" hidden accept={IMAGE_ACCEPT} onChange={(e) => e.target.files?.[0] && uploadDownloadFile(e.target.files[0])} />
-        </div>
-      )}
+      <OriginalNote file={files[0]} asIs={form.displayAsIs} selling={form.digital.on} />
     </div>
   );
 }

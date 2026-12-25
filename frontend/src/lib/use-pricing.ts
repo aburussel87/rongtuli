@@ -5,7 +5,7 @@ import { untilNextChange, withDefaults, type Pricing } from './pricing';
 
 const HOUR = 3_600_000;
 
-/** The current prices and deadlines. Undefined for the moment they load. Loads again the moment the free period starts or ends. */
+/** The current prices and deadlines. Undefined for the moment they load. Changes live when staff save new ones (lib/live.tsx), and loads again the moment the free period starts or ends. */
 export const usePricing = () =>
   useQuery({
     queryKey: ['pricing'],

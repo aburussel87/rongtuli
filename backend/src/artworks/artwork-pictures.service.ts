@@ -4,18 +4,20 @@ import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { can, isStaff, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { PrismaService } from '../database/prisma.service';
-import { assertImage, EXT_FOR, MIME_FOR, processPublicImage, sniffImage } from '../storage/image.util';
+import { assertImage, EXT_FOR, imageSize, MIME_FOR, processPublicImage, sniffImage, type ImageKind, type ProcessedImage } from '../storage/image.util';
 import { removePrivateData } from '../storage/private-data.util';
 import { StorageService } from '../storage/storage.service';
-import { displayOf, imageOptions, renditionOf, type Display, type DisplaySettings } from './display';
+import { displayOf, imageOptions, MAX_SIDE, renditionOf, type Display, type DisplaySettings } from './display';
 import { pictureUrl } from './picture-url';
 
 const MAX_IMAGES = 8;
+/** Prepared pictures above this are compressed after all, so pages stay quick. */
+const AS_IS_MAX_BYTES = 3 * 1024 * 1024;
 /** Copies made before the full photo was kept can only be changed when they have no mark in them. */
 export const canAdjust = (i: { masterPath: string | null; rendition: string | null }) => !!i.masterPath || !i.rendition || i.rendition.endsWith(':NONE');
 
 /**
- * Pictures of an artwork. The artist's full photo is kept privately; visitors get a copy in the size
+ * Pictures of an artwork. A copy of at most 2000 px is kept privately, never the artist's original; visitors get a copy in the size
  * and with the watermark the artist chose, which is made again whenever that choice changes.
  */
 @Injectable()
@@ -30,7 +32,7 @@ export class ArtworkPicturesService {
   async add(artworkId: string, files: Express.Multer.File[]): Promise<void> {
     if (!files?.length) throw new BadRequestException('Choose at least one image');
     const kinds = files.map((f) => assertImage(f));
-    const { artwork, display, paid, open } = await this.load(artworkId);
+    const { artwork, display, open } = await this.load(artworkId);
     const count = artwork.images.length;
     if (count + files.length > MAX_IMAGES) throw new BadRequestException(`An artwork can have at most ${MAX_IMAGES} images`);
     const position = Math.max(-1, ...artwork.images.map((i) => i.position)) + 1;
@@ -39,21 +41,12 @@ export class ArtworkPicturesService {
       const id = randomUUID();
       const stored: string[] = [];
       try {
-        const full = await removePrivateData(file.buffer, kinds[i]);
-        const upload = async (folder: 'masters' | 'downloads') => {
-          const { path } = await this.storage.upload(folder, EXT_FOR[kinds[i]], full, MIME_FOR[kinds[i]]);
-          stored.push(path);
-          return path;
-        };
+        const { buffer: full, kind } = await this.keepable(file.buffer, kinds[i]);
         const copy = await this.publicCopy(full, display);
         stored.push(copy.path);
-        const masterPath = await upload('masters');
-        // The first picture is also what buyers of the paid download get, until the artist replaces it.
-        const downloadPath = paid && !artwork.downloadPath && i === 0 ? await upload('downloads') : undefined;
-        await this.prisma.$transaction([
-          this.prisma.artworkImage.create({ data: { id, artworkId, ...copy, url: pictureUrl(id, copy.path, open), masterPath, position: position + i } }),
-          ...(downloadPath ? [this.prisma.artwork.update({ where: { id: artworkId }, data: { downloadPath } })] : []),
-        ]);
+        const { path: masterPath } = await this.storage.upload('masters', EXT_FOR[kind], full, MIME_FOR[kind]);
+        stored.push(masterPath);
+        await this.prisma.artworkImage.create({ data: { id, artworkId, ...copy, url: pictureUrl(id, copy.path, open), masterPath, position: position + i } });
       } catch (err) {
         this.logger.warn(`picture not added to ${artworkId}: ${(err as Error).message}`);
         await this.storage.remove(stored);
@@ -74,7 +67,7 @@ export class ArtworkPicturesService {
       full = source.buffer;
     }
     try {
-      return (await processPublicImage(full, imageOptions(displayOf(settings, user.username, paid)))).buffer;
+      return (await this.make(full, displayOf(settings, user.username, paid))).buffer;
     } catch {
       throw new BadRequestException('This picture could not be read. Try a different file.');
     }
@@ -211,8 +204,24 @@ export class ArtworkPicturesService {
     return kind ? removePrivateData(file, kind) : file;
   }
 
+  /** What is kept to make copies from. The site sends at most MAX_SIDE; anything larger is made smaller before it is stored. */
+  private async keepable(file: Buffer, kind: ImageKind): Promise<{ buffer: Buffer; kind: ImageKind }> {
+    const { width, height } = await imageSize(file);
+    if (Math.max(width, height) <= MAX_SIDE) return { buffer: await removePrivateData(file, kind), kind };
+    return { buffer: (await processPublicImage(file, { maxSize: MAX_SIDE, quality: 95 })).buffer, kind: 'webp' };
+  }
+
+  private async make(full: Buffer, d: Display): Promise<ProcessedImage> {
+    // A prepared WebP that fits is shown byte for byte; other kinds are only saved as WebP.
+    if (d.asIs && sniffImage(full) === 'webp' && full.length <= AS_IS_MAX_BYTES) {
+      const { width, height } = await imageSize(full);
+      if (Math.max(width, height) <= d.size) return { buffer: await removePrivateData(full, 'webp'), width, height, contentType: 'image/webp', ext: 'webp' };
+    }
+    return processPublicImage(full, imageOptions(d));
+  }
+
   private async publicCopy(full: Buffer, d: Display) {
-    const img = await processPublicImage(full, imageOptions(d));
+    const img = await this.make(full, d);
     const { path } = await this.storage.upload('artworks', img.ext, img.buffer, img.contentType);
     return { path, width: img.width, height: img.height, rendition: renditionOf(d) };
   }
@@ -228,6 +237,6 @@ export class ArtworkPicturesService {
     });
     const paid = artwork.listings.length > 0;
     const display = displayOf(artwork, artwork.artist.username, paid);
-    return { artwork, display, paid, open: artwork.freeDownload && !paid && artwork.status === 'PUBLISHED' };
+    return { artwork, display, open: artwork.freeDownload && !paid && artwork.status === 'PUBLISHED' };
   }
 }

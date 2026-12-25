@@ -17,6 +17,7 @@ import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { formatMoney, percentOf } from '../common/utils/money';
 import { ArtworksService } from '../artworks/artworks.service';
 import { isAvailable } from '../artworks/artwork.mapper';
+import { isPublicArtwork } from '../artworks/visible';
 import type { CheckoutDto, CheckoutItemDto, QuoteDto } from './dto/shop.dto';
 
 const lineInclude = {
@@ -27,7 +28,8 @@ const lineInclude = {
       title: true,
       status: true,
       artistId: true,
-      artist: { select: { id: true, username: true, displayName: true, isActive: true, sellingPausedAt: true } },
+      hiddenByPlan: true,
+      artist: { select: { id: true, username: true, displayName: true, isActive: true } },
       images: { orderBy: { position: 'asc' as const }, take: 1, select: { url: true } },
     },
   },
@@ -314,8 +316,7 @@ export class CheckoutService {
 
   /** Null when the listing can be bought by this user, otherwise the reason it can't. */
   private purchasable(l: ListingRow, user: AuthUser): string | null {
-    if (!l.isActive || l.artwork.status !== 'PUBLISHED' || !l.artwork.artist.isActive) return 'This item is no longer for sale';
-    if (l.artwork.artist.sellingPausedAt) return 'This artist is not taking orders right now';
+    if (!l.isActive || !isPublicArtwork(l.artwork)) return 'This item is no longer for sale';
     if (!isAvailable(l)) return 'Sold out';
     if (l.artwork.artistId === user.id) return "You can't buy your own work";
     return null;
@@ -337,7 +338,12 @@ export class CheckoutService {
 
   /** Prices the lines per seller (one order each), fees included. Discounts apply to item prices, not shipping. */
   private async price(lines: Line[], discount: DiscountCode | null) {
-    const [rules, regular] = await Promise.all([this.pricing.get(), this.pricing.regular()]);
+    const [rules, regular, compare] = await Promise.all([this.pricing.get(), this.pricing.regular(), this.pricing.crossedOut()]);
+    const usual = {
+      ...regular,
+      protectFeeBps: Math.max(regular.protectFeeBps, compare.protectFeeBps),
+      paymentFeeBps: Math.max(regular.paymentFeeBps, compare.paymentFeeBps),
+    };
     const sellerIds = [...new Set(lines.map((l) => l.listing.artwork.artistId))];
     const sellers = sellerIds.map((sellerId) => {
       const own = lines.filter((l) => l.listing.artwork.artistId === sellerId);
@@ -354,12 +360,12 @@ export class CheckoutService {
         discountCents,
         fees,
         feeCents: fees.buyerCents,
-        /** What the fees would be outside a free period, to show crossed out. */
-        regularFeeCents: feesFor(regular, subtotalCents - discountCents, beforeFees).buyerCents,
+        /** The fees without a free period or lower prices, to show crossed out. */
+        usualFees: feesFor(usual, subtotalCents - discountCents, beforeFees),
         totalCents: beforeFees + fees.buyerCents,
       };
     });
-    const sum = (k: 'subtotalCents' | 'shippingCents' | 'discountCents' | 'feeCents' | 'regularFeeCents' | 'totalCents') =>
+    const sum = (k: 'subtotalCents' | 'shippingCents' | 'discountCents' | 'feeCents' | 'totalCents') =>
       sellers.reduce((s, x) => s + x[k], 0);
     return {
       items: lines.map(({ listing, quantity }) => ({
@@ -386,7 +392,7 @@ export class CheckoutService {
       discountCents: sum('discountCents'),
       /** Shown before paying: what the buyer pays on top of the price. */
       feeCents: sum('feeCents'),
-      regularFeeCents: sum('regularFeeCents'),
+      regularFeeCents: sellers.reduce((s, x) => s + x.usualFees.buyerCents, 0),
       totalCents: sum('totalCents'),
     };
   }

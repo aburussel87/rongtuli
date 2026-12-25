@@ -31,6 +31,14 @@ export class RealtimeService {
   }
 
   /**
+   * New prices, to every open tab. They travel in the message: thousands of tabs asking for them
+   * at the same moment would be the only expensive part.
+   */
+  pricesChanged(prices: object): void {
+    this.gateway.server?.emit('prices', prices);
+  }
+
+  /**
    * Stores a notification, pops a toast for the person concerned and refreshes their open pages
    * about the notice's topic. The actor is never notified about their own action.
    */

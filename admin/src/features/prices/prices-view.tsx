@@ -14,7 +14,7 @@ export function PricesView() {
   if (!q.data) return <ErrorBox error={q.error} />;
   return (
     <div className="space-y-5">
-      <PageHeader title="Prices" note="At 0, something is free." />
+      <PageHeader title="Prices" note="Switch a price to Free to keep the amount for later. A compare price is crossed out in red beside the real one." />
       <RevenueTiles revenue={q.data.revenue} />
       <PriceForm prices={q.data} />
       <CreditPacks />

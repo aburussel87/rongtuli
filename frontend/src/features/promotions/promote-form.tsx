@@ -7,7 +7,7 @@ import { Busy, ErrorBox, Field } from '@/components/ui';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
 import type { MyJobs } from '@/features/jobs/types';
 import { get, post } from '@/lib/api';
-import type { Pricing } from '@/lib/pricing';
+import { costOf, type Pricing } from '@/lib/pricing';
 import { useToast } from '@/lib/toast';
 import type { ArtworkCard, ArtworkDetail, Paginated } from '@/lib/types';
 import { DaysPicker } from './days-picker';
@@ -50,7 +50,7 @@ export function PromoteForm({ pricing }: { pricing: Pricing }) {
       toast('Your promotion is running', { tone: 'good' });
     },
   });
-  const dayCents = { ARTWORK: pricing.regular.artworkDayCents, PROFILE: pricing.regular.profileDayCents, JOB: pricing.regular.jobDayCents }[kind];
+  const day = costOf(pricing, ({ ARTWORK: 'artworkDayCents', PROFILE: 'profileDayCents', JOB: 'jobDayCents' } as const)[kind]);
   return (
     <form
       className="space-y-5"
@@ -87,7 +87,7 @@ export function PromoteForm({ pricing }: { pricing: Pricing }) {
         ) : (
           !loading && <p className="text-sm text-muted">{kind === 'ARTWORK' ? 'You have no published artwork to promote yet.' : 'You have no open job to promote.'}</p>
         ))}
-      <DaysPicker days={days} onChange={setDays} dayCents={dayCents} isFree={pricing.isFree} />
+      <DaysPicker days={days} onChange={setDays} day={day} />
       <ErrorBox error={send.error} />
       <button className="btn btn-primary" disabled={send.isPending || loading || (kind !== 'PROFILE' && !chosen)}>
         <Busy on={send.isPending}>Start promotion</Busy>

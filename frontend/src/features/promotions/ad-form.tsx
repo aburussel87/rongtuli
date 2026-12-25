@@ -5,7 +5,7 @@ import { Busy, ErrorBox, Field } from '@/components/ui';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
 import { api } from '@/lib/api';
 import { IMAGE_ACCEPT } from '@/lib/images';
-import type { Pricing } from '@/lib/pricing';
+import { costOf, type Pricing } from '@/lib/pricing';
 import { useToast } from '@/lib/toast';
 import { DaysPicker } from './days-picker';
 import type { Promotion } from './types';
@@ -73,7 +73,7 @@ export function AdForm({ pricing }: { pricing: Pricing }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={preview} alt="Your ad’s picture" className="aspect-[4/3] w-52 rounded-2xl object-cover" />
       )}
-      <DaysPicker days={days} onChange={setDays} dayCents={pricing.regular.adDayCents} isFree={pricing.isFree} />
+      <DaysPicker days={days} onChange={setDays} day={costOf(pricing, 'adDayCents')} />
       <ErrorBox error={send.error} />
       <button className="btn btn-primary" disabled={send.isPending || !image}>
         <Busy on={send.isPending}>Send for review</Busy>

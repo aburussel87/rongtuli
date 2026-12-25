@@ -29,6 +29,8 @@ export interface UploadFields extends PictureSettings {
   allowComments: boolean;
   isMature: boolean;
   freeDownload: boolean;
+  /** Already compressed by the artist: shown as it is, and the picture settings don't count. */
+  displayAsIs: boolean;
 }
 
 export const emptyPrint = (): PrintRow => ({ name: 'Giclée print, A3', details: 'Cotton rag paper · signed', price: '', shipping: '', edition: '50' });
@@ -56,6 +58,7 @@ export function initialFields(): UploadFields {
     isMature: false,
     ...DEFAULT_SETTINGS,
     freeDownload: false,
+    displayAsIs: false,
   };
 }
 
@@ -88,5 +91,6 @@ export function fromArtwork(a: ArtworkDetail): UploadFields {
     isMature: a.isMature,
     ...settingsOf(a),
     freeDownload: a.freeDownload,
+    displayAsIs: a.displayAsIs,
   };
 }

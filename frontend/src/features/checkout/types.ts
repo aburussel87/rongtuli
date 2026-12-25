@@ -1,5 +1,15 @@
 import type { ListingType } from '@/lib/types';
 
+export interface Fees {
+  protectCents: number;
+  paymentCents: number;
+  /** The buyer's part of the two above, in the total. The rest comes out of the seller's money. */
+  buyerCents: number;
+  buyerProtectCents: number;
+  buyerPaymentCents: number;
+  sellerCents: number;
+}
+
 export interface Quote {
   items: {
     listingId: string;
@@ -16,8 +26,9 @@ export interface Quote {
     sellerId: string;
     sellerName: string;
     totalCents: number;
-    /** Part of these is paid by the buyer (`buyerCents`, in the total), the rest comes out of the seller's money. */
-    fees: { protectCents: number; paymentCents: number; buyerCents: number; sellerCents: number };
+    fees: Fees;
+    /** The fees without a free period or lower prices. */
+    usualFees?: Fees;
   }[];
   discount: { code: string; percentOff: number } | null;
   needsShipping: boolean;
@@ -26,8 +37,6 @@ export interface Quote {
   discountCents: number;
   /** Fees the buyer pays on top. */
   feeCents: number;
-  /** What the fees would be outside the free period. */
-  regularFeeCents: number;
   totalCents: number;
 }
 

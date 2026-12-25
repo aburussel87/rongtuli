@@ -11,11 +11,11 @@ interface PlanRow {
   displayName: string;
   avatarUrl: string | null;
   jobCredits: number;
-  plan: { status: 'FREE' | 'ACTIVE' | 'GRACE' | 'PAUSED'; until: string | null; dueAt: string | null; cancelled: boolean };
+  plan: { status: 'FREE' | 'ACTIVE' | 'GRACE' | 'BASIC'; until: string | null; dueAt: string | null; cancelled: boolean };
 }
 
-const LABEL = { FREE: 'Free', ACTIVE: 'Paid', GRACE: 'Payment due', PAUSED: 'Paused' };
-const until = ({ status, until, dueAt }: PlanRow['plan']) => (status === 'GRACE' ? `Pauses ${date(until)}` : until ? date(until) : dueAt ? `Due ${date(dueAt)}` : '—');
+const LABEL = { FREE: 'Free period', ACTIVE: 'Paid', GRACE: 'Payment due', BASIC: 'Free plan' };
+const until = ({ status, until, dueAt }: PlanRow['plan']) => (status === 'GRACE' ? `Free plan from ${date(until)}` : until ? date(until) : dueAt ? `Due ${date(dueAt)}` : '—');
 
 export function PlansView() {
   const [search, setSearch] = useState('');
@@ -23,7 +23,7 @@ export function PlansView() {
   const q = useList<PlanRow>('plans', '/admin/plans', { q: useDebounced(search) });
   return (
     <div>
-      <PageHeader title="Artist plans" note="Everyone who sells on Tulio. The price is set under Prices." />
+      <PageHeader title="Artist plans" note="Everyone with artworks or open commissions. The price is set under Prices." />
       <Filters>
         <SearchField label="Search artists" placeholder="Search name or @username" value={search} onChange={setSearch} />
       </Filters>

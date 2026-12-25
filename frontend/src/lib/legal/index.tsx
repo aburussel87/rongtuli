@@ -57,6 +57,11 @@ export const LEGAL: Record<string, Policy> = {
           A non-exclusive, worldwide, royalty-free licence to host, resize, display and promote your work inside the app. It lasts while the work is posted, plus a short period for backups.
           We do not use uploaded art to train generative AI models, and we do not license it to others for that purpose.
         </p>
+        <h2>Your original files</h2>
+        <p>
+          When you add a picture, your browser makes a copy of at most 2000 px and sends us only that. Your original stays on your device.
+          The one file we store in full is the artwork you add for a paid digital download: it is private, and only people who buy it can download it. When you delete an artwork, its files are deleted too.
+        </p>
         <h2>What buyers get</h2>
         <p>Unless the artist states otherwise on the listing:</p>
         <Table

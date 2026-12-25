@@ -1,27 +1,27 @@
 import { PriceTag } from '@/components/price-tag';
 import { bdTime } from '@/lib/bd-time';
 import { money } from '@/lib/money';
-import { count, feeSentence, planPrice, type Pricing } from '@/lib/pricing';
+import { costOf, count, feeSentence, planPrice, type Charges, type Pricing } from '@/lib/pricing';
 import { TBC, Table, type Policy } from './parts';
 
-const day = (p: Pricing, cents: number) => <PriceTag usual={cents && money(cents)} unit="a day" isFree={p.isFree} />;
+const day = (p: Pricing, key: keyof Charges) => <PriceTag cost={costOf(p, key)} show={money} unit="a day" />;
 
 export const selling: Policy = {
   title: 'Selling and prices',
   summary: 'What Tulio costs, promoted works and ads, listings, payouts and shipping.',
   body: (p) => (
     <>
-      <p>Buying, browsing and following are free. Here is everything that can cost money.</p>
+      <p>Buying, browsing and following are free, and so are your first {p.freeArtworks} artworks. Here is everything that can cost money.</p>
       <h2 id="plan">Artist plan</h2>
       <p>
         The plan is {planPrice(p)}. It covers your artist page, unlimited uploads, selling and commission tools, Tulio Protect and the jobs board.
       </p>
       <ul>
         {p.isFree && p.freeUntil && <li>Everything on Tulio is free until {bdTime(p.freeUntil)}, Bangladesh time. Nobody owes anything for that time.</li>}
-        <li>You need the plan to upload and sell art.</li>
+        <li>Without the plan you can have {p.freeArtworks} artworks, shown and for sale. The plan is for more artworks, commissions and job applications.</li>
         <li>The plan is paid once a month, on the same date.</li>
         <li>
-          If a payment is missed{p.graceDays > 0 && ` you have ${count(p.graceDays, 'more day', 'more days')}. After that`}, your works for sale are hidden, new orders are paused and you can’t upload until you pay. Orders already in progress go on and stay protected.
+          If a payment is missed{p.graceDays > 0 && ` you have ${count(p.graceDays, 'more day', 'more days')}. After that`} you go back to the free plan: you choose, once, the {p.freeArtworks} artworks that stay visible and for sale. The others are hidden, not deleted, and come back when you pay. New commissions are paused. Orders already in progress go on and stay protected.
         </li>
         <li>You can cancel at any time. The plan runs to the end of the month you paid for, which is not refunded.</li>
       </ul>
@@ -31,10 +31,10 @@ export const selling: Policy = {
       <Table
         head={['What', 'Price', 'Where it is shown']}
         rows={[
-          ['An artwork', day(p, p.regular.artworkDayCents), 'Top of search results and category pages, and the feed'],
-          ['An artist’s profile', day(p, p.regular.profileDayCents), 'Top of search results and category pages, and the feed'],
-          ['A job post', day(p, p.regular.jobDayCents), 'Top of the jobs board, and the feed'],
-          ['A company’s ad', day(p, p.regular.adDayCents), 'Feed, Explore and the jobs board'],
+          ['An artwork', day(p, 'artworkDayCents'), 'Top of search results and category pages, and the feed'],
+          ['An artist’s profile', day(p, 'profileDayCents'), 'Top of search results and category pages, and the feed'],
+          ['A job post', day(p, 'jobDayCents'), 'Top of the jobs board, and the feed'],
+          ['A company’s ad', day(p, 'adDayCents'), 'Feed, Explore and the jobs board'],
         ]}
       />
       <ul>
@@ -68,7 +68,7 @@ export const selling: Policy = {
           <b>Shipping:</b> sellers set rates and ship within 7 business days unless the listing says otherwise. Originals must use tracked, insured shipping and sturdy packaging. Buyers pay any import duties and taxes.
         </li>
         <li>
-          <b>Digital downloads:</b> the full-size file is released only after payment. Public previews are smaller and watermarked.
+          <b>Digital downloads:</b> the full-size file is released only after payment. Public previews are smaller, and watermarked unless the artist prepared their own.
         </li>
         <li>
           <b>Taxes:</b> sellers are responsible for their own taxes. <TBC>[Confirm whether Tulio collects sales tax in your launch country.]</TBC>

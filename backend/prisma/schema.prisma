@@ -242,7 +242,7 @@ model User {
   pushOrders   Boolean @default(true) @map("push_orders")
   pushSocial   Boolean @default(true) @map("push_social")
 
-  /// The artist plan lapsed: works for sale are hidden and new orders are paused. Kept in sync by PlansService.
+  /// No paid plan: commissions and job applications are closed, and the free plan's limit counts. Kept in sync by PlansService.
   sellingPausedAt DateTime? @map("selling_paused_at") @db.Timestamptz(3)
   /// Credits for applying to jobs. Every change has a row in credit_entries.
   jobCredits     Int       @default(0) @map("job_credits")
@@ -398,6 +398,10 @@ model Artwork {
   shippingDays  String?       @map("shipping_days") @db.VarChar(40)
   allowComments Boolean       @default(true) @map("allow_comments")
   isMature      Boolean       @default(false) @map("is_mature")
+  /// Not among the works an artist without a paid plan keeps. Set by FreePlanService.
+  hiddenByPlan  Boolean       @default(false) @map("hidden_by_plan")
+  /// The artist prepared the picture: shown as it is, and the settings below don't count.
+  displayAsIs   Boolean       @default(false) @map("display_as_is")
   /// Longest side of the public pictures, in pixels.
   displaySize   Int           @default(1600) @map("display_size")
   /// Compression of the public pictures: 40 (small file) to 95 (best).
@@ -453,7 +457,7 @@ model ArtworkImage {
   artworkId String   @map("artwork_id") @db.Uuid
   path      String   @db.VarChar(300)
   url       String   @db.VarChar(500)
-  /// Private path of the artist's full photo; the public picture is made from it. Never exposed.
+  /// Private path of the copy the public picture is made from: at most 2000 px, never the artist's full photo. Never exposed.
   masterPath String? @map("master_path") @db.VarChar(300)
   /// The size and watermark the public picture was made with, e.g. "1600:SIGNATURE:mira".
   rendition String?  @db.VarChar(60)
@@ -1073,6 +1077,11 @@ model Pricing {
   freeFrom  DateTime? @map("free_from") @db.Timestamptz(3)
   freeUntil DateTime? @map("free_until") @db.Timestamptz(3)
 
+  /// Charges that are free on their own, by field name. Their price is kept for later.
+  freeCharges   String[] @default([]) @map("free_charges")
+  /// Higher prices shown crossed out, by field name: { "jobDayCents": 7000 }
+  comparePrices Json     @default("{}") @map("compare_prices")
+
   // Artist subscription
   monthlyCents Int       @default(0) @map("monthly_cents")
   /// When the plan last went from free to paid, so nobody owes for time before that.
@@ -1112,6 +1121,8 @@ model ArtistPlan {
   /// Day of the month it renews on (1–31; short months use their last day).
   billingDay  Int?      @map("billing_day")
   cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  /// When the artist chose which works stay on the free plan. Empty again once they pay.
+  keptAt      DateTime? @map("kept_at") @db.Timestamptz(3)
   /// The last reminder sent, e.g. "due:2027-03-01", so each goes out once.
   reminded    String?   @db.VarChar(40)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1143,6 +1154,10 @@ model CreditPack {
   id         String   @id @default(uuid()) @db.Uuid
   credits    Int
   priceCents Int      @map("price_cents")
+  /// Free for now; the price is kept for later.
+  isFree       Boolean @default(false) @map("is_free")
+  /// A higher price shown crossed out. 0: none.
+  compareCents Int     @default(0) @map("compare_cents")
   isActive   Boolean  @default(true) @map("is_active")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)

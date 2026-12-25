@@ -2,10 +2,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRef } from 'react';
+import { PriceTag } from '@/components/price-tag';
 import { Busy, ErrorBox, PageLoader } from '@/components/ui';
 import { get, post } from '@/lib/api';
 import { money, timeAgo } from '@/lib/format';
-import { count } from '@/lib/pricing';
+import { cost, count } from '@/lib/pricing';
 import { useToast } from '@/lib/toast';
 import { usePricing } from '@/lib/use-pricing';
 import type { Credits } from './types';
@@ -37,15 +38,15 @@ export function CreditsCard() {
   if (q.isLoading) return <PageLoader />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const { balance, packs, entries } = q.data;
-  const cost = pricing?.creditsPerApplication;
+  const perJob = pricing?.creditsPerApplication;
   return (
     <section id="credits" className="card scroll-mt-24 p-5 sm:p-6">
       <h3 className="h2">Job credits</h3>
       <p className="mt-1 text-3xl font-extrabold tracking-tight">{balance}</p>
       <p className="mt-2 text-sm text-ink-2">
-        {cost === 0 ? 'Applying to jobs is free right now, so you don’t need credits.' : `Each application uses ${count(cost ?? 1, 'credit')}. Credits come back only if Tulio removes the job.`}
+        {perJob === 0 ? 'Applying to jobs is free right now, so you don’t need credits.' : `Each application uses ${count(perJob ?? 1, 'credit')}. Credits come back only if Tulio removes the job.`}
       </p>
-      {!!cost && (
+      {!!perJob && (
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {packs.map((p) => (
             <button
@@ -60,7 +61,7 @@ export function CreditsCard() {
               <Busy on={buy.isPending && buy.variables === p.id}>
                 <span>
                   <span className="block text-lg font-extrabold">{count(p.credits, 'credit')}</span>
-                  <span className="block text-sm text-muted">{p.priceCents ? money(p.priceCents) : 'Free'}</span>
+                  <span className="block text-sm text-muted"><PriceTag cost={cost(p.priceCents, p.compareCents)} show={money} /></span>
                 </span>
               </Busy>
             </button>

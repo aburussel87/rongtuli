@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { Picture } from '@/components/picture';
 import { Busy } from '@/components/ui';
-import { useHiddenWork } from '@/features/plan/use-hidden-work';
 import { date, money } from '@/lib/format';
 import type { ArtworkCard } from '@/lib/types';
 
@@ -25,7 +24,7 @@ interface Props {
 
 /** One of my works in the studio: its state and what I can do with it. */
 export function ArtworkRow({ art: a, busy, acting, onAct, onDelete }: Props) {
-  const hidden = useHiddenWork(a);
+  const hidden = a.status === 'PUBLISHED' && !!a.hiddenByPlan;
   const s = STATUS[hidden ? 'HIDDEN' : a.status];
   return (
     <li className="card flex min-w-0 gap-3 p-3">
@@ -45,7 +44,7 @@ export function ArtworkRow({ art: a, busy, acting, onAct, onDelete }: Props) {
         </p>
         {hidden && (
           <Link href="/studio/plan" className="text-xs font-semibold text-bad hover:underline">
-            Plan not paid. Pay to show it.
+            Not in your free plan. Pay to show it.
           </Link>
         )}
         <div className="mt-auto flex flex-wrap gap-1 pt-2">

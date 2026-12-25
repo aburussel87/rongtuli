@@ -23,7 +23,7 @@ export class CreditsService {
   async mine(user: AuthUser) {
     const [me, packs, entries] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { jobCredits: true } }),
-      this.packs(true),
+      this.packsOnSale(),
       this.prisma.creditEntry.findMany({
         where: { userId: user.id },
         orderBy: { createdAt: 'desc' },
@@ -40,18 +40,27 @@ export class CreditsService {
     if (!(await this.pricing.get()).creditsPerApplication) throw new BadRequestException('Applying is free right now, so you don’t need credits');
     const pack = await this.prisma.creditPack.findFirst({ where: { id: packId, isActive: true } });
     if (!pack) throw new NotFoundException('This pack is no longer sold');
-    const payment = await this.payments.charge({ amountCents: pack.priceCents, description: `${pack.credits} job credits`, buyerId: user.id });
+    const amountCents = packPrice(pack);
+    const payment = amountCents ? await this.payments.charge({ amountCents, description: `${pack.credits} job credits`, buyerId: user.id }) : null;
     try {
       await this.prisma.$transaction((tx) =>
-        this.change(tx, user.id, pack.credits, { reason: 'PURCHASE', packId, clientId, amountCents: pack.priceCents, paymentRef: payment.ref }),
+        this.change(tx, user.id, pack.credits, { reason: 'PURCHASE', packId, clientId, amountCents, paymentRef: payment?.ref }),
       );
     } catch (err) {
-      await this.payments.refund(payment.ref, pack.priceCents, 'credits not recorded');
+      if (payment) await this.payments.refund(payment.ref, amountCents, 'credits not recorded');
       // The same purchase arrived twice at once; the first one counts.
       if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err;
     }
     this.realtime.usersChanged([user.id], 'plan');
     return this.mine(user);
+  }
+
+  /** For artists: what each pack costs now, and in `compareCents` the price to cross out (0: none). */
+  private async packsOnSale() {
+    const packs = await this.packs();
+    return packs
+      .filter((p) => p.isActive)
+      .map((p) => ({ id: p.id, credits: p.credits, priceCents: packPrice(p), compareCents: Math.max(p.compareCents, p.isFree ? p.priceCents : 0) }));
   }
 
   /** Takes credits for an application, inside its transaction. */
@@ -81,28 +90,38 @@ export class CreditsService {
 
   // ───────────── Staff ─────────────
 
-  packs(onlyActive = false) {
+  packs() {
     return this.prisma.creditPack.findMany({
-      where: onlyActive ? { isActive: true } : {},
       orderBy: { credits: 'asc' },
-      select: { id: true, credits: true, priceCents: true, isActive: true },
+      select: { id: true, credits: true, priceCents: true, isFree: true, compareCents: true, isActive: true },
     });
+  }
+
+  private async packsChanged() {
+    this.realtime.pricesChanged(await this.pricing.publicPrices());
   }
 
   async createPack(dto: CreditPackDto) {
     if ((await this.prisma.creditPack.count({ where: { isActive: true } })) >= 8) throw new ConflictException('At most 8 packs can be on sale');
+    assertCompare(dto.priceCents, dto.compareCents);
     const pack = await this.prisma.creditPack.create({ data: dto });
+    await this.packsChanged();
     return { ...pack, name: `${pack.credits} credits` };
   }
 
   async updatePack(id: string, dto: UpdateCreditPackDto) {
+    const before = await this.prisma.creditPack.findUnique({ where: { id } });
+    if (!before) throw new NotFoundException('Pack not found');
+    assertCompare(dto.priceCents ?? before.priceCents, dto.compareCents ?? before.compareCents);
     const pack = await this.prisma.creditPack.update({ where: { id }, data: dto });
+    await this.packsChanged();
     return { ...pack, name: `${pack.credits} credits` };
   }
 
   /** Past purchases keep their own record of the price, so a pack can simply go. */
   async deletePack(id: string) {
     const pack = await this.prisma.creditPack.delete({ where: { id } });
+    await this.packsChanged();
     return { id, name: `${pack.credits} credits`, deleted: true };
   }
 
@@ -113,4 +132,10 @@ export class CreditsService {
     await this.realtime.notify(userId, { text: `Tulio gave you ${credits} job ${credits === 1 ? 'credit' : 'credits'}.`, link: '/studio/plan', topic: 'plan' });
     return { id: userId, name: `@${user.username}: ${credits} credits` };
   }
+}
+
+const packPrice = (p: { priceCents: number; isFree: boolean }) => (p.isFree ? 0 : p.priceCents);
+
+function assertCompare(priceCents: number, compareCents = 0) {
+  if (compareCents > 0 && compareCents <= priceCents) throw new BadRequestException('The compare price must be higher than the price');
 }

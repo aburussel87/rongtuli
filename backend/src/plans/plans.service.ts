@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, type ArtistPlan, type Pricing } from '@prisma/client';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { formatMoney } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
@@ -7,14 +7,16 @@ import { PrismaService } from '../database/prisma.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PricingService } from '../pricing/pricing.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { FREE_ARTWORKS } from '../pricing/free-plan';
 import { addMonths } from './add-months';
+import { FreePlanService } from './free-plan.service';
 import { planState, type PlanState } from './plan-state';
 
-/** Members who sell: something listed for sale, or commissions open. Buyers never need a plan. */
-const SELLER: Prisma.UserWhereInput = {
+/** Artists: anyone with artworks or open commissions. Buyers never need a plan. */
+const ARTIST: Prisma.UserWhereInput = {
   role: 'USER',
   isActive: true,
-  OR: [{ commissionsOpen: true }, { artworks: { some: { listings: { some: { isActive: true } } } } }, { sellingPausedAt: { not: null } }],
+  OR: [{ commissionsOpen: true }, { artworks: { some: {} } }, { sellingPausedAt: { not: null } }],
 };
 
 const PLAN_LINK = '/studio/plan';
@@ -27,38 +29,63 @@ export class PlansService {
     private readonly pricing: PricingService,
     private readonly payments: PaymentsService,
     private readonly realtime: RealtimeService,
+    private readonly freePlan: FreePlanService,
   ) {}
 
   async mine(user: AuthUser) {
-    const [me, prices, history] = await Promise.all([
+    const [me, prices, compare, usage, history] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { createdAt: true, plan: true } }),
       this.pricing.regular(),
+      this.pricing.crossedOut(),
+      this.freePlan.usage(user.id),
       this.prisma.planPayment.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, take: 24 }),
     ]);
     const state = planState(prices, me.plan, me.createdAt);
     return {
       ...state,
       monthlyCents: prices.monthlyCents,
+      compareCents: compare.monthlyCents,
       graceDays: prices.graceDays,
       canPay: this.payable(state),
+      freeArtworks: FREE_ARTWORKS,
+      artworks: usage.artworks,
+      hidden: state.status === 'BASIC' ? usage.hidden : 0,
+      canChoose: state.status === 'BASIC' && usage.published > FREE_ARTWORKS && !me.plan?.keptAt,
       payments: history.map(({ id, amountCents, periodStart, periodEnd, createdAt }) => ({ id, amountCents, periodStart, periodEnd, createdAt })),
     };
   }
 
-  /** Uploading needs a paid plan, or a time when the plan is free. */
-  async assertCanUpload(user: AuthUser) {
-    const [me, prices] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { createdAt: true, plan: true } }),
-      this.pricing.regular(),
-    ]);
-    if (planState(prices, me.plan, me.createdAt).status === 'PAUSED') {
-      throw new ForbiddenException(`Pay for your artist plan (${formatMoney(prices.monthlyCents)} a month) to upload art.`);
+  /** On the free plan, so its limits count. */
+  private async limited(db: Prisma.TransactionClient, userId: string): Promise<{ limited: boolean; price: string }> {
+    const [me, prices] = await Promise.all([db.user.findUniqueOrThrow({ where: { id: userId }, select: { createdAt: true, plan: true } }), this.pricing.regular()]);
+    return { limited: planState(prices, me.plan, me.createdAt).status === 'BASIC', price: formatMoney(prices.monthlyCents) };
+  }
+
+  /** Call in the transaction that adds an artwork. */
+  async assertRoom(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+    const { limited, price } = await this.limited(tx, userId);
+    if (limited) await this.freePlan.assertRoom(tx, userId, price);
+  }
+
+  async assertCanPublish(artwork: { artistId: string; hiddenByPlan: boolean }): Promise<void> {
+    if (artwork.hiddenByPlan && (await this.limited(this.prisma, artwork.artistId)).limited) {
+      throw new ForbiddenException(`This is not one of the ${FREE_ARTWORKS} artworks on your free plan. Pay for the artist plan to publish it.`);
     }
+  }
+
+  /** Which works stay while there is no paid plan. */
+  async keep(user: AuthUser, artworkIds: string[]) {
+    await this.prisma.$transaction(async (tx) => {
+      if (!(await this.limited(tx, user.id)).limited) throw new BadRequestException('All your artworks are shown. There is nothing to choose.');
+      await this.freePlan.choose(tx, user.id, artworkIds);
+    });
+    this.realtime.usersChanged([user.id], 'plan');
+    return this.mine(user);
   }
 
   /** One month at a time, and only the next one: a payment can't run years ahead. */
   private payable(state: PlanState, now = Date.now()): boolean {
-    if (state.status === 'GRACE' || state.status === 'PAUSED') return true;
+    if (state.status === 'GRACE' || state.status === 'BASIC') return true;
     return state.status === 'ACTIVE' && !!state.until && +state.until - now < 7 * 86_400_000;
   }
 
@@ -70,9 +97,9 @@ export class PlansService {
     if (state.status === 'FREE') throw new BadRequestException('Your plan is free right now. There is nothing to pay.');
     if (!this.payable(state)) throw new ConflictException('Your plan is already paid for this month');
 
-    // Paid on time or in the grace period: the billing date stays. After a pause, a new month starts today.
+    // Paid on time or in the grace period: the billing date stays. From the free plan, a new month starts today.
     const start = state.status === 'ACTIVE' ? state.until! : state.status === 'GRACE' ? state.dueAt! : startOfDay(now);
-    const keepsDate = state.status !== 'PAUSED' && me.plan?.billingDay;
+    const keepsDate = state.status !== 'BASIC' && me.plan?.billingDay;
     const billingDay = keepsDate ? me.plan!.billingDay! : start.getUTCDate();
     const end = addMonths(start, 1, billingDay);
 
@@ -86,6 +113,7 @@ export class PlansService {
         const data = { paidUntil: end, billingDay, cancelledAt: null, reminded: null };
         await tx.artistPlan.upsert({ where: { userId: user.id }, update: data, create: { userId: user.id, ...data } });
         await tx.user.update({ where: { id: user.id }, data: { sellingPausedAt: null } });
+        await this.freePlan.lift(tx, user.id);
       });
     } catch (err) {
       await this.payments.refund(payment.ref, prices.monthlyCents, 'plan payment not recorded');
@@ -116,15 +144,20 @@ export class PlansService {
   }
 
   /**
-   * Brings every seller's "selling paused" mark in line with their plan, and sends each reminder
+   * Moves every artist to and from the free plan's limits as their plan ends or starts, and sends each reminder
    * once. Run by the timed jobs and whenever staff change prices.
    */
   async sync(): Promise<number> {
     const prices = await this.pricing.regular();
     const now = new Date();
-    // Free for everyone: only bring back whoever is still paused.
+    // Free for everyone: only bring back whatever is still limited.
     if (planState(prices, null, new Date(0), now).status === 'FREE') {
-      const back = await this.prisma.user.updateManyAndReturn({ where: { sellingPausedAt: { not: null } }, data: { sellingPausedAt: null }, select: { id: true } });
+      const back = await this.prisma.$transaction(async (tx) => {
+        const users = await tx.user.updateManyAndReturn({ where: { sellingPausedAt: { not: null } }, data: { sellingPausedAt: null }, select: { id: true } });
+        await tx.artwork.updateMany({ where: { hiddenByPlan: true }, data: { hiddenByPlan: false } });
+        await tx.artistPlan.updateMany({ where: { keptAt: { not: null } }, data: { keptAt: null } });
+        return users;
+      });
       this.realtime.usersChanged(back.map((u) => u.id), 'plan');
       return back.length;
     }
@@ -132,43 +165,63 @@ export class PlansService {
     let cursor: string | undefined;
     for (;;) {
       const page = await this.prisma.user.findMany({
-        where: SELLER,
-        select: { id: true, createdAt: true, sellingPausedAt: true, plan: true },
+        where: ARTIST,
+        select: { id: true, createdAt: true, commissionsOpen: true, sellingPausedAt: true, plan: true },
         orderBy: { id: 'asc' },
         take: 500,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
       for (const u of page) {
         const state = planState(prices, u.plan, u.createdAt, now);
-        const paused = state.status === 'PAUSED';
-        if (paused !== !!u.sellingPausedAt) {
-          await this.prisma.user.update({ where: { id: u.id }, data: { sellingPausedAt: paused ? now : null } });
+        if ((state.status === 'BASIC') !== !!u.sellingPausedAt && (await this.settle(u.id, prices, now))) {
           this.realtime.usersChanged([u.id], 'plan');
           changed++;
         }
-        await this.remind(u.id, u.plan?.reminded ?? null, state, prices.monthlyCents, now);
+        await this.remind(u, state, prices.monthlyCents, now);
       }
       if (page.length < 500) return changed;
       cursor = page[page.length - 1].id;
     }
   }
 
-  private async remind(userId: string, last: string | null, state: PlanState, monthlyCents: number, now: Date) {
+  /** Moves one artist between a paid (or free) time and the free plan's limits. False when someone just paid. */
+  private settle(userId: string, prices: Pricing, now: Date): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.freePlan.lock(tx, userId);
+      const u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { createdAt: true, sellingPausedAt: true, plan: true } });
+      const basic = planState(prices, u.plan, u.createdAt, now).status === 'BASIC';
+      if (basic === !!u.sellingPausedAt) return false;
+      await tx.user.update({ where: { id: userId }, data: { sellingPausedAt: basic ? now : null } });
+      if (!basic) await this.freePlan.lift(tx, userId);
+      // They may have chosen in the minutes before this check.
+      else if (!u.plan?.keptAt) await this.freePlan.apply(tx, userId);
+      return true;
+    });
+  }
+
+  private async remind(u: { id: string; commissionsOpen: boolean; plan: ArtistPlan | null }, state: PlanState, monthlyCents: number, now: Date) {
     const day = (d: Date) => d.toISOString().slice(0, 10);
     const soon = state.status === 'ACTIVE' && !state.cancelled && +state.until! - +now < 3 * 86_400_000;
-    const [key, text] =
-      state.status === 'PAUSED'
-        ? ['paused', 'Your plan is not paid. Works for sale are hidden, new orders are paused and you can’t upload. Pay to bring everything back.']
-        : state.status === 'GRACE'
-          ? ['grace', `Your plan payment of ${formatMoney(monthlyCents)} is due. Pay before ${day(state.until!)} to keep selling.`]
-          : soon
-            ? ['soon', `Your plan renews on ${day(state.until!)}: ${formatMoney(monthlyCents)} for the next month.`]
-            : [null, ''];
+    const key = state.status === 'BASIC' ? 'basic' : state.status === 'GRACE' ? 'grace' : soon ? 'soon' : null;
     if (!key) return;
     const mark = `${key}:${state.dueAt ? day(state.dueAt) : ''}`;
-    if (mark === last) return;
-    await this.prisma.artistPlan.upsert({ where: { userId }, update: { reminded: mark }, create: { userId, reminded: mark } });
-    await this.realtime.notify(userId, { text, link: PLAN_LINK, topic: 'plan', push: 'orders' });
+    if (mark === u.plan?.reminded) return;
+    const price = formatMoney(monthlyCents);
+    let text: string;
+    if (key === 'basic') {
+      const { hidden } = await this.freePlan.usage(u.id);
+      // Nothing changes for someone who always was on the free plan.
+      if (!hidden && !u.plan?.paidUntil && !u.commissionsOpen) return;
+      text = hidden
+        ? `You are on the free plan now. Choose the ${FREE_ARTWORKS} artworks that stay visible and for sale. For now your newest ${FREE_ARTWORKS} are shown and ${hidden} hidden.`
+        : `You are on the free plan now: up to ${FREE_ARTWORKS} artworks, and no new commissions. Pay ${price} for a month to get everything back.`;
+    } else if (key === 'grace') {
+      text = `Your plan payment of ${price} is due. Pay before ${day(state.until!)} to keep all your artworks shown.`;
+    } else {
+      text = `Your plan renews on ${day(state.until!)}: ${price} for the next month.`;
+    }
+    await this.prisma.artistPlan.upsert({ where: { userId: u.id }, update: { reminded: mark }, create: { userId: u.id, reminded: mark } });
+    await this.realtime.notify(u.id, { text, link: PLAN_LINK, topic: 'plan', push: 'orders' });
   }
 
   // ───────────── Staff ─────────────
@@ -176,7 +229,7 @@ export class PlansService {
   async adminList(q: { q?: string; page: number; limit: number }) {
     const where: Prisma.UserWhereInput = {
       AND: [
-        SELLER,
+        ARTIST,
         q.q ? { OR: [{ username: { contains: q.q.replace(/^@/, ''), mode: 'insensitive' } }, { displayName: { contains: q.q, mode: 'insensitive' } }] } : {},
       ],
     };
@@ -205,8 +258,11 @@ export class PlansService {
     const from = Math.max(Date.now(), +(user.plan?.paidUntil ?? 0));
     const paidUntil = new Date(from + days * 86_400_000);
     const data = { paidUntil, billingDay: paidUntil.getUTCDate(), reminded: null };
-    await this.prisma.artistPlan.upsert({ where: { userId }, update: data, create: { userId, ...data } });
-    await this.prisma.user.update({ where: { id: userId }, data: { sellingPausedAt: null } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { sellingPausedAt: null } });
+      await tx.artistPlan.upsert({ where: { userId }, update: data, create: { userId, ...data } });
+      await this.freePlan.lift(tx, userId);
+    });
     await this.realtime.notify(userId, { text: `Tulio gave you ${days} free ${days === 1 ? 'day' : 'days'} on your plan.`, link: PLAN_LINK, topic: 'plan' });
     return { id: userId, name: `@${user.username}: ${days} free days`, paidUntil };
   }

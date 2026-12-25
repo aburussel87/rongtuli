@@ -99,7 +99,7 @@ export class PromotionsService {
     if (dto.kind === 'ARTWORK') {
       const a = await this.prisma.artwork.findFirst({
         where: { id: dto.targetId, artistId: user.id },
-        select: { id: true, status: true, isMature: true, priceFromCents: true, artist: { select: { isActive: true, sellingPausedAt: true } } },
+        select: { id: true, status: true, isMature: true, hiddenByPlan: true, artist: { select: { isActive: true } } },
       });
       if (!a) throw new NotFoundException('Artwork not found');
       if (!isPublicArtwork(a)) throw new BadRequestException('Only published artworks can be promoted');

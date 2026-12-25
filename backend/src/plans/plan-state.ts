@@ -7,13 +7,13 @@ const DAY = 86_400_000;
  * FREE      the plan costs nothing, or a free period is running
  * ACTIVE    paid up
  * GRACE     a payment is due, but selling goes on for `graceDays` more (never, while that is 0)
- * PAUSED    works for sale are hidden, and new orders and uploads are paused until the fee is paid
+ * BASIC     no paid plan: a few artworks stay (FreePlanService); no commissions or job applications
  */
-export type PlanStatus = 'FREE' | 'ACTIVE' | 'GRACE' | 'PAUSED';
+export type PlanStatus = 'FREE' | 'ACTIVE' | 'GRACE' | 'BASIC';
 
 export interface PlanState {
   status: PlanStatus;
-  /** FREE: when it ends (null: no end set). ACTIVE: paid until. GRACE: when selling pauses. */
+  /** FREE: when it ends (null: no end set). ACTIVE: paid until. GRACE: when the free plan starts. */
   until: Date | null;
   /** When the next (or the missed) payment is due. */
   dueAt: Date | null;
@@ -36,5 +36,5 @@ export function planState(prices: PlanPrices, plan: Pick<ArtistPlan, 'paidUntil'
   const graceEnds = new Date(+dueAt + prices.graceDays * DAY);
   // Someone who cancelled chose to stop, so there is no payment to wait for.
   if (!cancelled && now < graceEnds) return { status: 'GRACE', until: graceEnds, dueAt, cancelled };
-  return { status: 'PAUSED', until: null, dueAt, cancelled };
+  return { status: 'BASIC', until: null, dueAt, cancelled };
 }

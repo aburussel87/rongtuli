@@ -1,13 +1,12 @@
 'use client';
 import { useState } from 'react';
 import { Modal } from '@/components/ui';
+import { fileSize } from '@/lib/file-size';
 import type { PictureSettings } from './picture-settings';
 import { usePicturePreview, type PreviewSource } from './use-picture-preview';
 
-const fileSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
-
 /** What visitors will get with the chosen settings, before anything is published. */
-export function PicturePreview({ source, settings, paid }: { source: PreviewSource; settings: PictureSettings; paid: boolean }) {
+export function PicturePreview({ source, settings, paid }: { source: PreviewSource; settings: PictureSettings & { displayAsIs: boolean }; paid: boolean }) {
   const { preview, busy, error } = usePicturePreview(source, settings, paid);
   const [px, setPx] = useState('');
   const [open, setOpen] = useState(false);

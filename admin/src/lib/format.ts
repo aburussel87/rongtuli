@@ -70,7 +70,7 @@ const TONE: Record<string, string> = {
   FILLED: 'bg-good-soft text-good',
   FREE: 'bg-primary-soft text-primary',
   GRACE: 'bg-warn-soft text-warn',
-  PAUSED: 'bg-bad-soft text-bad',
+  BASIC: 'bg-surface-2 text-ink-2',
 };
 export const tone = (s: string) => TONE[s] ?? 'bg-primary-soft text-primary';
 

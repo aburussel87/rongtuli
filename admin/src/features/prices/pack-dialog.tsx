@@ -5,6 +5,7 @@ import { Busy, ErrorBox, Field, Modal } from '@/components/ui';
 import { del, patch, post } from '@/lib/api';
 import { toPaisa } from '@/lib/format';
 import { useToast } from '@/lib/toast';
+import { FreeSwitch } from './free-switch';
 import type { CreditPack } from './types';
 
 /** A new pack, or changing or deleting one. Remount it (with a key) for each pack. */
@@ -13,6 +14,8 @@ export function PackDialog({ pack, onClose }: { pack?: CreditPack; onClose: () =
   const toast = useToast();
   const [credits, setCredits] = useState(String(pack?.credits ?? ''));
   const [price, setPrice] = useState(pack ? String(pack.priceCents / 100) : '');
+  const [compare, setCompare] = useState(pack?.compareCents ? String(pack.compareCents / 100) : '');
+  const [isFree, setFree] = useState(pack?.isFree ?? false);
   const [isActive, setActive] = useState(pack?.isActive ?? true);
   const done = (text: string) => () => {
     toast(text, { tone: 'good' });
@@ -21,7 +24,7 @@ export function PackDialog({ pack, onClose }: { pack?: CreditPack; onClose: () =
   };
   const save = useMutation({
     mutationFn: () => {
-      const body = { credits: Number(credits), priceCents: toPaisa(price) };
+      const body = { credits: Number(credits), priceCents: toPaisa(price), compareCents: compare ? toPaisa(compare) : 0, isFree };
       return pack ? patch(`/admin/credit-packs/${pack.id}`, { ...body, isActive }) : post('/admin/credit-packs', body);
     },
     onSuccess: done('Pack saved'),
@@ -43,6 +46,12 @@ export function PackDialog({ pack, onClose }: { pack?: CreditPack; onClose: () =
           <Field label="Price (৳)" htmlFor="pack-price">
             <input id="pack-price" className="field" type="number" min={0} max={100000} step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} />
           </Field>
+          <Field label="Compare price (৳)" htmlFor="pack-compare" hint="Crossed out beside the price">
+            <input id="pack-compare" className="field" type="number" min={0} max={100000} step="0.01" placeholder="None" value={compare} onChange={(e) => setCompare(e.target.value)} />
+          </Field>
+          <div className="pt-6">
+            <FreeSwitch label="This pack" on={isFree} onChange={setFree} />
+          </div>
         </div>
         {pack && (
           <label className="flex items-center gap-2 text-sm">

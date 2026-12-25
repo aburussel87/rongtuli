@@ -65,6 +65,7 @@ export function toRequestBody(form: UploadFields, listings: Record<string, unkno
     shippingDays: form.shippingDays || undefined,
     allowComments: form.allowComments,
     isMature: form.isMature,
+    displayAsIs: form.displayAsIs,
     ...settingsOf(form),
     freeDownload: form.freeDownload,
     listings,

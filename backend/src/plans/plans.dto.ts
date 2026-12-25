@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { trimOrUndefined } from '../common/utils/string';
 
@@ -16,4 +16,11 @@ export class GrantDaysDto {
   @Min(1)
   @Max(366)
   days!: number;
+}
+
+export class KeepArtworksDto {
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsUUID(undefined, { each: true })
+  artworkIds!: string[];
 }

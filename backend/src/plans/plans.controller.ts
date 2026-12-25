@@ -5,7 +5,7 @@ import { Audit } from '../audit/audit.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission, Staff } from '../common/decorators/roles.decorator';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
-import { GrantDaysDto, PlansQueryDto } from './plans.dto';
+import { GrantDaysDto, KeepArtworksDto, PlansQueryDto } from './plans.dto';
 import { PlansService } from './plans.service';
 
 @ApiTags('plans')
@@ -23,6 +23,12 @@ export class PlansController {
   @HttpCode(200)
   pay(@CurrentUser() user: AuthUser) {
     return this.plans.pay(user);
+  }
+
+  @Post('plan/keep')
+  @HttpCode(200)
+  keep(@CurrentUser() user: AuthUser, @Body() dto: KeepArtworksDto) {
+    return this.plans.keep(user, dto.artworkIds);
   }
 
   @Post('plan/cancel')

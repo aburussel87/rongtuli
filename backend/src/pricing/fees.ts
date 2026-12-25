@@ -7,8 +7,10 @@ export interface Fees {
   protectCents: number;
   /** The payment provider's own charge (bKash). */
   paymentCents: number;
-  /** Added to the buyer's total. */
+  /** Added to the buyer's total, and the two parts of it. */
   buyerCents: number;
+  buyerProtectCents: number;
+  buyerPaymentCents: number;
   /** Taken out of the seller's payment. */
   sellerCents: number;
 }
@@ -28,6 +30,8 @@ export function feesFor(rules: FeeRules, priceCents: number, chargedCents = pric
     protectCents,
     paymentCents,
     buyerCents: buyerProtect + buyerPayment,
+    buyerProtectCents: buyerProtect,
+    buyerPaymentCents: buyerPayment,
     // Never more than the work costs.
     sellerCents: Math.min(priceCents, protectCents - buyerProtect + paymentCents - buyerPayment),
   };

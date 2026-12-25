@@ -16,6 +16,14 @@ export class CreditPackDto {
 
   @IsInt() @Min(0) @Max(10_000_000)
   priceCents!: number;
+
+  /** Free for now. The price is kept for later. */
+  @IsOptional() @IsBoolean()
+  isFree?: boolean;
+
+  /** A higher price, shown crossed out. 0: none. */
+  @IsOptional() @IsInt() @Min(0) @Max(10_000_000)
+  compareCents?: number;
 }
 
 export class UpdateCreditPackDto {
@@ -24,6 +32,12 @@ export class UpdateCreditPackDto {
 
   @IsOptional() @IsInt() @Min(0) @Max(10_000_000)
   priceCents?: number;
+
+  @IsOptional() @IsBoolean()
+  isFree?: boolean;
+
+  @IsOptional() @IsInt() @Min(0) @Max(10_000_000)
+  compareCents?: number;
 
   @IsOptional() @IsBoolean()
   isActive?: boolean;

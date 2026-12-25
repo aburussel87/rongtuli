@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PricingView } from '@/features/pricing/pricing-view';
+import { LivePricing } from '@/features/pricing/live-pricing';
 import { getPricing } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default async function PricingPage() {
-  return <PricingView prices={await getPricing()} />;
+  return <LivePricing initial={await getPricing()} />;
 }

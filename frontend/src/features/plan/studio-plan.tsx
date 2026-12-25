@@ -1,9 +1,14 @@
 'use client';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { get } from '@/lib/api';
 import { CreditsCard } from './credits-card';
+import { KeepWorks } from './keep-works';
 import { PlanCard } from './plan-card';
+import type { Plan } from './types';
 
 export function StudioPlan() {
+  const plan = useQuery({ queryKey: ['plan'], queryFn: () => get<Plan>('/plan') }).data;
   return (
     <div>
       <h2 className="h2">Plan and credits</h2>
@@ -13,7 +18,8 @@ export function StudioPlan() {
           See all prices
         </Link>
       </p>
-      <div className="mt-5 grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+      <div className="mt-5">{plan?.canChoose && <KeepWorks plan={plan} />}</div>
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         <PlanCard />
         <CreditsCard />
       </div>

@@ -59,6 +59,8 @@ export function toArtworkCard(a: ArtworkCardRow) {
     category: a.category,
     isMature: a.isMature,
     status: a.status,
+    /** Only ever true in the artist's own lists. */
+    hiddenByPlan: a.hiddenByPlan,
     publishedAt: a.publishedAt,
     artist: a.artist,
     image: a.images[0] ?? null,

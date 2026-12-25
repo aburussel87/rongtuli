@@ -7,6 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import type { Artwork } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
+import { FreePlanService } from '../plans/free-plan.service';
 import { PlansService } from '../plans/plans.service';
 import { StorageService } from '../storage/storage.service';
 import { assertImage, EXT_FOR, MIME_FOR } from '../storage/image.util';
@@ -49,6 +50,7 @@ export class ArtworksService {
     private readonly likeNotices: LikeNoticesService,
     private readonly pictures: ArtworkPicturesService,
     private readonly plans: PlansService,
+    private readonly freePlan: FreePlanService,
   ) {}
 
   /** Visibility rule for anything shown publicly. */
@@ -244,7 +246,6 @@ export class ArtworksService {
   // ───────────── Artist writes ─────────────
 
   async create(user: AuthUser, dto: CreateArtworkDto) {
-    await this.plans.assertCanUpload(user);
     this.validateListings(dto.listings ?? []);
     if ((dto.listings?.length ?? 0) > 0 && !user.adultConfirmed) {
       throw new ForbiddenException('Confirm you are 18 or older before offering work for sale');
@@ -253,38 +254,42 @@ export class ArtworksService {
       Boolean(await this.prisma.artwork.findUnique({ where: { slug: s }, select: { id: true } })),
     );
     const listings = dto.listings ?? [];
-    const artwork = await this.prisma.artwork.create({
-      data: {
-        slug,
-        artistId: user.id,
-        title: dto.title,
-        description: dto.description ? plainText(dto.description) : null,
-        category: dto.category,
-        medium: dto.medium,
-        size: dto.size,
-        year: dto.year,
-        tags: dto.tags ?? [],
-        madeHow: dto.madeHow,
-        humanMadeConfirmedAt: new Date(),
-        licence: dto.licence ?? 'PERSONAL',
-        shipsFrom: dto.shipsFrom,
-        shippingDays: dto.shippingDays,
-        allowComments: dto.allowComments ?? true,
-        isMature: dto.isMature ?? false,
-        displaySize: dto.displaySize,
-        displayQuality: dto.displayQuality,
-        markStrength: dto.markStrength,
-        markCorner: dto.markCorner,
-        watermark: dto.watermark,
-        freeDownload: dto.freeDownload,
-        status: 'DRAFT',
-        priceFromCents: lowestAvailablePrice(
-          listings.map((l) => ({ ...l, isActive: true, soldCount: 0, editionSize: this.editionFor(l) })),
-        ),
-        listings: {
-          create: listings.map((l, i) => this.listingData(l, i)),
+    const artwork = await this.prisma.$transaction(async (tx) => {
+      await this.plans.assertRoom(tx, user.id);
+      return tx.artwork.create({
+        data: {
+          slug,
+          artistId: user.id,
+          title: dto.title,
+          description: dto.description ? plainText(dto.description) : null,
+          category: dto.category,
+          medium: dto.medium,
+          size: dto.size,
+          year: dto.year,
+          tags: dto.tags ?? [],
+          madeHow: dto.madeHow,
+          humanMadeConfirmedAt: new Date(),
+          licence: dto.licence ?? 'PERSONAL',
+          shipsFrom: dto.shipsFrom,
+          shippingDays: dto.shippingDays,
+          allowComments: dto.allowComments ?? true,
+          isMature: dto.isMature ?? false,
+          displayAsIs: dto.displayAsIs,
+          displaySize: dto.displaySize,
+          displayQuality: dto.displayQuality,
+          markStrength: dto.markStrength,
+          markCorner: dto.markCorner,
+          watermark: dto.watermark,
+          freeDownload: dto.freeDownload,
+          status: 'DRAFT',
+          priceFromCents: lowestAvailablePrice(
+            listings.map((l) => ({ ...l, isActive: true, soldCount: 0, editionSize: this.editionFor(l) })),
+          ),
+          listings: {
+            create: listings.map((l, i) => this.listingData(l, i)),
+          },
         },
-      },
+      });
     });
     return this.detail(artwork.id, user);
   }
@@ -316,6 +321,7 @@ export class ArtworksService {
           shippingDays: dto.shippingDays,
           allowComments: dto.allowComments,
           isMature: dto.isMature,
+          displayAsIs: dto.displayAsIs,
           displaySize: dto.displaySize,
           displayQuality: dto.displayQuality,
           markStrength: dto.markStrength,
@@ -359,7 +365,6 @@ export class ArtworksService {
 
   async addImages(user: AuthUser, id: string, files: Express.Multer.File[]) {
     await this.ownArtwork(user, id);
-    await this.plans.assertCanUpload(user);
     await this.pictures.add(id, files);
     return this.detail(id, user);
   }
@@ -367,7 +372,6 @@ export class ArtworksService {
   /** Replaces the private full-size file buyers receive for a digital download. */
   async setDownloadFile(user: AuthUser, id: string, file: Express.Multer.File) {
     const artwork = await this.ownArtwork(user, id);
-    await this.plans.assertCanUpload(user);
     const kind = assertImage(file);
     const stored = await this.storage.upload('downloads', EXT_FOR[kind], await removePrivateData(file.buffer, kind), MIME_FOR[kind]);
     await this.prisma.artwork.update({ where: { id }, data: { downloadPath: stored.path } });
@@ -402,7 +406,7 @@ export class ArtworksService {
   async publish(user: AuthUser, id: string) {
     const artwork = await this.ownArtwork(user, id);
     if (artwork.status === 'REMOVED') throw new ForbiddenException('This work was removed by moderation and cannot be republished');
-    if (artwork.status !== 'PUBLISHED') await this.plans.assertCanUpload(user);
+    await this.plans.assertCanPublish(artwork);
     await this.assertPublishable(id);
     await this.prisma.artwork.update({
       where: { id },
@@ -427,6 +431,7 @@ export class ArtworksService {
     const images = await this.prisma.artworkImage.findMany({ where: { artworkId: id }, select: { path: true, masterPath: true } });
     // Listings referenced by orders keep the order rows intact via SetNull; snapshots hold the details.
     await this.prisma.artwork.delete({ where: { id } });
+    await this.freePlan.afterDelete(user.id);
     await this.storage.remove([...images.flatMap((i) => [i.path, i.masterPath]), artwork.downloadPath]);
     return { id, title: artwork.title, deleted: true };
   }
@@ -524,7 +529,7 @@ export class ArtworksService {
     });
     if (artwork._count.images === 0) throw new BadRequestException('Add at least one image before publishing');
     if (artwork.listings.some((l) => l.type === 'DIGITAL') && !artwork.downloadPath) {
-      throw new BadRequestException('Upload the full-size file for the digital download before publishing');
+      throw new BadRequestException('Add the actual artwork file for the digital download before publishing');
     }
   }
 

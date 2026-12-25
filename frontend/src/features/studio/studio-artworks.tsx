@@ -30,6 +30,7 @@ export function StudioArtworks() {
       setDeleting(null);
       void qc.invalidateQueries({ queryKey: ['my-artworks'] });
       void qc.invalidateQueries({ queryKey: ['feed'] });
+      void qc.invalidateQueries({ queryKey: ['plan'] });
     },
     onError: (e) => toast((e as Error).message, { tone: 'bad' }),
   });

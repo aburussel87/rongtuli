@@ -166,7 +166,7 @@ export class JobBoardService {
     const dueDate = new Date(dto.dueDate);
     if (dueDate <= startOfToday()) throw new BadRequestException('The finish date must be in the future');
     const me = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { sellingPausedAt: true } });
-    if (me.sellingPausedAt) throw new ForbiddenException('Your artist plan has ended. Pay for it to apply for jobs again.');
+    if (me.sellingPausedAt) throw new ForbiddenException('Applying for jobs needs the artist plan. Pay for it to apply.');
     const { creditsPerApplication } = await this.pricing.get();
 
     const job = await this.prisma.$transaction(async (tx) => {

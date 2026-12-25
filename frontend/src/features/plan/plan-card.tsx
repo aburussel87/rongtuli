@@ -7,6 +7,7 @@ import { Busy, ErrorBox, Modal, PageLoader } from '@/components/ui';
 import { get, post } from '@/lib/api';
 import { bdTime } from '@/lib/bd-time';
 import { date, money } from '@/lib/format';
+import { cost } from '@/lib/pricing';
 import { useToast } from '@/lib/toast';
 import { INCLUDED } from './included';
 import type { Plan } from './types';
@@ -15,7 +16,7 @@ const STATUS: Record<Plan['status'], { label: string; tone: string }> = {
   FREE: { label: 'Free', tone: 'bg-good-soft text-good' },
   ACTIVE: { label: 'Active', tone: 'bg-good-soft text-good' },
   GRACE: { label: 'Payment due', tone: 'bg-warn-soft text-warn' },
-  PAUSED: { label: 'Not paid', tone: 'bg-bad-soft text-bad' },
+  BASIC: { label: 'You are on the free plan', tone: 'bg-surface-2 text-ink-2' },
 };
 
 function explain(p: Plan): string {
@@ -27,8 +28,8 @@ function explain(p: Plan): string {
       return p.cancelled ? `Cancelled. You can keep selling until ${date(p.until)}.` : `Paid until ${date(p.until)}. The next payment is ${price}.`;
     case 'GRACE':
       return `Your payment of ${price} was due on ${date(p.dueAt)}. Pay before ${date(p.until)} to keep selling.`;
-    case 'PAUSED':
-      return 'You can’t upload or take new orders, and any works you have for sale are hidden. Orders in progress go on and stay protected. Pay to bring everything back.';
+    case 'BASIC':
+      return `The free plan has room for ${p.freeArtworks} artworks, shown and for sale. You have ${p.artworks}${p.hidden ? `, of which ${p.hidden} hidden` : ''}. Pay for unlimited artworks, commissions and job applications.`;
   }
 }
 
@@ -55,7 +56,7 @@ export function PlanCard() {
         <div>
           <h3 className="h2">Artist plan</h3>
           <p className="mt-1 text-3xl font-extrabold tracking-tight">
-            <PriceTag usual={p.monthlyCents && money(p.monthlyCents)} unit="a month" isFree={p.status === 'FREE'} />
+            <PriceTag cost={cost(p.status === 'FREE' ? 0 : p.monthlyCents, Math.max(p.compareCents ?? 0, p.monthlyCents))} show={money} unit="a month" />
           </p>
         </div>
         <span className={`pill ${s.tone}`}>{s.label}</span>
@@ -107,7 +108,7 @@ export function PlanCard() {
       )}
       <Modal open={cancelling} onClose={() => setCancelling(false)} title="Cancel your plan?">
         <p className="text-sm text-ink-2">
-          You can sell until {date(p.until)}. Then your works for sale are hidden and new orders are paused. The month you paid for is not refunded.
+          You can sell until {date(p.until)}. Then you keep {p.freeArtworks} artworks of your choice; the others are hidden, and commissions close. The month you paid for is not refunded.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button className="btn btn-ghost" onClick={() => setCancelling(false)}>

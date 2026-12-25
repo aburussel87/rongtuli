@@ -35,8 +35,8 @@ const faq = (p: Pricing): { q: string; a: React.ReactNode; text: string }[] => [
   },
   {
     q: 'How do I sell my art?',
-    a: <>You need the <Link href="/pricing">artist plan</Link>. Then tap <Link href="/upload">Upload</Link>, add your images and details, and switch on “Original”, “Prints” or “Digital download” under Offer for sale. You'll be asked once to confirm you're 18 or older.</>,
-    text: 'You need the artist plan. Then tap Upload, add your images and details, and switch on “Original”, “Prints” or “Digital download” under Offer for sale. You will be asked once to confirm you are 18 or older.',
+    a: <>Your first {p.freeArtworks} artworks are free; for more you need the <Link href="/pricing">artist plan</Link>. Tap <Link href="/upload">Upload</Link>, add your images and details, and switch on “Original”, “Prints” or “Digital download” under Offer for sale. You'll be asked once to confirm you're 18 or older.</>,
+    text: `Your first ${p.freeArtworks} artworks are free; for more you need the artist plan. Tap Upload, add your images and details, and switch on “Original”, “Prints” or “Digital download” under Offer for sale. You will be asked once to confirm you are 18 or older.`,
   },
   {
     q: 'How do commissions work?',

@@ -40,7 +40,7 @@ export async function apiGet<T>(path: string, revalidate = 300): Promise<T | nul
   }
 }
 
-/** Prices for server-rendered pages; a change in the admin panel shows within a minute. */
+/** Prices for server-rendered pages; a change in the admin panel shows within a minute. In the browser, use usePricing(). */
 export const getPricing = async () => withDefaults((await apiGet<Partial<Pricing>>('/pricing', 60)) ?? {});
 
 /** Trim text for a meta description. */
