@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The brush and its stroke in one colour, as Android asks for the status bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M53,9L39.5,26"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M36,27.5L40.4,31c-2.2,4.6 -5.6,7.5 -10.6,9.1c-0.9,0.3 -1.6,-0.6 -1.1,-1.4c2.7,-4.6 4.3,-8.2 7.3,-11.2z"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M9,50q6,-8 12,0t12,0t12,0t10,-2"/>
+</vector>
