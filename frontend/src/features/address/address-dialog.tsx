@@ -1,9 +1,10 @@
 'use client';
+import { useState } from 'react';
 import { Skeleton } from '@/components/skeleton';
 import { ErrorBox, Field, Modal } from '@/components/ui';
 import { useToast } from '@/lib/toast';
-import { PlaceMap } from './place-map';
-import { PlaceSearch } from './place-search';
+import { MapDialog } from './map-dialog';
+import { PinCard } from './pin-card';
 import { missing, placeOf, type Division, type Place } from './types';
 import { useDraft } from './use-draft';
 import { usePlaces } from './use-places';
@@ -17,7 +18,7 @@ export interface AddressDialogProps {
   onClose: () => void;
 }
 
-/** One address: chosen from the lists, searched for, or pressed on the map. */
+/** One address: chosen from the lists or pinned on the map. */
 export function AddressDialog(props: AddressDialogProps) {
   const places = usePlaces();
   return (
@@ -29,7 +30,8 @@ export function AddressDialog(props: AddressDialogProps) {
 
 function Form({ note, place, onSave, onClose, divisions, tiles }: AddressDialogProps & { divisions: Division[]; tiles: string }) {
   const toast = useToast();
-  const { d, set, view, looking, districts, district, chooseDivision, chooseDistrict, chooseArea, place: pinAt, find } = useDraft(place, divisions);
+  const { d, set, view, looking, districts, district, chooseDivision, chooseDistrict, chooseArea, place: pinAt } = useDraft(place, divisions);
+  const [map, setMap] = useState(false);
   const city = !!district?.city;
   const save = () => {
     const problem = missing(d, city);
@@ -45,18 +47,18 @@ function Form({ note, place, onSave, onClose, divisions, tiles }: AddressDialogP
         <Choice id="district" label={d.division === 'Dhaka' ? 'City or district' : 'District'} value={d.district} options={districts.map((x) => x.name)} onChange={chooseDistrict} />
         <Choice id="area" label={city ? 'Area' : 'Upazila'} value={d.area} options={district?.areas.map((x) => x.name) ?? []} onChange={chooseArea} />
       </div>
-      <div className="space-y-2">
-        <PlaceSearch onFound={find} />
-        <PlaceMap tiles={tiles} view={view} pin={d.pin} onPin={(at) => void pinAt(at)} />
-        <p aria-live="polite" className="flex min-h-4 items-center justify-between gap-3 text-xs text-muted">
-          {looking ? 'Finding the address…' : d.pin ? 'Check that the address below is right. You can drag the pin.' : 'Optional: press the map to put a pin exactly where it is.'}
-          {d.pin && !looking && (
-            <button type="button" className="link shrink-0" onClick={() => set({ pin: null })}>
-              Remove pin
-            </button>
-          )}
-        </p>
-      </div>
+      <PinCard pinned={!!d.pin} note={looking ? 'Finding the address…' : 'Check the address below.'} onOpen={() => setMap(true)} onRemove={() => set({ pin: null })} />
+      {map && (
+        <MapDialog
+          tiles={tiles}
+          start={d.pin ? { ...d.pin, zoom: 17 } : view}
+          onClose={() => setMap(false)}
+          onPick={(at) => {
+            setMap(false);
+            void pinAt(at);
+          }}
+        />
+      )}
       {city ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
           <Text id="house" label="House no. (optional)" most={30} value={d.house} onChange={(house) => set({ house })} hint="12/A" />

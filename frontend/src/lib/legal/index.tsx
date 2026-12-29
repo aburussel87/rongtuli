@@ -206,7 +206,7 @@ export const LEGAL: Record<string, Policy> = {
           ]}
         />
         <p>
-          <b>Sharing.</b> We share data only with service providers acting for us (payment, hosting, email), when the law requires it, or in a sale of the business with notice to you. The address map comes from OpenStreetMap, which sees your IP address while the map is open. What you search or press on it is looked up by our servers, without your name.
+          <b>Sharing.</b> We share data only with service providers acting for us (payment, hosting, email), when the law requires it, or in a sale of the business with notice to you. The address map comes from OpenStreetMap, which sees your IP address while the map is open. What you search on it, and where you put the pin, is looked up by our servers, without your name. If you use your current location, your browser or phone asks you first, and we keep only the pin you confirm.
         </p>
         <p>
           <b>Keeping data.</b> We keep account data while the account is open. If you close your account, we remove your profile and posts within 30 days, but keep order and payment

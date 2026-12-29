@@ -77,7 +77,7 @@ class _PlaceSearchState extends ConsumerState<PlaceSearch> with Acting {
             decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line), boxShadow: c.softShadow),
             clipBehavior: Clip.antiAlias,
             child: results.isEmpty
-                ? Padding(padding: const EdgeInsets.all(14), child: Text('Nothing found. Choose it from the lists or press the map.', style: context.text(14, colour: c.muted)))
+                ? Padding(padding: const EdgeInsets.all(14), child: Text('Nothing found. Choose it from the lists or move the map.', style: context.text(14, colour: c.muted)))
                 : ListView(padding: const EdgeInsets.all(6), shrinkWrap: true, children: [
                     for (final r in results)
                       Tap(

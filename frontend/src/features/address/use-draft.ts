@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { useToast } from '@/lib/toast';
-import { COUNTRY, type View } from './place-map';
+import { DHAKA, type View } from './place-map';
 import { draftOf, type Division, type Draft, type Place, type Point } from './types';
-import { addressAt, type Found } from './use-places';
+import { addressAt } from './use-places';
 
 /** Whether a pin can be in this area: one of the four closest to it. That fits crowded Dhaka and wide upazilas alike. */
 const belongs = (pin: Point, area: Point, divisions: Division[]) => {
@@ -11,11 +11,15 @@ const belongs = (pin: Point, area: Point, divisions: Division[]) => {
   return all.filter((a) => far(a) < far(area)).length < 4;
 };
 
-/** The address in the dialog: the lists move the map, and the map fills in the lists. */
+/** The address in the dialog: the lists say where the map opens, and the map fills in the lists. */
 export function useDraft(start: Place | null, divisions: Division[]) {
   const toast = useToast();
   const [d, setDraft] = useState(() => draftOf(start));
-  const [view, setView] = useState<View>(() => (d.pin ? { ...d.pin, zoom: 16 } : COUNTRY));
+  /** Where the map opens when there is no pin. */
+  const [view, setView] = useState<View>(() => {
+    const at = divisions.flatMap((x) => x.districts).find((x) => x.name === start?.district)?.areas.find((x) => x.name === start?.area);
+    return at ? { lat: at.lat, lng: at.lng, zoom: 14 } : DHAKA;
+  });
   const [looking, setLooking] = useState(false);
   const turn = useRef(0);
   /** What the map filled in. Anything typed by hand stays. */
@@ -58,10 +62,5 @@ export function useDraft(start: Place | null, divisions: Division[]) {
     }
     if (mine === turn.current) setLooking(false);
   };
-  const find = (found: Found) => {
-    if (found.area) return go({ ...found.area }, found, 14);
-    setView({ lat: found.lat, lng: found.lng, zoom: 17 });
-    void place(found);
-  };
-  return { d, set, view, looking, districts, district, chooseDivision, chooseDistrict, chooseArea, place, find };
+  return { d, set, view, looking, districts, district, chooseDivision, chooseDistrict, chooseArea, place };
 }

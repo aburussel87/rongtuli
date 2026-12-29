@@ -1,10 +1,10 @@
-import 'package:flutter/gestures.dart';
+import 'dart:async';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/nav.dart';
-import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/ui/ui.dart';
@@ -12,17 +12,17 @@ import 'data.dart';
 
 typedef MapView = ({Point at, double zoom});
 
-/// The whole country.
-const countryView = (at: (lat: 23.75, lng: 90.35), zoom: 6.0);
+/// Until an area is chosen.
+const dhakaView = (at: (lat: 23.78, lng: 90.39), zoom: 12.0);
 
-/// OpenStreetMap, free and without a key. `view`: where it goes when that changes. Press it, or drag the pin,
-/// to place the pin.
+/// OpenStreetMap, free and without a key. The pin stays in the middle and the map moves under it. `view`: where
+/// it goes when that changes. `onView`: where it is now, or null while it moves.
 class PlaceMap extends StatefulWidget {
-  const PlaceMap({super.key, required this.tiles, required this.view, required this.pin, required this.onPin});
+  const PlaceMap({super.key, required this.tiles, required this.view, required this.onView, required this.height});
   final String tiles;
   final MapView view;
-  final Point? pin;
-  final ValueChanged<Point> onPin;
+  final ValueChanged<MapView?> onView;
+  final double height;
 
   @override
   State<PlaceMap> createState() => _PlaceMapState();
@@ -30,44 +30,60 @@ class PlaceMap extends StatefulWidget {
 
 class _PlaceMapState extends State<PlaceMap> {
   final _map = MapController();
-
-  /// Where the pin is while it is dragged.
-  LatLng? _dragged;
+  bool _moving = false;
+  Timer? _rest;
 
   static LatLng _at(Point p) => LatLng(p.lat, p.lng);
-  static Point _point(LatLng l) => (lat: l.latitude, lng: l.longitude);
 
   @override
   void didUpdateWidget(PlaceMap old) {
     super.didUpdateWidget(old);
-    if (widget.view != old.view) _map.move(_at(widget.view.at), widget.view.zoom);
+    if (widget.view != old.view) {
+      // After this frame: moving tells the dialog around it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _go(_at(widget.view.at), widget.view.zoom);
+      });
+    }
   }
 
   @override
   void dispose() {
+    _rest?.cancel();
     _map.dispose();
     super.dispose();
   }
 
-  void _press(LatLng at) {
-    widget.onPin(_point(at));
-    // From far away nobody can point at a house: go closer, to drag the pin to the right spot.
-    if (_map.camera.zoom < 14) _map.move(at, 16);
+  void _go(LatLng at, double zoom) {
+    _map.move(at, zoom);
+    _moved();
   }
 
-  void _zoom(double by) => _map.move(_map.camera.center, (_map.camera.zoom + by).clamp(6, 19));
+  /// It has settled when nothing moved for a moment, also after a throw.
+  void _moved() {
+    _rest?.cancel();
+    _rest = Timer(const Duration(milliseconds: 180), () {
+      if (!mounted) return;
+      setState(() => _moving = false);
+      final camera = _map.camera;
+      widget.onView((at: (lat: camera.center.latitude, lng: camera.center.longitude), zoom: camera.zoom));
+    });
+    if (_moving) return;
+    setState(() => _moving = true);
+    widget.onView(null);
+  }
+
+  void _zoom(double by) => _go(_map.camera.center, (_map.camera.zoom + by).clamp(6, 19));
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final pin = _dragged ?? (widget.pin == null ? null : _at(widget.pin!));
     return Semantics(
       label: 'Map',
       container: true,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: SizedBox(
-          height: context.isWide ? 288 : 240,
+          height: widget.height,
           child: Stack(children: [
             FlutterMap(
               mapController: _map,
@@ -79,40 +95,28 @@ class _PlaceMapState extends State<PlaceMap> {
                 backgroundColor: c.surface2,
                 cameraConstraint: CameraConstraint.containCenter(bounds: LatLngBounds(const LatLng(19.5, 86.5), const LatLng(27.7, 94))),
                 interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-                onTap: (_, at) => _press(at),
+                onMapReady: _moved,
+                onPositionChanged: (_, byHand) => byHand ? _moved() : null,
+                // Pressing a spot brings it under the pin.
+                onTap: (_, at) => _go(at, _map.camera.zoom),
               ),
-              children: [
-                TileLayer(urlTemplate: widget.tiles, userAgentPackageName: 'bd.tulio.app', maxZoom: 19),
-                if (pin != null)
-                  MarkerLayer(markers: [
-                    Marker(
-                      point: pin,
-                      width: 34,
-                      height: 42,
-                      alignment: Alignment.topCenter,
-                      child: Builder(
-                        builder: (context) => RawGestureDetector(
-                          gestures: {
-                            _PinDrag: GestureRecognizerFactoryWithHandlers<_PinDrag>(
-                              _PinDrag.new,
-                              (drag) => drag
-                                ..onUpdate = (d) {
-                                  final camera = MapCamera.of(context);
-                                  setState(() => _dragged = camera.screenOffsetToLatLng(camera.latLngToScreenOffset(_dragged ?? pin) + d.delta));
-                                }
-                                ..onEnd = (_) {
-                                  final to = _dragged;
-                                  if (to != null) widget.onPin(_point(to));
-                                  setState(() => _dragged = null);
-                                },
-                            ),
-                          },
-                          child: Semantics(label: 'Your pin', image: true, child: CustomPaint(size: const Size(34, 42), painter: _Pin(c.main))),
-                        ),
-                      ),
+              children: [TileLayer(urlTemplate: widget.tiles, userAgentPackageName: 'bd.tulio.app', maxZoom: 19)],
+            ),
+            // The pin's tip marks the middle. While the map moves it is lifted, over its shadow.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Stack(alignment: Alignment.center, children: [
+                  Container(width: 14, height: 6, decoration: const BoxDecoration(color: Color(0x59000000), borderRadius: BorderRadius.all(Radius.elliptical(7, 3)))),
+                  Transform.translate(
+                    offset: const Offset(0, -24),
+                    child: AnimatedSlide(
+                      offset: Offset(0, _moving ? -0.18 : 0),
+                      duration: const Duration(milliseconds: 150),
+                      child: Semantics(label: 'Your pin', image: true, child: CustomPaint(size: const Size(40, 49.4), painter: _Pin(c.main))),
                     ),
-                  ]),
-              ],
+                  ),
+                ]),
+              ),
             ),
             Positioned(
               left: 10,
@@ -148,15 +152,6 @@ class _PlaceMapState extends State<PlaceMap> {
   }
 }
 
-/// Has the finger from the moment it touches the pin: the map under it would win the drag otherwise.
-class _PinDrag extends PanGestureRecognizer {
-  @override
-  void addAllowedPointer(PointerDownEvent event) {
-    super.addAllowedPointer(event);
-    resolve(GestureDisposition.accepted);
-  }
-}
-
 class _ZoomButton extends StatelessWidget {
   const _ZoomButton(this.sign, this.label, this.onTap);
   final String sign, label;
@@ -178,6 +173,7 @@ class _Pin extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 34);
     final shape = Path()
       ..moveTo(17, 41)
       ..cubicTo(17, 41, 32, 25.6, 32, 16)

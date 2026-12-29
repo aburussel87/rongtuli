@@ -344,6 +344,12 @@ export const MapPin = (p: P) => (
     <circle cx="12" cy="9.8" r="2.5" />
   </svg>
 );
+export const Crosshair = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="6.5" />
+    <path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" />
+  </svg>
+);
 export const Lock = (p: P) => (
   <svg {...base(p)}>
     <rect x="5" y="10.5" width="14" height="10" rx="2.5" />

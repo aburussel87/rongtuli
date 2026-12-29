@@ -55,7 +55,7 @@ export function PlaceSearch({ onFound }: { onFound: (found: Found) => void }) {
               </button>
             </li>
           ))}
-          {!results.length && <li className="px-3 py-2 text-muted">Nothing found. Choose it from the lists or press the map.</li>}
+          {!results.length && <li className="px-3 py-2 text-muted">Nothing found. Choose it from the lists or move the map.</li>}
         </ul>
       )}
     </div>

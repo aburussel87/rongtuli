@@ -11,10 +11,11 @@ import '../../core/toasts.dart';
 import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'data.dart';
+import 'map_picker.dart';
+import 'pin_card.dart';
 import 'place_map.dart';
-import 'place_search.dart';
 
-/// Asks for one address: chosen from the lists, searched for, or pressed on the map. `note`: who gets to see it.
+/// Asks for one address: chosen from the lists or pinned on the map. `note`: who gets to see it.
 Future<Place?> askAddress(BuildContext context, {required String title, required String note, Place? place}) => showModal<Place>(
       context,
       title: title,
@@ -43,7 +44,12 @@ class _AddressFormState extends ConsumerState<_AddressForm> with Acting {
   late final _d = AddressDraft(widget.places.divisions, widget.start);
   late final _house = input(widget.start?.house ?? ''), _line1 = input(widget.start?.line1 ?? '');
   late final _line2 = input(widget.start?.line2 ?? ''), _postcode = input(widget.start?.postcode ?? '');
-  late MapView _view = _d.pin == null ? countryView : (at: _d.pin!, zoom: 16);
+
+  /// Where the map opens when there is no pin.
+  late MapView _view = switch (_d.chosen?.areas.where((a) => a.name == _d.area).firstOrNull) {
+    final area? => (at: area.at, zoom: 14),
+    null => dhakaView,
+  };
   bool _looking = false;
   int _turn = 0;
 
@@ -81,10 +87,9 @@ class _AddressFormState extends ConsumerState<_AddressForm> with Acting {
     if (mounted && turn == _turn) setState(() => _looking = false);
   }
 
-  void _find(Found found) {
-    if (found.area case final a?) return _choose(a.division, district: a.district, area: a.area, at: found.at, zoom: 14);
-    setState(() => _view = (at: found.at, zoom: 17));
-    _place(found.at);
+  Future<void> _openMap(String tiles) async {
+    final at = await showModal<Point>(context, title: 'Pin the address', wide: true, builder: (_) => MapPicker(tiles: tiles, start: _d.pin == null ? _view : (at: _d.pin!, zoom: 17)));
+    if (at != null && mounted) await _place(at);
   }
 
   void _save() {
@@ -119,18 +124,12 @@ class _AddressFormState extends ConsumerState<_AddressForm> with Acting {
           _choose(d.division!, district: d.district, area: v, at: d.chosen!.areas.firstWhere((x) => x.name == v).at, zoom: 14);
         }),
       ]),
-      Stacked(gap: 8, [
-        PlaceSearch(onFound: _find, child: PlaceMap(tiles: widget.places.tiles, view: _view, pin: d.pin, onPin: _place)),
-        Row(spacing: 12, children: [
-          Expanded(
-            child: Text(
-              _looking ? 'Finding the address…' : (d.pin != null ? 'Check that the address below is right. You can drag the pin.' : 'Optional: press the map to put a pin exactly where it is.'),
-              style: context.text(12, colour: c.muted),
-            ),
-          ),
-          if (d.pin != null && !_looking) TextLink('Remove pin', size: 12, onTap: () => setState(() => d.pin = null)),
-        ]),
-      ]),
+      PinCard(
+        pinned: d.pin != null,
+        note: _looking ? 'Finding the address…' : 'Check the address below.',
+        onOpen: () => _openMap(widget.places.tiles),
+        onRemove: () => setState(() => d.pin = null),
+      ),
       if (city)
         pair(box('Road, block or sector', _line1, 90, 'Road 3, Block C'), box('House no. (optional)', _house, 30, '12/A'), shortFirst: true)
       else

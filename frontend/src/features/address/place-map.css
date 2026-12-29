@@ -1,25 +1,51 @@
+/* As tall as the screen allows next to the search, the address found and the button. */
 .place-map {
   position: relative;
   isolation: isolate;
-  height: 15rem;
+  height: max(14rem, calc(92dvh - 17rem));
   overflow: hidden;
   border-radius: 1rem;
   background: var(--color-surface-2);
 }
 @media (min-width: 640px) {
   .place-map {
-    height: 18rem;
+    height: max(14rem, calc(88dvh - 17rem));
   }
 }
 .place-map .leaflet-container {
   height: 100%;
   background: inherit;
   font: inherit;
-  cursor: crosshair;
 }
-.place-map .place-pin {
+/* The pin's tip marks the middle. While the map moves it is lifted, over its shadow. */
+.place-pin {
+  position: absolute;
+  z-index: 500;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
   color: var(--color-primary);
+}
+.place-pin::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: -3px;
+  width: 14px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+}
+.place-pin svg {
+  position: absolute;
+  left: -20px;
+  top: -49px;
+  max-width: none;
   filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.35));
+  transition: transform 0.15s ease-out;
+}
+.place-pin-up svg {
+  transform: translateY(-9px);
 }
 .place-map .leaflet-control-attribution {
   font-size: 10px;
