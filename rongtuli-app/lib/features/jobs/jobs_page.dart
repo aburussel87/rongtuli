@@ -12,6 +12,7 @@ import '../../layout/nav_links.dart';
 import '../../layout/page_body.dart';
 import '../../layout/page_header.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../posting/words.dart';
 import '../promotions/placements.dart';
@@ -107,7 +108,7 @@ class _JobsPageState extends ConsumerState<JobsPage> {
         ),
       ),
       if (!list.hasValue)
-        SliverToBoxAdapter(child: Loaded(list, retry: () => ref.invalidate(provider), builder: (_) => const SizedBox()))
+        SliverToBoxAdapter(child: Loaded(list, loader: const Skeleton(Shape.jobs), retry: () => ref.invalidate(provider), builder: (_) => const SizedBox()))
       else if (jobs.isEmpty && promoted.isEmpty)
         SliverToBoxAdapter(
           child: Empty(title: filtered ? 'No jobs match' : 'No open jobs yet', body: filtered ? 'Try another word or kind of art.' : 'Need something drawn or painted? Posting is free.', action: Button('Post a job', onTap: post)),
@@ -124,6 +125,7 @@ class _JobsPageState extends ConsumerState<JobsPage> {
 
   Widget _mine(BuildContext context, String tab, VoidCallback post) => Loaded(
         ref.watch(myJobsProvider),
+        loader: const Skeleton(Shape.jobs),
         retry: () => ref.invalidate(myJobsProvider),
         builder: (({List<Job> posted, List<Application> applied}) mine) {
           if (tab == 'posted') {

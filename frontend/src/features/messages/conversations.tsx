@@ -1,8 +1,9 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type CSSProperties } from 'react';
 import { Bubble, Search, SquarePen } from '@/components/icons';
-import { ErrorBox, Modal, PageLoader } from '@/components/ui';
+import { ErrorBox, Modal } from '@/components/ui';
 import { PushPrompt } from '@/features/push/push-prompt';
 import { useMe } from '@/lib/auth';
 import { fetchConversations } from '@/lib/chat';
@@ -58,7 +59,7 @@ export function Conversations({ activeId }: { activeId?: string }) {
             <PushPrompt />
             <ErrorBox error={list.error} />
           </div>
-          {list.isLoading && <PageLoader />}
+          {list.isLoading && <Skeleton of="chats" />}
           {list.data?.length === 0 && !words && (
             <div className="px-4 py-10 text-center">
               <Bubble size={40} className="mx-auto text-primary/50" />

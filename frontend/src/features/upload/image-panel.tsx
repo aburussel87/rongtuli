@@ -2,15 +2,44 @@
 import { Picture } from '@/components/picture';
 import { useRef, useState } from 'react';
 import { Trash, Upload } from '@/components/icons';
-import { IMAGE_ACCEPT, MAX_IMAGE_MB } from '@/lib/images';
+import { IMAGE_ACCEPT, MAX_IMAGE_MB, MAX_SUPPORTING } from '@/lib/images';
 import { OriginalNote } from './original-note';
+import { SupportingPictures } from './supporting-pictures';
 import type { UploadState } from './use-upload-form';
 
-/** Drop zone, thumbnails, and what happens to the pictures. */
+/** One picture in the form, stored already or just chosen. The first one is the main picture. */
+export interface FormPicture {
+  key: string;
+  src: string;
+  width?: number;
+  height?: number;
+  /** Not on Tulio yet. */
+  fresh: boolean;
+  remove: () => void;
+  /** Not there for new pictures next to stored ones: those get their place when they are saved. */
+  makeMain?: () => void;
+}
+
+function picturesOf({ existingImages, files, previews, setFiles, removeExisting, makeStoredMain }: UploadState): FormPicture[] {
+  return [
+    ...existingImages.map((i) => ({ key: i.id, src: i.url, width: i.width, height: i.height, fresh: false, remove: () => void removeExisting(i.id), makeMain: () => void makeStoredMain(i.id) })),
+    ...files.map((file, at) => ({
+      key: previews[at],
+      src: previews[at],
+      fresh: true,
+      remove: () => setFiles((f) => f.filter((x) => x !== file)),
+      makeMain: existingImages.length ? undefined : () => setFiles((f) => [file, ...f.filter((x) => x !== file)]),
+    })),
+  ];
+}
+
+/** The main picture, the supporting ones, and what happens to them. */
 export function ImagePanel({ upload }: { upload: UploadState }) {
-  const { existingImages, form, files, setFiles, previews, addFiles, removeExisting } = upload;
+  const { form, files, addFiles, changingImage } = upload;
   const fileInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [main, ...supporting] = picturesOf(upload);
+  const choose = () => fileInput.current?.click();
   return (
     <div className="min-w-0">
       <div
@@ -24,42 +53,43 @@ export function ImagePanel({ upload }: { upload: UploadState }) {
           setDragging(false);
           addFiles(e.dataTransfer.files);
         }}
-        className={`flex aspect-[4/5] max-h-[560px] w-full flex-col items-center justify-center rounded-[1.75rem] bg-surface-2 p-6 text-center shadow-[var(--shadow-inset)] transition ${dragging ? 'ring-2 ring-primary' : ''}`}
+        className={`relative flex aspect-[4/5] max-h-[560px] w-full flex-col items-center justify-center rounded-[1.75rem] bg-surface-2 p-6 text-center shadow-[var(--shadow-inset)] transition ${dragging ? 'ring-2 ring-primary' : ''}`}
       >
-        {previews[0] || existingImages[0] ? (
-          <Picture key={existingImages[0]?.url ?? previews[0]} src={existingImages[0]?.url ?? previews[0]} alt="" width={existingImages[0]?.width} height={existingImages[0]?.height} className="max-h-full max-w-full rounded-2xl object-contain" />
+        {main ? (
+          <>
+            <Picture key={main.key} src={main.src} alt="Main picture" width={main.width} height={main.height} className="max-h-full max-w-full rounded-2xl object-contain" />
+            <span className="pill absolute left-4 top-4 bg-white/90 text-night">Main picture</span>
+            <button type="button" onClick={main.remove} disabled={changingImage} className="absolute right-4 top-4 rounded-full bg-white/90 p-2 text-[#b4233a]" aria-label="Remove main picture">
+              <Trash size={16} />
+            </button>
+          </>
         ) : (
           <>
             <Upload size={30} className="text-primary" />
-            <p className="mt-3 font-bold">Drag images here</p>
-            <p className="mt-1 max-w-xs text-sm text-muted">JPG, PNG or WebP up to {MAX_IMAGE_MB} MB each. Add detail shots and a photo of the piece in a room.</p>
+            <p className="mt-3 font-bold">Add your main picture</p>
+            <p className="mt-1 max-w-xs text-sm text-muted">
+              JPG, PNG or WebP up to {MAX_IMAGE_MB} MB each. You can add up to {MAX_SUPPORTING} supporting pictures with it.
+            </p>
+            <button type="button" className="btn btn-soft btn-sm mt-4" onClick={choose}>
+              Choose files
+            </button>
           </>
         )}
-        <button type="button" className="btn btn-soft btn-sm mt-4" onClick={() => fileInput.current?.click()}>
-          Choose files
-        </button>
-        <input ref={fileInput} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={(e) => e.target.files && addFiles(e.target.files)} />
+        <input
+          ref={fileInput}
+          type="file"
+          aria-label="Pictures"
+          accept={IMAGE_ACCEPT}
+          multiple
+          hidden
+          onChange={(e) => {
+            if (e.target.files) addFiles(e.target.files);
+            // The same file can be chosen again after it was removed.
+            e.target.value = '';
+          }}
+        />
       </div>
-      <div className="mt-3 flex flex-wrap gap-3">
-        {existingImages.map((img, i) => (
-          <div key={img.id} className="group relative h-20 w-20 overflow-hidden rounded-2xl shadow-[var(--shadow-soft)]">
-            <Picture src={img.url} alt="" className="h-full w-full object-cover" />
-            {i === 0 && <span className="pill absolute bottom-1 left-1 h-5 bg-white/90 px-2 text-[10px] text-night">Cover</span>}
-            <button type="button" onClick={() => removeExisting(img.id)} className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-[#b4233a]" aria-label="Remove image">
-              <Trash size={14} />
-            </button>
-          </div>
-        ))}
-        {previews.map((src, i) => (
-          <div key={src} className="relative h-20 w-20 overflow-hidden rounded-2xl ring-2 ring-primary/50">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt="" className="h-full w-full object-cover" />
-            <button type="button" onClick={() => setFiles((f) => f.filter((_, j) => j !== i))} className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-[#b4233a]" aria-label="Remove image">
-              <Trash size={14} />
-            </button>
-          </div>
-        ))}
-      </div>
+      <SupportingPictures pictures={supporting} ready={!!main} busy={changingImage} onAdd={choose} />
       <OriginalNote file={files[0]} asIs={form.displayAsIs} locked={upload.locked} />
     </div>
   );

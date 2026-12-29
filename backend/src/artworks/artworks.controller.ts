@@ -113,6 +113,7 @@ export class ArtworksController {
 
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiConsumes('multipart/form-data')
+  // Older apps can send up to 8: the service answers those with a clear message.
   @UseInterceptors(FilesInterceptor('images', 8))
   @Post('artworks/:id/images')
   addImages(

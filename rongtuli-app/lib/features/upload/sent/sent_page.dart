@@ -9,6 +9,7 @@ import '../../../core/theme/screen.dart';
 import '../../../core/theme/theme.dart';
 import '../../../layout/page_body.dart';
 import '../../../widgets/painted/step_trail.dart';
+import '../../../widgets/skeleton/skeleton.dart';
 import '../../../widgets/ui/ui.dart';
 import '../../artworks/data.dart';
 import '../../artworks/models.dart';
@@ -60,6 +61,7 @@ class _SentPageState extends ConsumerState<SentPage> {
   Widget build(BuildContext context) => PageBody.of(
         child: Loaded(
           ref.watch(artworkProvider(widget.slug)),
+          loader: const Skeleton(Shape.sheet),
           retry: () => ref.invalidate(artworkProvider(widget.slug)),
           builder: (ArtworkDetail art) => art.isOwner ? _view(context, art) : const Empty(title: 'This isn’t your artwork', body: 'You can only see this for your own work.'),
         ),

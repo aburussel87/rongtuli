@@ -1,4 +1,5 @@
 'use client';
+import { MapLink } from '@/features/address/map-link';
 import Link from 'next/link';
 import { Avatar } from '@/components/ui';
 import { date, money } from '@/lib/format';
@@ -82,6 +83,7 @@ export function OrderSidebar({ o, as }: { o: Order; as: OrderSide }) {
             {o.shipCity} {o.shipPostcode}
           </p>
           <p className="text-ink-2">{o.shipCountry}</p>
+          <MapLink place={o.shipPlace} />
           {o.trackingNumber && (
             <p className="mt-3 rounded-xl bg-surface-2 px-3 py-2">
               {o.carrier} · <span className="font-mono">{o.trackingNumber}</span>

@@ -3,15 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/ui/ui.dart';
+import '../artworks/models.dart';
 import '../artworks/picture_look.dart';
 import 'custom_picture.dart';
 import 'draft.dart';
 import 'picture_preview.dart';
+import 'preview/visitor_preview.dart';
 
 /// Size, compression, watermark and free download of the pictures visitors see. The original is never sent.
 class DisplayOptions extends StatefulWidget {
-  const DisplayOptions(this.d, {super.key});
+  const DisplayOptions(this.d, {super.key, this.existing});
   final ArtworkDraft d;
+  final ArtworkDetail? existing;
 
   @override
   State<DisplayOptions> createState() => _DisplayOptionsState();
@@ -45,9 +48,14 @@ class _DisplayOptionsState extends State<DisplayOptions> {
     return TulioCard(
       padding: const EdgeInsets.all(16),
       child: Stacked([
-        Stacked(gap: 0, [
-          Text('How visitors see it', style: context.text(14, weight: 700)),
-          Text(d.locked ? 'Visitors get a small copy. The original stays locked.' : 'Visitors get a copy made with these settings. You can change them any time.', style: context.text(12, colour: c.muted)),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+          Expanded(
+            child: Stacked(gap: 0, [
+              Text('How visitors see it', style: context.text(14, weight: 700)),
+              Text(d.locked ? 'Visitors get a small copy. The original stays locked.' : 'Visitors get a copy made with these settings. You can change them any time.', style: context.text(12, colour: c.muted)),
+            ]),
+          ),
+          PreviewButton(d, existing: widget.existing),
         ]),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import '../../core/data/json.dart';
+import '../address/data.dart';
 import 'picture_look.dart';
 
 class ArtistSummary {
@@ -27,12 +30,20 @@ class ArtImage {
         url = j['url'] as String,
         width = j['width'] as int,
         height = j['height'] as int,
+        bytes = null,
         adjustable = j['adjustable'] as bool? ?? true;
+
+  /// One that is only on this device, to look at before it is saved.
+  const ArtImage.made(Uint8List this.bytes, this.width, this.height)
+      : id = null,
+        url = '',
+        adjustable = true;
 
   /// Only for the artist. False: saved with its mark long ago, so the mark can't be changed.
   final bool adjustable;
   final String? id;
   final String url;
+  final Uint8List? bytes;
   final int width, height;
 }
 
@@ -150,6 +161,7 @@ class ArtworkDetail with ArtState {
         byHand = j['madeHow'] == 'BY_HAND',
         licence = j['licence'] as String,
         shipsFrom = j['shipsFrom'] as String?,
+        shipsFromPlace = Place.maybeOf(j['shipsFromPlace']),
         shippingDays = j['shippingDays'] as String?,
         allowComments = j['allowComments'] as bool,
         isMature = j['isMature'] as bool,
@@ -178,6 +190,9 @@ class ArtworkDetail with ArtState {
   @override
   final String status;
   final String? description, size, shipsFrom, shippingDays;
+
+  /// The full address, only for its artist. Everybody sees the area in `shipsFrom`.
+  final Place? shipsFromPlace;
   final int? year;
   final List<String> tags;
   @override

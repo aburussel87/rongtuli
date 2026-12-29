@@ -1,10 +1,11 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Box, Close, Home, Menu, Truck, Wallet } from '@/components/icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Empty, ErrorBox, PageLoader, Pagination, Tabs } from '@/components/ui';
+import { Empty, ErrorBox, Pagination, Tabs } from '@/components/ui';
 import { ORDER_TONE } from '@/features/orders/order-status';
 import { get, qs } from '@/lib/api';
 import { date, money, orderStatus } from '@/lib/format';
@@ -51,7 +52,7 @@ export function StudioOrders() {
       />
       <input className="field mb-4 max-w-sm" placeholder="Search by order number or buyer" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search orders" />
       <ErrorBox error={q.error} />
-      {q.isLoading && <PageLoader />}
+      {q.isLoading && <Skeleton of="table" />}
       {q.data && q.data.data.length === 0 && <Empty title="No orders here" body="Orders matching this filter will show up here." />}
       {q.data && q.data.data.length > 0 && (
         <div className="card stack-wrap p-2 sm:p-4">

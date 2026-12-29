@@ -1,9 +1,12 @@
+import 'dart:math' show max;
+
 import 'package:flutter/widgets.dart';
 
 import '../../core/site_settings.dart';
 import '../../core/data/json.dart';
 import '../../core/files.dart';
 import '../../core/money.dart';
+import '../address/data.dart';
 import '../artworks/models.dart';
 import '../artworks/picture_look.dart';
 import '../commissions/quote_form.dart' show inTaka;
@@ -61,7 +64,8 @@ class ArtworkDraft extends ChangeNotifier {
     size.text = a.size ?? '';
     year.text = '${a.year ?? ''}';
     tags.text = a.tags.join(', ');
-    shipsFrom.text = a.shipsFrom ?? '';
+    shipsFrom = a.shipsFrom ?? '';
+    shipsFromPlace = a.shipsFromPlace;
     category = a.category;
     byHand = a.byHand;
     ai = a.aiGenerated;
@@ -98,12 +102,15 @@ class ArtworkDraft extends ChangeNotifier {
   }
 
   final title = TextEditingController(), description = TextEditingController(), medium = TextEditingController(), size = TextEditingController();
-  final year = TextEditingController(), tags = TextEditingController(), shipsFrom = TextEditingController();
+  final year = TextEditingController(), tags = TextEditingController();
   final originalPrice = TextEditingController(), originalShipping = TextEditingController(), returnDays = TextEditingController(), digitalPrice = TextEditingController();
   final prints = <PrintDraft>[];
 
   String category = 'PAINTING', licence = 'PERSONAL';
   String? _originalId, _digitalId, shippingDays;
+  /// `shipsFrom`: text from before the address was chosen in steps.
+  String shipsFrom = '';
+  Place? shipsFromPlace;
   bool byHand = true, ai = false, sellsOriginal = false, sellsPrints = false, sellsDigital = false, commercial = false;
   bool allowComments = true, isMature = false, freeDownload = false;
   PictureLook look;
@@ -134,8 +141,14 @@ class ArtworkDraft extends ChangeNotifier {
   static const lockedSize = 1200;
   int get side => locked ? lockedSize : PictureLook.maxSize;
 
-  static const mostPictures = 8;
-  int get room => mostPictures - images.length - files.length;
+  /// Next to the main picture, which is the first one.
+  static const mostSupporting = 4;
+
+  /// How many more pictures fit. Older work can have more than fit now.
+  int get room => max(0, 1 + mostSupporting - images.length - files.length);
+
+  /// Puts a new picture first. Next to stored ones it gets its place when it is saved.
+  void makeMain(PickedFile file) => set(() => files = [file, for (final f in files) if (f != file) f]);
 
   /// Changes something and shows it.
   void set(VoidCallback change) {
@@ -152,7 +165,7 @@ class ArtworkDraft extends ChangeNotifier {
   @override
   void dispose() {
     _gone = true;
-    for (final text in [title, description, medium, size, year, tags, shipsFrom, originalPrice, originalShipping, returnDays, digitalPrice]) {
+    for (final text in [title, description, medium, size, year, tags, originalPrice, originalShipping, returnDays, digitalPrice]) {
       text.dispose();
     }
     for (final p in prints) {
@@ -189,7 +202,22 @@ class ArtworkDraft extends ChangeNotifier {
   }
 
   /// What is for sale. Throws a [FormProblem] when a price or name is missing.
-  List<Json> listings() {
+  List<Json> listings() => [..._original(), ..._prints(), ..._digital()];
+
+  /// The same, without the kinds that aren't filled in yet, and what is missing there.
+  ({List<Json> listings, List<String> missing}) listingsSoFar() {
+    final (ready, missing) = (<Json>[], <String>[]);
+    for (final kind in [_original, _prints, _digital]) {
+      try {
+        ready.addAll(kind());
+      } on FormProblem catch (e) {
+        missing.add(e.message);
+      }
+    }
+    return (listings: ready, missing: missing);
+  }
+
+  List<Json> _original() {
     final (measures, days) = (size.text.trim(), sellsOriginal ? _number(returnDays, 'Returns') : null);
     return [
       if (sellsOriginal)
@@ -202,18 +230,22 @@ class ArtworkDraft extends ChangeNotifier {
           'shippingCents': _shipping(originalShipping, 'the original'),
           'returnDays': ?days,
         },
-      if (sellsPrints) for (final p in prints) _print(p),
-      if (sellsDigital)
-        {
-          'id': ?_digitalId,
-          'type': 'DIGITAL',
-          'name': 'Digital original, 1 of 1',
-          'details': commercial ? 'Ownership and full-size file · commercial licence' : 'Ownership and full-size file · personal use',
-          'priceCents': _price(digitalPrice, 'the digital artwork'),
-          'commercialLicence': commercial,
-        },
     ];
   }
+
+  List<Json> _prints() => [if (sellsPrints) for (final p in prints) _print(p)];
+
+  List<Json> _digital() => [
+        if (sellsDigital)
+          {
+            'id': ?_digitalId,
+            'type': 'DIGITAL',
+            'name': 'Digital original, 1 of 1',
+            'details': commercial ? 'Ownership and full-size file · commercial licence' : 'Ownership and full-size file · personal use',
+            'priceCents': _price(digitalPrice, 'the digital artwork'),
+            'commercialLicence': commercial,
+          },
+      ];
 
   static Json _print(PrintDraft p) {
     final name = p.name.text.trim();
@@ -243,7 +275,7 @@ class ArtworkDraft extends ChangeNotifier {
       'aiGenerated': !byHand && ai,
       if (byHand || !ai) 'humanMadeConfirmed': true,
       'licence': licence,
-      'shipsFrom': ?some(shipsFrom),
+      if (shipsFromPlace case final place?) 'shipsFromPlace': place.toJson() else if (shipsFrom.isNotEmpty) 'shipsFrom': shipsFrom,
       'shippingDays': ?shippingDays,
       'allowComments': allowComments,
       'isMature': isMature,

@@ -1,9 +1,10 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useQuery } from '@tanstack/react-query';
 import { Brush, Check, Clock } from '@/components/icons';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Avatar, Empty, ErrorBox, PageLoader, Tabs } from '@/components/ui';
+import { Avatar, Empty, ErrorBox, Tabs } from '@/components/ui';
 import { get, qs } from '@/lib/api';
 import { commissionStatus, date, money } from '@/lib/format';
 import type { CommissionSummary, Paginated } from '@/lib/types';
@@ -32,7 +33,7 @@ export function CommissionList({ role }: { role: 'buyer' | 'artist' }) {
         onChange={setGroup}
       />
       <ErrorBox error={list.error} />
-      {list.isLoading && <PageLoader />}
+      {list.isLoading && <Skeleton of="rows" />}
       {list.data && list.data.data.length === 0 && (
         <Empty
           title="Nothing here yet"

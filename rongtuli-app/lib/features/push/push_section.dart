@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/push/push.dart';
 import '../../core/theme/theme.dart';
 import '../../core/toasts.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../settings/settings_section.dart';
 import 'push_action.dart';
@@ -49,7 +50,7 @@ class PushSection extends ConsumerWidget {
         const _ThisDevice(),
         Loaded(
           kinds,
-          loader: const SectionLoader(label: 'Loading notifications'),
+          loader: const Skeleton(Shape.lines, label: 'Loading notifications'),
           retry: () => ref.invalidate(_kindsProvider),
           builder: (on) => Column(children: [
             for (final (i, (key, label, hint)) in _kinds.indexed)

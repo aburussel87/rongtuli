@@ -1,4 +1,5 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -33,11 +34,7 @@ export function WelcomeForm() {
   });
 
   if (!form) {
-    return (
-      <div className="flex justify-center py-16">
-        <Spinner />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   return (

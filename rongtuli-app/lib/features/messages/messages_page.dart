@@ -11,6 +11,7 @@ import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../core/toasts.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'conversation_row.dart';
 import 'data/conversations.dart';
@@ -146,7 +147,7 @@ class _ChatsState extends ConsumerState<_Chats> {
       Expanded(
         child: Loaded(
           ref.watch(conversationsProvider),
-          loader: const Center(child: Loader()),
+          loader: const FilledSkeleton(Shape.chats),
           retry: () => ref.invalidate(conversationsProvider),
           builder: _list,
         ),

@@ -13,6 +13,7 @@ import '../../core/theme/theme.dart';
 import '../../core/toasts.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/picture/small_picture.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../artworks/models.dart';
 import 'data.dart';
@@ -66,6 +67,7 @@ class _MyArtworksPageState extends ConsumerState<MyArtworksPage> with Acting {
         if (works.isEmpty)
           SliverToBoxAdapter(
             child: Loaded(list,
+                loader: const Skeleton(Shape.tiles),
                 retry: () => ref.invalidate(provider), builder: (_) => Empty(title: 'Nothing here yet', body: 'Upload your work to share it and sell it.', action: Button('Upload art', onTap: () => context.open('/upload')))),
           )
         else

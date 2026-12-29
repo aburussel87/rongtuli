@@ -11,6 +11,7 @@ import '../../core/providers.dart';
 import '../../core/session.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../auth/gate.dart';
 import '../orders/data.dart';
@@ -24,7 +25,7 @@ class DashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => StudioBody(
         title: 'Dashboard',
         onRefresh: () => ref.refresh(studioSummaryProvider.future),
-        slivers: [SliverToBoxAdapter(child: Loaded(ref.watch(studioSummaryProvider), retry: () => ref.invalidate(studioSummaryProvider), builder: (StudioSummary d) => _dashboard(context, d)))],
+        slivers: [SliverToBoxAdapter(child: Loaded(ref.watch(studioSummaryProvider), loader: const Skeleton.of([Shape.stats, Shape.panels]), retry: () => ref.invalidate(studioSummaryProvider), builder: (StudioSummary d) => _dashboard(context, d)))],
       );
 
   Widget _dashboard(BuildContext context, StudioSummary d) {

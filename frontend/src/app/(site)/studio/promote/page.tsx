@@ -1,10 +1,10 @@
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { Suspense } from 'react';
-import { PageLoader } from '@/components/ui';
 import { StudioPromote } from '@/features/promotions/studio-promote';
 
 export default function StudioPromotePage() {
   return (
-    <Suspense fallback={<PageLoader />}>
+    <Suspense fallback={<PageSkeleton />}>
       <StudioPromote />
     </Suspense>
   );

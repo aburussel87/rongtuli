@@ -416,7 +416,10 @@ model Artwork {
   // The "I made this myself, it is not AI-generated" confirmation (AI policy). Null for AI-generated work.
   humanMadeConfirmedAt DateTime? @map("human_made_confirmed_at") @db.Timestamptz(3)
   licence       Licence       @default(PERSONAL)
+  /// The area only: anybody can see it.
   shipsFrom     String?       @map("ships_from") @db.VarChar(80)
+  /// The full address (PlaceDto). Only for the artist.
+  shipsFromPlace Json?        @map("ships_from_place")
   shippingDays  String?       @map("shipping_days") @db.VarChar(40)
   allowComments Boolean       @default(true) @map("allow_comments")
   isMature      Boolean       @default(false) @map("is_mature")
@@ -651,6 +654,8 @@ model Order {
   shipCity     String? @map("ship_city") @db.VarChar(100)
   shipPostcode String? @map("ship_postcode") @db.VarChar(20)
   shipCountry  String? @map("ship_country") @db.VarChar(60)
+  /// The same address in parts, with the pin (PlaceDto). Null: typed as text.
+  shipPlace    Json?   @map("ship_place")
 
   // Payment-provider reference only; card data never touches this system.
   paymentRef    String? @map("payment_ref") @db.VarChar(100)
@@ -848,6 +853,8 @@ model Commission {
   shipCity       String? @map("ship_city") @db.VarChar(100)
   shipPostcode   String? @map("ship_postcode") @db.VarChar(20)
   shipCountry    String? @map("ship_country") @db.VarChar(60)
+  /// The same address in parts, with the pin (PlaceDto). Null: typed as text.
+  shipPlace      Json?   @map("ship_place")
   carrier        String? @db.VarChar(60)
   trackingNumber String? @map("tracking_number") @db.VarChar(100)
   /// The artist was done: sent by post, or the original stored. Then it is on its way until previewDeliveredAt.

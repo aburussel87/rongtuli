@@ -1,6 +1,7 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import Link from 'next/link';
-import { Avatar, BackLink, Busy, ErrorBox, PageLoader } from '@/components/ui';
+import { Avatar, BackLink, Busy, ErrorBox } from '@/components/ui';
 import { DealHere } from '@/features/protect/deal-here';
 import { ReportButton } from '@/features/reports/report-button';
 import { useMe } from '@/lib/auth';
@@ -15,7 +16,7 @@ import { useJob, type JobActions } from './use-job';
 export function JobView({ id }: { id: string }) {
   const { me } = useMe();
   const { query: q, act } = useJob(id);
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error ?? 'Not found'} />;
   const job = q.data;
   const status = jobStatus(job);

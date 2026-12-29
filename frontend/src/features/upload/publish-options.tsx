@@ -1,5 +1,6 @@
 'use client';
 import { Field } from '@/components/ui';
+import { AddressButton } from '@/features/address/address-button';
 import type { UploadFields } from './form-state';
 import type { UploadState } from './use-upload-form';
 
@@ -15,7 +16,15 @@ export function PublishOptions({ form, set }: Pick<UploadState, 'form' | 'set'>)
           </select>
         </Field>
         <Field label="Ships from" htmlFor="shipsFrom">
-          <input id="shipsFrom" className="field" maxLength={80} value={form.shipsFrom} onChange={(e) => set('shipsFrom', e.target.value)} placeholder="Lagos, Nigeria" />
+          <AddressButton
+            id="shipsFrom"
+            title="Ships from"
+            note="Visitors only see the area, such as “Mirpur, Dhaka North”. The full address stays private."
+            empty="Add the address"
+            place={form.shipsFromPlace}
+            oldText={form.shipsFrom}
+            onSave={(place) => set('shipsFromPlace', place)}
+          />
         </Field>
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">

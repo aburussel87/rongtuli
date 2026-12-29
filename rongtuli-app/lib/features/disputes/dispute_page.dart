@@ -11,6 +11,7 @@ import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/picture/private_picture.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'data.dart';
 import 'evidence_form.dart';
@@ -31,6 +32,7 @@ class DisputePage extends ConsumerWidget {
         onRefresh: () => ref.refresh(disputeProvider(id).future),
         child: Loaded(
           ref.watch(disputeProvider(id)),
+          loader: const Skeleton(Shape.detail),
           retry: () => ref.invalidate(disputeProvider(id)),
           builder: (Dispute d) => Align(alignment: Alignment.topLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 768), child: _case(context, ref, d))),
         ),

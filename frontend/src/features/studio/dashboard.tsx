@@ -1,7 +1,8 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { ErrorBox, PageLoader, Stat } from '@/components/ui';
+import { ErrorBox, Stat } from '@/components/ui';
 import { get } from '@/lib/api';
 import { compact, money } from '@/lib/format';
 import { CommissionsPanel } from './commissions-panel';
@@ -11,7 +12,7 @@ import type { StudioSummary } from './types';
 export function StudioDashboard() {
   const s = useQuery({ queryKey: ['studio', 'summary'], queryFn: () => get<StudioSummary>('/studio/summary') });
 
-  if (s.isLoading) return <PageLoader />;
+  if (s.isLoading) return <PageSkeleton />;
   if (!s.data) return <ErrorBox error={s.error} />;
   const d = s.data;
   const published = d.artworks.PUBLISHED ?? 0;

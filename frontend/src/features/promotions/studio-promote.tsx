@@ -1,9 +1,10 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Easel, Megaphone } from '@/components/icons';
-import { ErrorBox, PageLoader, Tabs } from '@/components/ui';
+import { ErrorBox, Tabs } from '@/components/ui';
 import { get } from '@/lib/api';
 import { usePricing } from '@/lib/use-pricing';
 import { AdForm } from './ad-form';
@@ -15,7 +16,7 @@ export function StudioPromote() {
   const pricing = usePricing();
   const [tab, setTab] = useState<'own' | 'ad'>('own');
   const mine = useQuery({ queryKey: ['promotions', 'mine'], queryFn: () => get<Promotion[]>('/promotions/mine') });
-  if (!pricing || mine.isLoading) return <PageLoader />;
+  if (!pricing || mine.isLoading) return <PageSkeleton />;
   return (
     <div>
       <h2 className="h2">Promote</h2>

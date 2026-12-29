@@ -32,12 +32,13 @@ Future<Picked> readPicked(List<PlatformFile> chosen, {required int most, require
 const maxPictureMb = 25;
 
 /// Lets the person choose pictures. Anything that isn't one, too large or too many pops up as an error, and
-/// the rest is still given.
-Future<List<PickedFile>> pickPictures(WidgetRef ref, {int most = 1}) async {
+/// the rest is still given. `tooMany`: what to say when more than `most` were chosen.
+Future<List<PickedFile>> pickPictures(WidgetRef ref, {int most = 1, String? tooMany}) async {
   final toasts = ref.read(toastsProvider.notifier);
   final chosen = most > 1 ? await FilePicker.pickFiles(type: FileType.image) : [?await FilePicker.pickFile(type: FileType.image)];
   final picked = await readPicked(chosen, most: most, mostMb: maxPictureMb);
   if (picked.tooBig != null) toasts.bad('“${picked.tooBig}” is larger than $maxPictureMb MB');
+  if (tooMany != null && picked.files.length > most) toasts.bad(tooMany);
   final good = <PickedFile>[];
   for (final f in picked.files.take(most)) {
     if (const ['jpeg', 'png', 'webp'].contains(pictureKind(f.bytes))) {

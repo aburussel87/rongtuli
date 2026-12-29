@@ -1,8 +1,9 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/layout/page-header';
-import { Empty, LoadMore, PageLoader } from '@/components/ui';
+import { Empty, LoadMore } from '@/components/ui';
 import { PeopleFound, usePeopleFound } from '@/features/artists/people-found';
 import { Masonry } from '@/features/artworks/masonry';
 import { PromotedCard } from '@/features/promotions/promoted-card';
@@ -107,7 +108,7 @@ export function ExploreView() {
       </div>
       <PeopleFound people={people} />
       {list.isLoading ? (
-        <PageLoader />
+        <Skeleton of="cards" />
       ) : items.length === 0 && !promoted.length ? (
         <Empty title={people.length ? 'No artworks match' : 'No work matches'} body={people.length ? 'Only people were found for this search.' : 'Try another filter or search term.'} />
       ) : (

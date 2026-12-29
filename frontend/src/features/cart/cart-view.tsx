@@ -1,10 +1,11 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
-import { Empty, ErrorBox, PageLoader } from '@/components/ui';
+import { Empty, ErrorBox } from '@/components/ui';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
 import { del, get, patch } from '@/lib/api';
 import { useMe } from '@/lib/auth';
@@ -32,7 +33,7 @@ export function CartView() {
   const update = useMutation({ mutationFn: ({ id, quantity }: { id: string; quantity: number }) => patch(`/cart/${id}`, { quantity }), onSettled: refresh });
   const remove = useMutation({ mutationFn: (id: string) => del(`/cart/${id}`), onSettled: refresh });
 
-  if (loading || cart.isLoading) return <PageLoader />;
+  if (loading || cart.isLoading) return <PageSkeleton />;
   const data = cart.data;
   if (!data || data.items.length === 0) {
     return (

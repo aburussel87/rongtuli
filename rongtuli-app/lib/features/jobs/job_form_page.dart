@@ -11,6 +11,7 @@ import '../../core/providers.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../auth/gate.dart';
 import '../posting/brief_field.dart';
@@ -82,7 +83,7 @@ class _JobFormPageState extends ConsumerState<JobFormPage> with Acting {
   Widget build(BuildContext context) => PageBody.of(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const BackLink('Jobs', to: '/jobs'),
-          Loaded(ref.watch(postingProvider), builder: (PostingWords words) => _wizard(context, words)),
+          Loaded(ref.watch(postingProvider), loader: const Skeleton(Shape.form), builder: (PostingWords words) => _wizard(context, words)),
         ]),
       );
 

@@ -338,6 +338,12 @@ export const Shield = (p: P) => (
     <path d="m9 12 2.2 2.2L15.2 10" />
   </svg>
 );
+export const MapPin = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 21s7-6.2 7-11.3A7 7 0 0 0 5 9.7C5 14.8 12 21 12 21Z" />
+    <circle cx="12" cy="9.8" r="2.5" />
+  </svg>
+);
 export const Lock = (p: P) => (
   <svg {...base(p)}>
     <rect x="5" y="10.5" width="14" height="10" rx="2.5" />

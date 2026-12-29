@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +9,7 @@ import '../../core/theme/theme.dart';
 import '../../widgets/picture/private_picture.dart';
 import '../../widgets/ui/ui.dart';
 import '../artworks/picture_look.dart';
-import 'sent_copy.dart';
+import 'preview/visitor_picture.dart';
 
 /// The picture exactly as the server would make it for visitors, a moment after the last change. Of one
 /// just chosen (`file`) or one already on Tulio (`imageId`).
@@ -27,7 +26,7 @@ class PicturePreview extends ConsumerStatefulWidget {
 
 class _PicturePreviewState extends ConsumerState<PicturePreview> {
   Timer? _wait;
-  ({Uint8List bytes, int width, int height})? _made;
+  MadePicture? _made;
   bool _busy = false;
   String? _error;
 
@@ -67,20 +66,10 @@ class _PicturePreviewState extends ConsumerState<PicturePreview> {
   Future<void> _make() async {
     final (turn, look, file, api) = (_turn, widget.look, widget.file, ref.read(apiProvider));
     try {
-      final bytes = await api.formBytes(
-        '/artworks/picture-preview',
-        fields: {
-          for (final MapEntry(:key, :value) in look.toJson().entries) key: '$value',
-          'paid': '${widget.paid}',
-          if (file == null) 'imageId': widget.imageId!,
-        },
-        // No larger than it will be shown: this goes out again with every change.
-        files: [if (file != null) partOf('image', (await copyToSend(file, asIs: look.asIs, side: look.asIs ? PictureLook.maxSize : look.size)).file)],
-      );
-      final (width, height) = await pixelsOf(bytes);
+      final made = await visitorPicture(api, look, paid: widget.paid, file: file, imageId: widget.imageId);
       if (mounted && turn == _turn) {
         setState(() {
-          _made = (bytes: bytes, width: width, height: height);
+          _made = made;
           _busy = false;
         });
       }

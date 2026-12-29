@@ -15,6 +15,7 @@ import { can, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
 import { slugify, uniqueSlug } from '../common/utils/slugify';
+import { shipsFromColumns } from '../places/address';
 import { RealtimeService } from '../realtime/realtime.service';
 import { SearchService, type SearchScores } from '../search/search.service';
 import { removePrivateData } from '../storage/private-data.util';
@@ -213,10 +214,11 @@ export class ArtworksService {
       include: artworkCardInclude(viewer?.id),
     });
 
-    const { artist, listings, _count, likes, saves, original, downloadPath, images, approvedAt, submittedAt, reviewNote, waitingFor, aiPercent: _aiPercent, aiCheckedAt: _aiCheckedAt, ...rest } = artwork;
+    const { artist, listings, _count, likes, saves, original, downloadPath, images, approvedAt, submittedAt, reviewNote, waitingFor, aiPercent: _aiPercent, aiCheckedAt: _aiCheckedAt, shipsFromPlace, ...rest } = artwork;
     return {
       ...rest,
-      ...(isOwner ? { approvedAt, submittedAt, waitingFor: artwork.status === 'PENDING' ? waitingFor : null, reviewNote: artwork.status === 'DRAFT' ? reviewNote : null } : {}),
+      // The full address is nobody else's business: visitors get the area in `shipsFrom`.
+      ...(isOwner ? { shipsFromPlace, approvedAt, submittedAt, waitingFor: artwork.status === 'PENDING' ? waitingFor : null, reviewNote: artwork.status === 'DRAFT' ? reviewNote : null } : {}),
       // The full photo's path stays on the server.
       images: images.map(({ masterPath, rendition, ...i }) => ({ ...i, ...(isOwner ? { adjustable: canAdjust({ masterPath, rendition }) } : {}) })),
       hasDownloadFile: Boolean(downloadPath),
@@ -267,7 +269,7 @@ export class ArtworksService {
   // ───────────── Artist writes ─────────────
 
   async create(user: AuthUser, dto: CreateArtworkDto) {
-    this.validateListings(dto.listings ?? []);
+    this.validateListings(dto.listings ?? [], dto.madeHow === 'BY_HAND');
     if ((dto.listings?.length ?? 0) > 0 && !user.adultConfirmed) {
       throw new ForbiddenException('Confirm you are 18 or older before offering work for sale');
     }
@@ -291,7 +293,7 @@ export class ArtworksService {
           madeHow: dto.madeHow,
           ...this.origin(dto.madeHow, dto.aiGenerated),
           licence: dto.licence ?? 'PERSONAL',
-          shipsFrom: dto.shipsFrom,
+          ...shipsFromColumns(dto),
           shippingDays: dto.shippingDays,
           allowComments: dto.allowComments ?? true,
           isMature: dto.isMature ?? false,
@@ -321,7 +323,8 @@ export class ArtworksService {
       throw new BadRequestException('You must confirm you made this work yourself and it is not AI-generated');
     }
     if (dto.listings) {
-      this.validateListings(dto.listings);
+      const byHand = (dto.madeHow ?? artwork.madeHow) === 'BY_HAND';
+      this.validateListings(dto.listings, byHand, artwork.madeHow === 'BY_HAND');
       if (dto.listings.length > 0 && !user.adultConfirmed) {
         throw new ForbiddenException('Confirm you are 18 or older before offering work for sale');
       }
@@ -341,7 +344,7 @@ export class ArtworksService {
           madeHow: dto.madeHow,
           ...this.origin(dto.madeHow ?? artwork.madeHow, dto.aiGenerated ?? artwork.aiGenerated, artwork.humanMadeConfirmedAt),
           licence: dto.licence,
-          shipsFrom: dto.shipsFrom,
+          ...shipsFromColumns(dto, artwork.shipsFrom),
           shippingDays: dto.shippingDays,
           allowComments: dto.allowComments,
           isMature: dto.isMature,
@@ -608,7 +611,11 @@ export class ArtworksService {
     };
   }
 
-  private validateListings(listings: ListingInputDto[]) {
+  /** `wasByHand`: prints offered before work made by hand was sold as the original only can stay or be switched off. */
+  private validateListings(listings: ListingInputDto[], byHand: boolean, wasByHand = false) {
+    if (byHand && listings.some((l) => l.type === 'PRINT' && !(l.id && wasByHand))) {
+      throw new BadRequestException('Work made by hand is sold as the original only. Switch “Prints” off.');
+    }
     if (listings.filter((l) => l.type === 'ORIGINAL').length > 1) {
       throw new BadRequestException('An artwork has only one original');
     }

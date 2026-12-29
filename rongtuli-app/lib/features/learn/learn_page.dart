@@ -15,6 +15,7 @@ import '../../layout/page_header.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/paint_steps.dart';
 import '../../widgets/questions.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../pages/missing_page.dart';
 
@@ -33,7 +34,7 @@ class LearnPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!_tabIcons.containsKey(slug)) return const MissingPage();
     return PageBody.of(
-      child: Loaded(ref.watch(learnProvider), builder: (Json all) => Loaded(ref.watch(pricingProvider), retry: () => ref.invalidate(pricingProvider), builder: (Pricing p) => _lesson(context, all, p))),
+      child: Loaded(ref.watch(learnProvider), loader: const Skeleton.of([Shape.header, Shape.text]), builder: (Json all) => Loaded(ref.watch(pricingProvider), loader: const Skeleton.of([Shape.header, Shape.text]), retry: () => ref.invalidate(pricingProvider), builder: (Pricing p) => _lesson(context, all, p))),
     );
   }
 

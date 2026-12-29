@@ -1,8 +1,9 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { PageHeader, StatusPill, TableCard } from '@/components/admin';
-import { Busy, ErrorBox, Field, Modal, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field, Modal } from '@/components/ui';
 import { del, get, patch, post } from '@/lib/api';
 import { date } from '@/lib/format';
 import { useToast } from '@/lib/toast';
@@ -55,7 +56,7 @@ export default function DiscountsPage() {
       />
       <ErrorBox error={q.error} />
       {q.isLoading ? (
-        <PageLoader />
+        <Skeleton of="table" />
       ) : (
         q.data && (
           <TableCard empty={q.data.length === 0}>

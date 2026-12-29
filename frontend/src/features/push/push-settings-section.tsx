@@ -1,6 +1,7 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ErrorBox, SectionLoader } from '@/components/ui';
+import { ErrorBox } from '@/components/ui';
 import { get, patch } from '@/lib/api';
 import { PUSH_CONFIGURED } from '@/lib/push-config';
 import { ThisDevice } from './push-action';
@@ -52,7 +53,7 @@ export function PushSettingsSection() {
 
       <ThisDevice why="Get notified about messages and orders, even when Tulio is closed." />
 
-      {s.isLoading && <SectionLoader />}
+      {s.isLoading && <Skeleton of="lines" />}
       {s.data && (
         <ul className="mt-4 divide-y divide-line">
           {KINDS.map((k) => (

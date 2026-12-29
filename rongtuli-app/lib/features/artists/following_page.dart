@@ -5,6 +5,7 @@ import '../../core/nav.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../layout/page_header.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'artist_link.dart';
 import 'data.dart';
@@ -19,7 +20,7 @@ class FollowingPage extends ConsumerWidget {
     return PageBody(onRefresh: () => ref.refresh(followingProvider.future), slivers: [
       const SliverToBoxAdapter(child: PageHeader(title: 'Following', note: 'Artists you follow. Their new work shows up in your feed.')),
       if (!following.hasValue)
-        SliverToBoxAdapter(child: Loaded(following, builder: (_) => const SizedBox(), retry: () => ref.invalidate(followingProvider)))
+        SliverToBoxAdapter(child: Loaded(following, loader: const Skeleton(Shape.tiles), builder: (_) => const SizedBox(), retry: () => ref.invalidate(followingProvider)))
       else if (following.requireValue.isEmpty)
         SliverToBoxAdapter(
             child: Empty(title: "You're not following anyone yet", body: 'Follow artists to see their new work in your feed.', action: Button('Find artists', onTap: () => context.open('/explore'))))

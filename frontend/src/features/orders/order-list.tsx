@@ -1,10 +1,11 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { AllReceipts } from '@/features/receipts/receipt-link';
 import { PageHeader } from '@/components/layout/page-header';
 import { Picture } from '@/components/picture';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Empty, ErrorBox, LoadMore, PageLoader } from '@/components/ui';
+import { Empty, ErrorBox, LoadMore } from '@/components/ui';
 import { get, qs } from '@/lib/api';
 import { date, money, orderStatus } from '@/lib/format';
 import { nextPage } from '@/lib/pagination';
@@ -19,7 +20,7 @@ export function OrderList() {
     getNextPageParam: nextPage,
   });
   const orders = q.data?.pages.flatMap((p) => p.data) ?? [];
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   return (
     <div>
       <PageHeader title="My orders" note="Everything you bought, and where it is now." action={<AllReceipts />} />

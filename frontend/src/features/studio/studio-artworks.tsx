@@ -1,9 +1,10 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { Clock, Eye, Images, Pencil, Trash } from '@/components/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Busy, Empty, ErrorBox, Modal, PageLoader, Pagination, Tabs } from '@/components/ui';
+import { Busy, Empty, ErrorBox, Modal, Pagination, Tabs } from '@/components/ui';
 import { del, get, post, qs } from '@/lib/api';
 import { publishedText } from '@/features/artworks/art-state';
 import { useToast } from '@/lib/toast';
@@ -54,7 +55,7 @@ export function StudioArtworks() {
         }}
       />
       <ErrorBox error={q.error} />
-      {q.isLoading && <PageLoader />}
+      {q.isLoading && <Skeleton of="tiles" />}
       {q.data && q.data.data.length === 0 && (
         <Empty title="Nothing here yet" body="Upload your work to share it and sell it." action={<Link href="/upload" className="btn btn-primary">Upload art</Link>} />
       )}

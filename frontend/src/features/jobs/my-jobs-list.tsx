@@ -1,7 +1,8 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Empty, ErrorBox, PageLoader } from '@/components/ui';
+import { Empty, ErrorBox } from '@/components/ui';
 import { get } from '@/lib/api';
 import { JobCard } from './job-card';
 import { APPLICATION_STATUS } from './job-status';
@@ -10,7 +11,7 @@ import type { MyJobs } from './types';
 /** Jobs I posted, or jobs I applied to. */
 export function MyJobsList({ kind }: { kind: 'posted' | 'applied' }) {
   const q = useQuery({ queryKey: ['jobs', 'mine'], queryFn: () => get<MyJobs>('/jobs/mine') });
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <Skeleton of="jobs" />;
   if (!q.data) return <ErrorBox error={q.error} />;
   if (!q.data[kind].length) {
     return kind === 'posted' ? (

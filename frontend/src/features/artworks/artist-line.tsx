@@ -7,7 +7,7 @@ import { compact } from '@/lib/format';
 import type { ArtworkDetail } from '@/lib/types';
 
 /** Who made it: name, location, live follower count and a follow button. */
-export function ArtistLine({ artist }: { artist: ArtworkDetail['artist'] }) {
+export function ArtistLine({ artist, preview = false }: { artist: ArtworkDetail['artist']; preview?: boolean }) {
   const [followers, setFollowers] = useState<number | null>(null);
   return (
     <div className="mt-4 flex items-center gap-3">
@@ -21,7 +21,8 @@ export function ArtistLine({ artist }: { artist: ArtworkDetail['artist'] }) {
           </span>
         </span>
       </Link>
-      <FollowButton username={artist.username} following={artist.isFollowing} onChange={(_f, n) => setFollowers(n)} />
+      {/* Nobody can follow themselves, but visitors see the button. */}
+      {preview ? <span className="btn btn-soft btn-sm">Follow</span> : <FollowButton username={artist.username} following={artist.isFollowing} onChange={(_f, n) => setFollowers(n)} />}
     </div>
   );
 }

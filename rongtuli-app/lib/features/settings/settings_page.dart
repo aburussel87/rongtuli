@@ -7,6 +7,7 @@ import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../layout/page_header.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../push/push_section.dart';
 import 'account_section.dart';
@@ -24,7 +25,7 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountProvider);
     return PageBody.of(
-      child: Loaded(account, retry: () => ref.invalidate(accountProvider), builder: (me) {
+      child: Loaded(account, loader: const Skeleton.of([Shape.header, Shape.panels]), retry: () => ref.invalidate(accountProvider), builder: (me) {
         final first = [AccountSection(me), const PushSection(), const KeysSection()];
         final second = [
           SettingsSection(

@@ -1,5 +1,6 @@
 'use client';
-import { BackLink, ErrorBox, PageLoader, Stars } from '@/components/ui';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
+import { BackLink, ErrorBox, Stars } from '@/components/ui';
 import { SupportCases } from '@/features/disputes/support-cases';
 import { TransferPanel } from '@/features/ownership/transfer-panel';
 import { date, orderStatus } from '@/lib/format';
@@ -30,7 +31,7 @@ export function OrderView({ id, as }: { id: string; as: 'buyer' | 'seller' }) {
   const order = useOrder(id);
   const { query: q, act } = order;
 
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (q.error || !q.data) return <ErrorBox error={q.error ?? 'Not found'} />;
   const o = q.data;
   const physical = o.items.some((i) => i.type !== 'DIGITAL');

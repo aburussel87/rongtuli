@@ -19,8 +19,9 @@ function SaleRow({ on, onToggle, title, children }: { on: boolean; onToggle: (v:
 
 export function SaleOptions({ upload }: { upload: UploadState }) {
   const { form, set, digital } = upload;
+  // Work made by hand is sold as the original only, so prints are for digital work.
   // Choices from before the two were kept apart can still be changed or switched off.
-  const [sellsOriginal, sellsDigital] = [!digital || form.original.on, digital || form.digital.on];
+  const [sellsOriginal, sellsDigital, sellsPrints] = [!digital || form.original.on, digital || form.digital.on, digital || form.prints.on];
   return (
     <>
       <div className="flex items-baseline justify-between gap-3 pt-2">
@@ -47,10 +48,10 @@ export function SaleOptions({ upload }: { upload: UploadState }) {
         <SaleRow title="Original, 1 of 1" on={form.original.on} onToggle={(v) => set('original', { ...form.original, on: v })}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Price (৳)">
-              <input className="field" inputMode="decimal" value={form.original.price} onChange={(e) => set('original', { ...form.original, price: e.target.value })} placeholder="340" />
+              <input className="field" inputMode="decimal" value={form.original.price} onChange={(e) => set('original', { ...form.original, price: e.target.value })} placeholder="3400" />
             </Field>
             <Field label="Shipping (৳)">
-              <input className="field" inputMode="decimal" value={form.original.shipping} onChange={(e) => set('original', { ...form.original, shipping: e.target.value })} placeholder="38" />
+              <input className="field" inputMode="decimal" value={form.original.shipping} onChange={(e) => set('original', { ...form.original, shipping: e.target.value })} placeholder="120" />
             </Field>
             <Field label="Returns (days)" hint="Blank = no change-of-mind returns">
               <input className="field" inputMode="numeric" value={form.original.returnDays} onChange={(e) => set('original', { ...form.original, returnDays: e.target.value })} placeholder="14" />
@@ -58,9 +59,11 @@ export function SaleOptions({ upload }: { upload: UploadState }) {
           </div>
         </SaleRow>
       )}
-      <SaleRow title={digital ? 'Prints, delivered' : 'Prints'} on={form.prints.on} onToggle={(v) => set('prints', { ...form.prints, on: v })}>
-        <PrintRows form={form} set={set} />
-      </SaleRow>
+      {sellsPrints && (
+        <SaleRow title={digital ? 'Prints, delivered' : 'Prints'} on={form.prints.on} onToggle={(v) => set('prints', { ...form.prints, on: v })}>
+          <PrintRows form={form} set={set} more={digital} />
+        </SaleRow>
+      )}
     </>
   );
 }

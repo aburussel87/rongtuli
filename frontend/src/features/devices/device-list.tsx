@@ -1,6 +1,7 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { Laptop, Phone } from '@/components/icons';
-import { Busy, ErrorBox, PageLoader, Pill } from '@/components/ui';
+import { Busy, ErrorBox, Pill } from '@/components/ui';
 import { date, timeAgo } from '@/lib/format';
 import { useDevices, type Device } from './use-devices';
 
@@ -17,7 +18,7 @@ function lastActive(d: Device): string {
 /** The devices the signed-in member is logged in on. Only ever shown to the member themselves. */
 export function DeviceList() {
   const { list, signOut, signOutOthers, trust } = useDevices();
-  if (list.isLoading) return <PageLoader />;
+  if (list.isLoading) return <Skeleton of="panel" />;
   const devices = list.data ?? [];
   return (
     <section className="card p-5 sm:p-6">

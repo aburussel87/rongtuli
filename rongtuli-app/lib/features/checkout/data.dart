@@ -45,5 +45,3 @@ class Quote {
   final ({String code, num percentOff})? discount;
   final bool needsShipping;
 }
-
-const countries = ['United States', 'United Kingdom', 'Canada', 'Australia', 'Germany', 'France', 'Netherlands', 'Spain', 'Italy', 'Ireland', 'Nigeria', 'India', 'Bangladesh', 'Japan', 'South Korea', 'Mexico', 'Brazil', 'Other'];

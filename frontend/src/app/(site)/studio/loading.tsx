@@ -1,1 +1,1 @@
-export { PageLoader as default } from '@/components/loader';
+export { PageSkeleton as default } from '@/components/layout/page-skeleton';

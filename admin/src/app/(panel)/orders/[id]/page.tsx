@@ -1,4 +1,5 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { Picture } from '@/components/picture';
 import { can, useStaff } from '@/lib/auth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,7 +8,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { Facts, NoteDialog, PageHeader, PersonLink, StatusPill } from '@/components/admin';
 import { Shield } from '@/components/icons';
-import { BackLink, Busy, ErrorBox, Modal, PageLoader } from '@/components/ui';
+import { BackLink, Busy, ErrorBox, Modal } from '@/components/ui';
 import { TransferCard, type OrderTransfer } from '@/features/orders/transfer-card';
 import { get, post } from '@/lib/api';
 import { date, dateTime, money, humanize, orderStatus } from '@/lib/format';
@@ -37,6 +38,7 @@ interface Order {
   shipCity: string | null;
   shipPostcode: string | null;
   shipCountry: string | null;
+  shipPlace: { lat?: number; lng?: number } | null;
   carrier: string | null;
   trackingNumber: string | null;
   shippedAt: string | null;
@@ -67,7 +69,7 @@ export default function AdminOrderPage() {
   const refund = useMutation({ mutationFn: (note: string) => post(`/admin/orders/${id}/refund`, { note }), onSuccess: () => done('Order refunded') });
   const deliver = useMutation({ mutationFn: () => post(`/admin/orders/${id}/mark-delivered`), onSuccess: () => done('Marked as delivered. The buyer was asked to confirm.') });
 
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const o = q.data;
   const held = ['PAID', 'SHIPPED', 'DELIVERED'].includes(o.status);
@@ -169,6 +171,11 @@ export default function AdminOrderPage() {
               <p className="text-ink-2">
                 {o.shipStreet}, {o.shipCity} {o.shipPostcode}, {o.shipCountry}
               </p>
+              {o.shipPlace?.lat != null && (
+                <a className="link text-sm" href={`https://www.google.com/maps/search/?api=1&query=${o.shipPlace.lat},${o.shipPlace.lng}`} target="_blank" rel="noopener noreferrer">
+                  Open the pin in Maps
+                </a>
+              )}
               {o.trackingNumber && (
                 <p className="mt-2">
                   {o.carrier} · <span className="font-mono">{o.trackingNumber}</span> · shipped {date(o.shippedAt)}

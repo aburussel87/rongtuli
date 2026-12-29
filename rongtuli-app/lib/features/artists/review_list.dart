@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/theme/theme.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'data.dart';
 
@@ -17,7 +18,7 @@ class ReviewList extends ConsumerWidget {
     final provider = reviewsProvider((username: username, limit: limit));
     return Loaded(
       ref.watch(provider),
-      loader: const SectionLoader(label: 'Loading reviews'),
+      loader: const Skeleton(Shape.lines, label: 'Loading reviews'),
       retry: () => ref.invalidate(provider),
       builder: (reviews) {
         if (reviews.isEmpty) return compact ? const SizedBox.shrink() : const Empty(title: 'No reviews yet', body: 'Reviews appear after orders and commissions are completed.');

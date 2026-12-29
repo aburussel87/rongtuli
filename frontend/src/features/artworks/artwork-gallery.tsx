@@ -23,13 +23,14 @@ export function ArtworkGallery({ art }: { art: ArtworkDetail }) {
         </a>
       )}
       {art.images.length > 1 && (
-        <div className="mt-3 flex flex-wrap gap-3">
+        <div className="mt-3 grid max-w-[28rem] grid-cols-5 gap-3">
           {art.images.map((img, i) => (
             <button
               key={img.id}
               onClick={() => setImageIdx(i)}
-              aria-label={`Image ${i + 1}`}
-              className={`h-16 w-16 overflow-hidden rounded-2xl shadow-[var(--shadow-soft)] sm:h-20 sm:w-20 ${i === imageIdx ? 'ring-2 ring-primary ring-offset-2 ring-offset-page' : ''}`}
+              aria-label={i === 0 ? 'Main picture' : `Supporting picture ${i}`}
+              aria-pressed={i === imageIdx}
+              className={`aspect-square overflow-hidden rounded-2xl shadow-[var(--shadow-soft)] ${i === imageIdx ? 'ring-2 ring-primary ring-offset-2 ring-offset-page' : ''}`}
             >
               <Picture src={img.url} alt="" className="h-full w-full object-cover" />
             </button>

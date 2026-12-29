@@ -24,6 +24,7 @@ import { plainText } from '../common/utils/sanitize';
 import { ExperienceService, POINTS } from '../experience/experience.service';
 import { transferLink, transferLinkSelect } from '../ownership/sale';
 import { TransfersService } from '../ownership/transfers.service';
+import { shippingColumns } from '../places/address';
 import type { ShippingAddressDto } from '../shop/dto/shop.dto';
 import { caseUntil, isLate, MAX_EXTENSIONS, moreTime, timeFrame, WORKING } from './rules';
 import type {
@@ -242,7 +243,7 @@ export class CommissionsService {
       caseUntil: caseUntil(c),
       extensions: c.extensions,
       // The artist gets the address once it is paid.
-      shipTo: c.shipName && { name: c.shipName, street: c.shipStreet, city: c.shipCity, postcode: c.shipPostcode, country: c.shipCountry },
+      shipTo: c.shipName && { name: c.shipName, street: c.shipStreet, city: c.shipCity, postcode: c.shipPostcode, country: c.shipCountry, place: c.shipPlace },
       carrier: c.carrier,
       trackingNumber: c.trackingNumber,
       transfer: c.transfer && transferLink(c.transfer),
@@ -472,6 +473,8 @@ export class CommissionsService {
         throw new ConflictException('The artist’s slots filled up. Message them to arrange a start date.');
       }
     }
+    // Before anything is paid: a wrong area stops it here.
+    const address = shipping ? shippingColumns(shipping) : {};
     const quote = c.quoteCents!;
     const fees = feesFor(await this.pricing.get(), quote);
     const total = quote + fees.buyerCents;
@@ -491,7 +494,7 @@ export class CommissionsService {
           platformFeeCents: fees.sellerCents,
           paymentFeeCents: fees.paymentCents,
           ...(c.form === 'HARD_COPY' && shipping
-            ? { shipName: shipping.name, shipStreet: shipping.street, shipCity: shipping.city, shipPostcode: shipping.postcode, shipCountry: shipping.country }
+            ? address
             : {}),
         },
       });

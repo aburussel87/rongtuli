@@ -1,3 +1,4 @@
+import type { Place } from '@/features/address/types';
 import type { ListingType } from '@/lib/types';
 
 export interface Fees {
@@ -46,8 +47,5 @@ export interface Quote {
 
 export interface ShippingAddress {
   name: string;
-  street: string;
-  city: string;
-  postcode: string;
-  country: string;
+  place: Place | null;
 }

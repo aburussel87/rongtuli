@@ -1,9 +1,9 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
-import { PageLoader } from '@/components/ui';
 import { useMe } from '@/lib/auth';
 import { CommissionList } from './commission-list';
 
@@ -13,7 +13,7 @@ export function MyCommissions() {
   useEffect(() => {
     if (!loading && !me) router.replace('/login?next=/commissions');
   }, [loading, me, router]);
-  if (!me) return <PageLoader />;
+  if (!me) return <PageSkeleton />;
   return (
     <div>
       <PageHeader

@@ -8,6 +8,7 @@ import '../../core/money.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../commissions/quote_form.dart' show inTaka;
 import 'data.dart';
@@ -22,6 +23,7 @@ class PackageManager extends ConsumerWidget {
     void edit(MyPackage? p) => showModal<void>(context, title: p == null ? 'New package' : 'Edit package', builder: (_) => _PackageForm(p));
     return Loaded(
       ref.watch(myPackagesProvider),
+      loader: const Skeleton(Shape.panel),
       retry: () => ref.invalidate(myPackagesProvider),
       builder: (List<MyPackage> list) => Panel(gap: 8, children: [
         Row(children: [Expanded(child: Text('Packages', style: context.title(20))), Button('Add', small: true, kind: Btn.soft, icon: const Ico(TIcons.plus, size: 15), onTap: () => edit(null))]),

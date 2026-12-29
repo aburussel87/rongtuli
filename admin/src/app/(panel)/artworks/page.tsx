@@ -48,7 +48,7 @@ export default function ArtworksPage() {
       <Filters>
         <SearchField label="Search artworks" placeholder="Search title or @artist" value={search} onChange={setSearch} />
       </Filters>
-      <ListView query={q}>
+      <ListView shape="tiles" query={q}>
         {(rows) => rows.length === 0 ? <NothingHere /> : (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {rows.map((a) => (

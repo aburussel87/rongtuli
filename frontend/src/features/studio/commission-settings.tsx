@@ -1,8 +1,9 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Busy, ErrorBox, Field, SectionLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field } from '@/components/ui';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
 import { get, patch } from '@/lib/api';
 import { useToast } from '@/lib/toast';
@@ -33,7 +34,7 @@ export function CommissionSettings() {
       void qc.invalidateQueries({ queryKey: ['me'] });
     },
   });
-  if (profile.isLoading) return <SectionLoader />;
+  if (profile.isLoading) return <Skeleton of="lines" />;
   if (!profile.data) return <ErrorBox error={profile.error} />;
   return (
     <form

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../core/nav.dart';
 import '../../core/theme/theme.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../artists/data.dart';
 
@@ -13,7 +14,7 @@ class OpenForCommissions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final artists = ref.watch(openArtistsProvider);
-    if (artists.isLoading && !artists.hasValue) return const SectionLoader(label: 'Loading artists');
+    if (artists.isLoading && !artists.hasValue) return const Padding(padding: EdgeInsets.only(bottom: 20), child: Skeleton(Shape.artists, label: 'Loading artists'));
     final list = artists.value ?? const [];
     if (list.isEmpty) return const SizedBox.shrink();
     return Padding(

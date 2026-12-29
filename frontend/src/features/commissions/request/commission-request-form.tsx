@@ -1,9 +1,10 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { BackLink, Empty, ErrorBox, Field, PageLoader } from '@/components/ui';
+import { BackLink, Empty, ErrorBox, Field } from '@/components/ui';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
 import { BriefField } from '@/features/posting/brief-field';
 import { daysTo, inDays } from '@/features/posting/days';
@@ -74,7 +75,7 @@ export function CommissionRequestForm({ username }: { username: string }) {
     },
   });
 
-  if (loading || info.isLoading) return <PageLoader />;
+  if (loading || info.isLoading) return <PageSkeleton />;
   if (info.error || !info.data) return <ErrorBox error={info.error ?? 'Artist not found'} />;
   const a = info.data;
   const pkg = a.packages.find((p) => p.id === packageId) ?? null;

@@ -1,6 +1,7 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import Link from 'next/link';
-import { BackLink, ErrorBox, PageLoader } from '@/components/ui';
+import { BackLink, ErrorBox } from '@/components/ui';
 import { OriginalTools } from '@/features/ownership/original-tools';
 import { TransferPanel } from '@/features/ownership/transfer-panel';
 import { ThreadView } from '@/features/messages/thread-view';
@@ -16,7 +17,7 @@ export function CommissionView({ id }: { id: string }) {
   const commission = useCommission(id);
   const { query: q, setModal } = commission;
 
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (q.error || !q.data) return <ErrorBox error={q.error ?? 'Not found'} />;
   const c = q.data;
   const isBuyer = c.role === 'buyer';

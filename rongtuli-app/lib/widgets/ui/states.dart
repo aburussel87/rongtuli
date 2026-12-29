@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/theme.dart';
-import '../loader/loader.dart';
 import '../motion/paint_pan.dart';
+import '../skeleton/skeleton.dart';
 import 'button.dart';
 import 'card.dart';
 
@@ -59,10 +59,10 @@ class ErrorBox extends StatelessWidget {
   }
 }
 
-/// Something that loads: the loader, then the thing, or what went wrong with a way to try again.
+/// Something that loads: its shape, then the thing, or what went wrong with a way to try again.
 /// While it loads again the old one stays.
 class Loaded<T> extends StatelessWidget {
-  const Loaded(this.value, {super.key, required this.builder, this.loader = const PageLoader(), this.retry, this.error});
+  const Loaded(this.value, {super.key, required this.builder, this.loader = const Skeleton(Shape.rows), this.retry, this.error});
   final AsyncValue<T> value;
   final Widget Function(T) builder;
   final Widget loader;

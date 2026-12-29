@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/nav.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/picture/picture.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../artists/artist_link.dart';
 import '../artists/data.dart';
@@ -23,7 +24,7 @@ class RightRail extends ConsumerWidget {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(spacing: 16, children: [
-        if ((suggestions.isLoading && !suggestions.hasValue) || (trending.isLoading && !trending.hasValue)) const SectionLoader(label: 'Loading suggestions'),
+        if ((suggestions.isLoading && !suggestions.hasValue) || (trending.isLoading && !trending.hasValue)) const Skeleton(Shape.panel, label: 'Loading suggestions'),
         if (artists.isNotEmpty)
           TulioCard(
             padding: const EdgeInsets.all(16),

@@ -1,8 +1,9 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Plus } from '@/components/icons';
-import { Busy, ErrorBox, Field, Modal, SectionLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field, Modal } from '@/components/ui';
 import { del, get, patch, post } from '@/lib/api';
 import { toPaisa, money } from '@/lib/format';
 import { useToast } from '@/lib/toast';
@@ -37,7 +38,7 @@ export function PackageManager() {
         </button>
       </div>
       <ErrorBox error={list.error} />
-      {list.isLoading && <SectionLoader />}
+      {list.isLoading && <Skeleton of="lines" />}
       {list.data?.length === 0 && <p className="text-sm text-muted">Add at least one package so buyers know what you offer.</p>}
       <ul className="space-y-2">
         {list.data?.map((p) => (

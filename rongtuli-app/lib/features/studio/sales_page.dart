@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/money.dart';
 import '../../core/nav.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../orders/data.dart';
 import 'data.dart';
@@ -63,6 +64,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
             const SizedBox(height: 16),
             Loaded(
               list,
+              loader: const Skeleton(Shape.table),
               retry: () => ref.invalidate(provider),
               builder: (list) => list.items.isEmpty
                   ? const Empty(title: 'No orders here', body: 'Orders matching this filter will show up here.')

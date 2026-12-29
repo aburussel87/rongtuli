@@ -1,9 +1,10 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRef } from 'react';
 import { PriceTag } from '@/components/price-tag';
-import { Busy, ErrorBox, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox } from '@/components/ui';
 import { get, post } from '@/lib/api';
 import { money, timeAgo } from '@/lib/format';
 import { cost, count } from '@/lib/pricing';
@@ -35,7 +36,7 @@ export function CreditsCard() {
       toast('Credits added', { tone: 'good' });
     },
   });
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <Skeleton of="panel" />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const { balance, packs, entries } = q.data;
   const perJob = pricing?.creditsPerApplication;

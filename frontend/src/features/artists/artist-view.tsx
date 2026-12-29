@@ -1,9 +1,11 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
+import { Skeleton } from '@/components/skeleton';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Brush, Images, Star, Tag, User } from '@/components/icons';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Empty, LoadMore, PageLoader, Tabs } from '@/components/ui';
+import { Empty, LoadMore, Tabs } from '@/components/ui';
 import { Masonry } from '@/features/artworks/masonry';
 import { ReportButton } from '@/features/reports/report-button';
 import { get, qs } from '@/lib/api';
@@ -31,7 +33,7 @@ export function ArtistView({ username }: { username: string }) {
     if (profile.data) document.title = `${profile.data.displayName} (@${profile.data.username}) · Tulio`;
   }, [profile.data]);
 
-  if (profile.isLoading) return <PageLoader />;
+  if (profile.isLoading) return <PageSkeleton />;
   const p = profile.data;
   if (!p) return <Empty title="Artist not found" action={<Link href="/explore" className="btn btn-primary">Explore art</Link>} />;
   const items = works.data?.pages.flatMap((x) => x.data) ?? [];
@@ -72,7 +74,7 @@ export function ArtistView({ username }: { username: string }) {
         <div className="order-1 min-w-0 lg:order-2">
           {(tab === 'works' || tab === 'for-sale') &&
             (works.isLoading ? (
-              <PageLoader />
+              <Skeleton of="cards" />
             ) : items.length === 0 ? (
               <Empty title={tab === 'for-sale' ? 'Nothing for sale right now' : 'No work posted yet'} />
             ) : (

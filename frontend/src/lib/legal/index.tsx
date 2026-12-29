@@ -199,13 +199,14 @@ export const LEGAL: Record<string, Policy> = {
             ['Messages and commission details', 'Let buyers and artists work together', 'The people in the conversation'],
             ['Activity status (active now, or when you were last active). Always on: it can’t be turned off', 'Let people know when you’re around to reply', 'Other signed-in members, in Messages'],
             ['Locked digital originals, fingerprints of their keys, and who owned them', 'Keep originals safe and show who owns them', 'Nobody can open the file but its owner and the people they let look. Owners’ names: the artist, the owners and our staff'],
-            ['Shipping address and order history', 'Deliver orders and handle returns', 'The seller and carrier for that order'],
+            ['Shipping address, its place on the map, and order history', 'Deliver orders and handle returns', 'The seller and carrier for that order'],
+            ['The address an artwork ships from', 'Arrange delivery', 'Only the artist and us. Everybody sees the area, such as “Mirpur, Dhaka North”'],
             ['Payment details', 'Take payment and pay out sellers', 'The payment provider handles them; we keep only a reference'],
             ['Device, IP address and usage data', 'Security, fixing bugs, improving the app', 'Us and our hosting providers'],
           ]}
         />
         <p>
-          <b>Sharing.</b> We share data only with service providers acting for us (payment, hosting, email), when the law requires it, or in a sale of the business with notice to you.
+          <b>Sharing.</b> We share data only with service providers acting for us (payment, hosting, email), when the law requires it, or in a sale of the business with notice to you. The address map comes from OpenStreetMap, which sees your IP address while the map is open. What you search or press on it is looked up by our servers, without your name.
         </p>
         <p>
           <b>Keeping data.</b> We keep account data while the account is open. If you close your account, we remove your profile and posts within 30 days, but keep order and payment

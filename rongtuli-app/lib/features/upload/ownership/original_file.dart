@@ -55,7 +55,7 @@ class _OriginalFileState extends ConsumerState<OriginalFile> {
         if (file != null && d.hasOriginal) Text('It takes the place of the stored original and gets a new key. The old key stops working.', style: context.text(12, colour: c.warnText)),
         Wrap(spacing: 8, runSpacing: 8, children: [
           Button(has ? 'Replace file' : 'Add the original file', small: true, kind: Btn.soft, onTap: _pick),
-          if (!has && d.files.isNotEmpty && !d.look.asIs) Button('Use my first picture', small: true, kind: Btn.ghost, onTap: () => _use(d.files.first)),
+          if (!has && d.files.isNotEmpty && !d.look.asIs) Button('Use my main picture', small: true, kind: Btn.ghost, onTap: () => _use(d.files.first)),
         ]),
       ]),
     );

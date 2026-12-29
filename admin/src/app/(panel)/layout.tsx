@@ -1,4 +1,5 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
@@ -9,7 +10,7 @@ import { SideFoot } from '@/components/layout/side-foot';
 import { SideNav } from '@/components/layout/side-nav';
 import { SidePanel } from '@/components/layout/side-panel';
 import { SiteMain } from '@/components/layout/site-main';
-import { Empty, PageLoader } from '@/components/ui';
+import { Empty } from '@/components/ui';
 import { useStaff } from '@/lib/auth';
 
 const NoAccess = () => (
@@ -33,7 +34,12 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
     // A temporary password must be replaced before anything else.
     else if (me?.mustChangePassword) router.replace(`/change-password?next=${encodeURIComponent(pathname)}`);
   }, [loading, me, router, pathname]);
-  if (!me || me.mustChangePassword) return <PageLoader />;
+  if (!me || me.mustChangePassword)
+    return (
+      <div className="mx-auto w-full max-w-[1400px] px-4 pt-6 sm:px-6">
+        <PageSkeleton />
+      </div>
+    );
   const section = sectionOf(pathname);
 
   return (

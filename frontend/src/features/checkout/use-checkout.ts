@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { api, ApiError, post } from '@/lib/api';
 import { useMe } from '@/lib/auth';
+import { useMyPlaces } from '@/features/address/use-places';
 import type { Quote, ShippingAddress } from './types';
 
 /** Prices the order (cart, or one listing for "Buy now"), applies a discount code and pays. */
@@ -17,7 +18,7 @@ export function useCheckout() {
   const [code, setCode] = useState('');
   const [applied, setApplied] = useState<string | undefined>();
   const [email, setEmail] = useState('');
-  const [ship, setShip] = useState<ShippingAddress>({ name: '', street: '', city: '', postcode: '', country: 'United States' });
+  const [ship, setShip] = useState<ShippingAddress>({ name: '', place: null });
 
   useEffect(() => {
     if (!loading && !me) router.replace(`/login?next=${encodeURIComponent(`/checkout${listing ? `?listing=${listing}` : ''}`)}`);
@@ -26,6 +27,12 @@ export function useCheckout() {
       setShip((s) => ({ ...s, name: s.name || me.displayName }));
     }
   }, [loading, me, router, listing, email]);
+
+  // Starts with the address of the last order.
+  const mine = useMyPlaces(!!me);
+  useEffect(() => {
+    if (mine.data?.to) setShip((s) => (s.place ? s : { name: mine.data.to!.name, place: mine.data.to!.place }));
+  }, [mine.data]);
 
   const quote = useQuery({
     queryKey: ['quote', listing, applied],
@@ -59,6 +66,7 @@ export function useCheckout() {
         },
       }),
     onSuccess: (r) => {
+      void qc.invalidateQueries({ queryKey: ['my-places'] });
       // Buying from the cart empties it: update the header badge now rather than after a refetch.
       if (!listing) qc.setQueryData(['counts'], (old: { cart: number } | undefined) => (old ? { ...old, cart: 0 } : old));
       void qc.invalidateQueries({ queryKey: ['cart'] });

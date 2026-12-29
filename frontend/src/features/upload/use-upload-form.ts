@@ -3,11 +3,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
+import { useMyPlaces } from '@/features/address/use-places';
 import { useKeyGate } from '@/features/keys/use-key-gate';
 import { api, get, post, upload } from '@/lib/api';
 import type { Plan } from '@/features/plan/types';
 import { useMe } from '@/lib/auth';
-import { IMAGE_TYPES, MAX_IMAGE_MB } from '@/lib/images';
+import { IMAGE_TYPES, MAX_IMAGE_MB, MAX_SUPPORTING } from '@/lib/images';
 import { useToast } from '@/lib/toast';
 import type { ArtworkDetail } from '@/lib/types';
 import { useArtworkCheck } from '@/lib/site-settings';
@@ -44,7 +45,12 @@ export function useUploadForm() {
     setAnswered(true);
     const digital = origin.madeHow === 'DIGITAL_BY_ME';
     // Hard copies are delivered and digital work changes owner: each has its own ways to sell.
-    setForm((f) => ({ ...f, ...origin, ...(digital ? { original: { ...f.original, on: false } } : { digital: { ...f.digital, on: false } }) }));
+    // Prints are only for digital work: a piece made by hand is sold as the original.
+    setForm((f) => ({
+      ...f,
+      ...origin,
+      ...(digital ? { original: { ...f.original, on: false } } : { digital: { ...f.digital, on: false }, prints: { ...f.prints, on: f.prints.on && f.madeHow === 'BY_HAND' } }),
+    }));
     setAsking(false);
     if (digital && !editId) setExplaining(true);
   };
@@ -54,6 +60,12 @@ export function useUploadForm() {
   const [artworkKey, setArtworkKey] = useState<{ written: string; next?: string } | null>(null);
 
   // Editing is always possible; new work needs room on the free plan, or a paid plan.
+  // New work is sent from where the last one was.
+  const places = useMyPlaces(!!me && !editId);
+  useEffect(() => {
+    const from = places.data?.from;
+    if (from) setForm((f) => (f.shipsFromPlace ? f : { ...f, shipsFromPlace: from }));
+  }, [places.data]);
   const plan = useQuery({ queryKey: ['plan'], queryFn: () => get<Plan>('/plan'), enabled: !!me && !editId });
 
   const existing = useQuery({
@@ -77,7 +89,10 @@ export function useUploadForm() {
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
   const set = <K extends keyof UploadFields>(k: K, v: UploadFields[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const existingImages = existing.data?.images ?? [];
+  /** Stored pictures after a change made here. The rest of the form stays as it was typed. */
+  const [changedImages, setChangedImages] = useState<ArtworkDetail['images'] | null>(null);
+  const existingImages = changedImages ?? existing.data?.images ?? [];
+  const room = Math.max(0, 1 + MAX_SUPPORTING - existingImages.length - files.length);
 
   const accept = (f: File) => {
     const problem = !IMAGE_TYPES.includes(f.type) ? `${f.name}: only JPG, PNG or WebP` : f.size > MAX_IMAGE_MB * 1024 * 1024 ? `${f.name} is larger than ${MAX_IMAGE_MB} MB` : null;
@@ -86,7 +101,8 @@ export function useUploadForm() {
   };
   const addFiles = (list: FileList | File[]) => {
     const accepted = Array.from(list).filter(accept);
-    setFiles((cur) => [...cur, ...accepted].slice(0, 8 - existingImages.length));
+    if (accepted.length > room) toast(`An artwork has one main picture and up to ${MAX_SUPPORTING} supporting pictures.`, { tone: 'bad' });
+    setFiles((cur) => [...cur, ...accepted.slice(0, room)]);
   };
   const setArtworkFile = (f: File) => {
     if (accept(f)) setFile(f);
@@ -138,6 +154,7 @@ export function useUploadForm() {
           for (const f of files) fd.append('images', (await pictureToSend(f, form.displayAsIs, locked ? LOCKED_SIZE : undefined)).blob, 'picture');
           art = await api<ArtworkDetail>(`/artworks/${art.id}/images`, { method: 'POST', body: fd });
           setFiles([]);
+          setChangedImages(art.images);
         }
         if (publish && art.status === 'DRAFT') {
           setBusy('Publishing…');
@@ -167,14 +184,22 @@ export function useUploadForm() {
     }
   }
 
-  const removeExisting = async (imageId: string) => {
+  const [changingImage, setChangingImage] = useState(false);
+  const changeStored = async (change: (path: string) => Promise<ArtworkDetail>, imageId: string) => {
+    setChangingImage(true);
     try {
-      await api(`/artworks/${editId}/images/${imageId}`, { method: 'DELETE' });
-      void existing.refetch();
+      const art = await change(`/artworks/${saved.current}/images/${imageId}`);
+      setChangedImages(art.images);
+      void qc.invalidateQueries({ queryKey: ['artwork-edit', art.id], refetchType: 'none' });
+      void qc.invalidateQueries({ queryKey: ['artwork', art.slug] });
+      void qc.invalidateQueries({ queryKey: ['my-artworks'] });
     } catch (e) {
       toast((e as Error).message, { tone: 'bad' });
     }
+    setChangingImage(false);
   };
+  const removeExisting = (imageId: string) => changeStored((path) => api<ArtworkDetail>(path, { method: 'DELETE' }), imageId);
+  const makeStoredMain = (imageId: string) => changeStored((path) => post<ArtworkDetail>(`${path}/cover`), imageId);
   /** Public, or on its way there. */
   const sent = existing.data?.status === 'PUBLISHED' || existing.data?.status === 'PENDING';
   const checked = !!existing.data?.approvedAt;
@@ -186,7 +211,7 @@ export function useUploadForm() {
     setArtworkKey(null);
     if (next) router.push(next);
   };
-  return { digital, locked, explaining, setExplaining, artworkKey, keySaved, keyGate, asking, setAsking, answer, answered, sent, checked, check, editId, loading, plan, existing, existingImages, form, set, setForm, files, setFiles, previews, addFiles, busy, save, removeExisting, artworkFile, setArtworkFile, dialog };
+  return { digital, locked, explaining, setExplaining, artworkKey, keySaved, keyGate, asking, setAsking, answer, answered, sent, checked, check, editId, loading, plan, existing, existingImages, form, set, setForm, files, setFiles, previews, addFiles, room, busy, save, removeExisting, makeStoredMain, changingImage, artworkFile, setArtworkFile, dialog };
 }
 
 export type UploadState = ReturnType<typeof useUploadForm>;

@@ -1,4 +1,5 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Bubble, Download, FileIcon, LinkIcon } from '@/components/icons';
@@ -70,7 +71,7 @@ export function ChatLibrary({ conversationId, onClose, onJump }: { conversationI
       <div className="min-h-[40vh] font-chat">
         <ErrorBox error={q.error} />
         {q.isLoading ? (
-          <SectionLoader />
+          <Skeleton of="lines" />
         ) : !items.length && !q.isError ? (
           <p className="py-16 text-center text-sm text-muted">{tab.empty}</p>
         ) : kind === 'media' ? (

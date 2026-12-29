@@ -42,7 +42,7 @@ export function PromotionsView() {
     <div>
       <PageHeader title="Promotions" note="Company ads wait here for approval. AI-generated art can’t be promoted." />
       <Tabs tabs={TABS} value={status} onChange={setStatus} />
-      <ListView query={q}>
+      <ListView shape="rows" query={q}>
         {(rows) =>
           rows.length ? (
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

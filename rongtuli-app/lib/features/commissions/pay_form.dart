@@ -20,7 +20,7 @@ class PayForm extends ConsumerStatefulWidget {
 }
 
 class _PayFormState extends ConsumerState<PayForm> with Acting {
-  late final _address = Address(input, name: widget.c.buyer?.displayName ?? '', country: 'Bangladesh');
+  late final _address = Address(input, name: widget.c.buyer?.displayName ?? '');
 
   Future<void> _pay() async {
     if (wrong(_address.problems)) return;

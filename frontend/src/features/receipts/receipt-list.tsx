@@ -1,9 +1,10 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Box, Brush, Coins, KeyIcon, Megaphone, Receipt, Star } from '@/components/icons';
 import { PageHeader } from '@/components/layout/page-header';
-import { Empty, ErrorBox, LoadMore, PageLoader } from '@/components/ui';
+import { Empty, ErrorBox, LoadMore } from '@/components/ui';
 import { get, qs } from '@/lib/api';
 import { date, money } from '@/lib/format';
 import { nextPage } from '@/lib/pagination';
@@ -21,7 +22,7 @@ export function ReceiptList() {
     getNextPageParam: nextPage,
   });
   const rows = q.data?.pages.flatMap((p) => p.data) ?? [];
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   return (
     <div>
       <PageHeader title="Receipts" note="Every payment, sale and change of owner. Each receipt is made new when you open it." icon={<Receipt size={22} />} />

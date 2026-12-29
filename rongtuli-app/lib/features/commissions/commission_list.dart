@@ -7,6 +7,7 @@ import '../../core/nav.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'data.dart';
 
@@ -31,6 +32,7 @@ List<Widget> commissionSlivers(BuildContext context, WidgetRef ref, {required bo
       SliverToBoxAdapter(
         child: Loaded(
           list,
+          loader: const Skeleton(Shape.rows),
           retry: () => ref.invalidate(provider),
           builder: (_) => Empty(
             title: 'Nothing here yet',

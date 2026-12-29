@@ -12,6 +12,7 @@ import '../../core/toasts.dart';
 import '../../layout/page_body.dart';
 import '../../layout/page_header.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 
 typedef _Notice = ({String id, String text, String? link, bool read, DateTime at});
@@ -60,7 +61,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         child: PageHeader(title: 'Notifications', icon: TIcons.bell, action: items.any((n) => !n.read) ? Button('Mark all read', small: true, kind: Btn.soft, busy: _busy, onTap: _readAll) : null),
       ),
       if (!notices.hasValue)
-        SliverToBoxAdapter(child: Loaded(notices, builder: (_) => const SizedBox(), retry: () => ref.invalidate(_noticesProvider)))
+        SliverToBoxAdapter(child: Loaded(notices, loader: const Skeleton(Shape.rows), builder: (_) => const SizedBox(), retry: () => ref.invalidate(_noticesProvider)))
       else if (items.isEmpty)
         SliverToBoxAdapter(
             child: Empty(title: "You're all caught up", body: 'Sales, commission updates, follows, likes and comments show up here.', action: Button('Back to feed', onTap: () => context.open('/'))))

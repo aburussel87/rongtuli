@@ -4,6 +4,7 @@ import '../../core/data/json.dart';
 import '../../core/data/paged.dart';
 import '../../core/providers.dart';
 import '../../widgets/ui/pill.dart';
+import '../address/data.dart';
 import '../artworks/models.dart';
 import '../disputes/data.dart';
 
@@ -57,6 +58,7 @@ class Order {
         contactEmail = j['contactEmail'] as String? ?? '',
         shipName = j['shipName'] as String?,
         shipLines = [j['shipStreet'] as String?, [j['shipCity'], j['shipPostcode']].nonNulls.join(' '), j['shipCountry'] as String?].nonNulls.where((line) => line.isNotEmpty).toList(),
+        shipPin = Place.maybeOf(j['shipPlace'])?.pin,
         carrier = j['carrier'] as String?,
         trackingNumber = j['trackingNumber'] as String?,
         shippedAt = dateOf(j['shippedAt']),
@@ -87,6 +89,7 @@ class Order {
   final int platformFeeCents, payoutCents;
   final String? shipName, carrier, trackingNumber;
   final List<String> shipLines;
+  final Point? shipPin;
 
   /// `autoConfirmAt`: when silence counts as the buyer confirming.
   final DateTime? shippedAt, autoConfirmAt;

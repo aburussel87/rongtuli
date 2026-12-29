@@ -1,9 +1,10 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { PageHeader, StatusPill } from '@/components/admin';
 import { Bubble } from '@/components/icons';
-import { BackLink, ErrorBox, PageLoader } from '@/components/ui';
+import { BackLink, ErrorBox } from '@/components/ui';
 import { get } from '@/lib/api';
 import { can, useStaff } from '@/lib/auth';
 import { dateTime, money } from '@/lib/format';
@@ -19,7 +20,7 @@ export function CaseView({ id }: { id: string }) {
   const { me } = useStaff();
   const [chat, setChat] = useState(false);
   const q = useQuery({ queryKey: ['dispute', id], queryFn: () => get<StaffCase>(`/disputes/${id}`) });
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const c = q.data;
   const open = c.status === 'OPEN';

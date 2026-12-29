@@ -1,9 +1,10 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Picture } from '@/components/picture';
-import { ErrorBox, PageLoader } from '@/components/ui';
+import { ErrorBox } from '@/components/ui';
 import { get } from '@/lib/api';
 import type { ArtworkDetail } from '@/lib/types';
 import { StepTrail } from '@/components/painted/step-trail';
@@ -35,7 +36,7 @@ export function SentView({ slug }: { slug: string }) {
     // News comes over the live connection; this is for when there is none.
     refetchInterval: (query) => (query.state.data?.status === 'PENDING' ? (query.state.data.waitingFor === 'AI' ? 4000 : 30_000) : false),
   });
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const art = q.data;
   if (!art.isOwner) return <p>You can only see this for your own work.</p>;

@@ -1,9 +1,10 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { AuthCard } from '@/components/layout/auth-card';
-import { Busy, ErrorBox, Field, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field } from '@/components/ui';
 import { post } from '@/lib/api';
 import { useStaff, type Staff } from '@/lib/auth';
 
@@ -67,7 +68,7 @@ function Login() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<PageLoader />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Login />
     </Suspense>
   );

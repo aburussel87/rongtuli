@@ -1,10 +1,11 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { AuthCard } from '@/components/layout/auth-card';
-import { Busy, ErrorBox, Field, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field } from '@/components/ui';
 import { post } from '@/lib/api';
 import { useLogout, useStaff, type Staff } from '@/lib/auth';
 
@@ -45,7 +46,7 @@ function ChangePassword() {
     },
   });
 
-  if (!me) return <PageLoader />;
+  if (!me) return <PageSkeleton />;
   const forced = me.mustChangePassword;
   const hint = form.newPassword ? problem(form.newPassword, me.username) : null;
 
@@ -100,7 +101,7 @@ function ChangePassword() {
 
 export default function ChangePasswordPage() {
   return (
-    <Suspense fallback={<PageLoader />}>
+    <Suspense fallback={<PageSkeleton />}>
       <ChangePassword />
     </Suspense>
   );

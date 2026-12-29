@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/save_file.dart';
 import '../../layout/page_body.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'data.dart';
 import 'receipt_paper.dart';
@@ -35,6 +36,7 @@ class _ReceiptPageState extends ConsumerState<ReceiptPage> with Acting {
           const SizedBox(height: 16),
           Loaded(
             ref.watch(receiptProvider(_path)),
+            loader: const Skeleton(Shape.sheet),
             retry: () => ref.invalidate(receiptProvider(_path)),
             builder: (Receipt r) => Stacked(gap: 8, [
               ReceiptPrinter(id: widget.id, child: ReceiptPaper(r)),

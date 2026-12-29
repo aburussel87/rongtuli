@@ -11,6 +11,7 @@ import '../../core/session.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../core/uuid.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../auth/gate.dart';
 import '../ownership/ownership_steps.dart';
@@ -31,7 +32,7 @@ class CheckoutPage extends ConsumerStatefulWidget {
 class _CheckoutPageState extends ConsumerState<CheckoutPage> with Acting {
   late final _me = ref.read(meProvider)!;
   late final _email = input(_me.email), _code = input();
-  late final _address = Address(input, name: _me.displayName, country: 'United States');
+  late final _address = Address(input, name: _me.displayName);
 
   /// One per visit to this page: a second press, or a retry after a dropped connection, uses it again, so the
   /// server answers with the first payment instead of charging twice.
@@ -111,6 +112,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> with Acting {
     return CheckoutShell(
       child: Loaded(
         _quote,
+        loader: const Skeleton(Shape.order),
         error: (e) => Empty(title: "We couldn't start checkout", body: '$e', action: Button('Back to cart', onTap: () => context.go('/cart'))),
         builder: (Quote q) => TwoColumns(
           sideWidth: 380,

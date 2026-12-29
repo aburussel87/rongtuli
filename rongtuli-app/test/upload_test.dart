@@ -1,10 +1,14 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tulio/core/files.dart';
+import 'package:tulio/core/session.dart';
 import 'package:tulio/core/site_settings.dart';
+import 'package:tulio/features/address/data.dart';
 import 'package:tulio/features/artworks/picture_look.dart';
 import 'package:tulio/features/profile/placement.dart';
 import 'package:tulio/features/upload/draft.dart';
+import 'package:tulio/features/upload/preview/as_visitors_see.dart';
 import 'package:tulio/widgets/painted/scenes.dart';
 
 void main() {
@@ -46,6 +50,58 @@ void main() {
       expect((ready().locked, ready().side), (false, 2000));
       // Public since before originals were locked: it stays as it was.
       expect(() => (ready()..byHand = false..published = true).check(publish: true), returnsNormally);
+    });
+
+    test('can be looked at as visitors will see it, also when it is half filled in', () {
+      final me = Me.fromJson({'id': 'm', 'username': 'ana', 'displayName': 'Ana', 'email': 'a@b.c'});
+      final empty = asVisitorsSee(ArtworkDraft(), me: me);
+      expect((empty.art.title, empty.art.listings.length, empty.missing.length), ('Your title', 0, 0));
+      final d = ready()
+        ..byHand = false
+        ..sellsDigital = true
+        ..sellsPrints = true
+        ..digitalPrice.text = '2500';
+      final (:art, :missing) = asVisitorsSee(d, me: me);
+      expect((art.title, art.isOwner, art.original?.isMine), ('Dusk', false, false));
+      expect([for (final l in art.listings) (l.type, l.priceCents)], [('DIGITAL', 250000)]);
+      expect(missing.single, contains('Giclée print, A3'));
+    });
+
+    test('has a main picture and four supporting ones', () {
+      PickedFile picture(int n) => (name: '$n.png', bytes: Uint8List(n));
+      final d = ready()..files = [for (var n = 1; n <= 4; n++) picture(n)];
+      expect(d.room, 1);
+      final third = d.files[2];
+      d.makeMain(third);
+      expect([for (final f in d.files) f.name], ['3.png', '1.png', '2.png', '4.png']);
+      expect((d..files = [for (var n = 1; n <= 8; n++) picture(n)]).room, 0);
+    });
+
+    test('ships from an address', () {
+      final divisions = [
+        Division.fromJson({
+          'division': 'Dhaka',
+          'districts': [
+            {'name': 'Dhaka North', 'city': true, 'lat': 23.81, 'lng': 90.39, 'areas': [for (final (i, name) in ['Mirpur', 'Kafrul', 'Pallabi', 'Rupnagar'].indexed) {'name': name, 'lat': 23.804 + i / 100, 'lng': 90.365}]},
+            {'name': 'Dhaka (outside the city)', 'city': false, 'lat': 23.7, 'lng': 90.4, 'areas': [{'name': 'Savar', 'lat': 23.858, 'lng': 90.267}]},
+          ],
+        }),
+      ];
+      final a = AddressDraft(divisions, null);
+      expect(a.missing(line1: '', postcode: ''), 'Choose a division');
+      a.choose(division: 'Dhaka', district: 'Dhaka North', area: 'Mirpur');
+      expect(a.missing(line1: 'Road 3', postcode: '12'), 'A postcode has 4 digits');
+      a.pin = (lat: 23.805, lng: 90.366);
+      expect(a.choose(division: 'Dhaka', district: 'Dhaka North', area: 'Mirpur', at: (lat: 23.804, lng: 90.365)), isTrue);
+      final place = a.placeOf(house: '12', line1: ' Road 3 ', line2: '', postcode: '1216');
+      expect(place.lines, ['House 12, Road 3', 'Mirpur, Dhaka North 1216']);
+      expect((ready()..shipsFromPlace = place).toJson()['shipsFromPlace'], {'division': 'Dhaka', 'district': 'Dhaka North', 'area': 'Mirpur', 'house': '12', 'line1': 'Road 3', 'postcode': '1216', 'lat': 23.805, 'lng': 90.366});
+      // A pin in Mirpur is not in Savar, and there are no house numbers there.
+      expect(a.choose(division: 'Dhaka', district: 'Dhaka (outside the city)', area: 'Savar', at: (lat: 23.858, lng: 90.267)), isFalse);
+      expect(a.pin, isNull);
+      expect(a.placeOf(house: '12', line1: 'Road 3', line2: '', postcode: '').lines, ['Road 3', 'Savar, Dhaka']);
+      // Text from an older version stays until an address is chosen.
+      expect((ready()..shipsFrom = 'Oslo').toJson()['shipsFrom'], 'Oslo');
     });
 
     test('says how it was made', () {

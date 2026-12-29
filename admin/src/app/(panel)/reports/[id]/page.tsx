@@ -1,11 +1,12 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { can, useStaff } from '@/lib/auth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { NoteDialog, PageHeader, StatusPill } from '@/components/admin';
-import { BackLink, ErrorBox, Field, PageLoader } from '@/components/ui';
+import { BackLink, ErrorBox, Field } from '@/components/ui';
 import { get, post } from '@/lib/api';
 import { dateTime, humanize, REASON_LABEL, SITE_URL } from '@/lib/format';
 import { useToast } from '@/lib/toast';
@@ -57,7 +58,7 @@ export default function ReportPage() {
     },
   });
 
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const r = q.data;
   const chosen = ACTIONS.find((a) => a.value === action);

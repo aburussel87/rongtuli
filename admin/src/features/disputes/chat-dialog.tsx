@@ -1,7 +1,8 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { FileIcon } from '@/components/icons';
-import { Avatar, Busy, ErrorBox, Modal, PageLoader } from '@/components/ui';
+import { Avatar, Busy, ErrorBox, Modal } from '@/components/ui';
 import { get, qs } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 import type { Person } from '@/lib/types';
@@ -32,7 +33,7 @@ export function ChatDialog({ conversationId, onClose }: { conversationId: string
   return (
     <Modal open onClose={onClose} title="Their chat" wide>
       <ErrorBox error={q.error} />
-      {q.isLoading && <PageLoader />}
+      {q.isLoading && <Skeleton of="bubbles" />}
       {q.hasNextPage && (
         <button className="btn btn-soft btn-sm mx-auto mb-4 flex" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
           <Busy on={q.isFetchingNextPage}>Earlier messages</Busy>

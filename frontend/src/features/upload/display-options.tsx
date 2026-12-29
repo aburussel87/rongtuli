@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CustomPicture } from './custom-picture';
 import { PicturePreview } from './picture-preview';
 import { PRESETS, presetOf, validSize, type PictureSettings } from './picture-settings';
+import { VisitorPreview } from './preview/visitor-preview';
 import type { UploadState } from './use-upload-form';
 
 /** Size, compression, watermark and free download of the pictures visitors see. The artist's original is never sent. */
@@ -27,9 +28,12 @@ export function DisplayOptions({ upload }: { upload: UploadState }) {
   return (
     <fieldset className="space-y-4 rounded-2xl bg-surface p-4 shadow-[var(--shadow-soft)]">
       <legend className="sr-only">How visitors see it</legend>
-      <div>
-        <h2 className="text-sm font-bold">How visitors see it</h2>
-        <p className="text-xs text-muted">{locked ? 'Visitors get a small copy. The original stays locked.' : 'Visitors get a copy made with these settings. You can change them any time.'}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-sm font-bold">How visitors see it</h2>
+          <p className="text-xs text-muted">{locked ? 'Visitors get a small copy. The original stays locked.' : 'Visitors get a copy made with these settings. You can change them any time.'}</p>
+        </div>
+        <VisitorPreview upload={upload} />
       </div>
       <label className={`flex cursor-pointer items-start gap-3 rounded-2xl p-3 transition ${form.displayAsIs ? 'bg-primary-soft ring-2 ring-primary' : 'ring-1 ring-line hover:bg-surface-2'}`}>
         <input type="checkbox" role="switch" className="mt-0.5 h-4 w-4 accent-primary" checked={form.displayAsIs} onChange={(e) => change({ displayAsIs: e.target.checked, ...(validSize(form.displaySize) ? {} : PRESETS[1].settings) })} />

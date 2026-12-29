@@ -10,6 +10,7 @@ import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../layout/page_header.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../plan/check_list.dart';
 import '../plan/data.dart';
@@ -23,7 +24,7 @@ class PricingPage extends ConsumerWidget {
         onRefresh: () => ref.refresh(pricingProvider.future),
         child: Stacked(gap: 0, [
           const PageHeader(title: 'Pricing', note: 'What Tulio costs. All prices are in Bangladeshi taka.'),
-          Loaded(ref.watch(pricingProvider), retry: () => ref.invalidate(pricingProvider), builder: (Pricing p) => _prices(context, p)),
+          Loaded(ref.watch(pricingProvider), loader: const Skeleton(Shape.panels), retry: () => ref.invalidate(pricingProvider), builder: (Pricing p) => _prices(context, p)),
         ]),
       );
 

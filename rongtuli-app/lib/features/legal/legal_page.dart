@@ -7,6 +7,7 @@ import '../../core/pricing.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../pages/missing_page.dart';
 import 'policies.dart';
@@ -22,7 +23,7 @@ class LegalPage extends ConsumerWidget {
     if (page == null) return const MissingPage();
     final c = context.c;
     final text = switch (page.priced) {
-      final write? => Loaded(ref.watch(pricingProvider), retry: () => ref.invalidate(pricingProvider), builder: (Pricing p) => _Body(write(p))),
+      final write? => Loaded(ref.watch(pricingProvider), loader: const Skeleton(Shape.text), retry: () => ref.invalidate(pricingProvider), builder: (Pricing p) => _Body(write(p))),
       null => _Body(page.body),
     };
     final article = Align(

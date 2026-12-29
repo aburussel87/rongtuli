@@ -13,6 +13,7 @@ import '../../core/toasts.dart';
 import '../../core/vault/account_keys.dart';
 import '../../widgets/painted/step_trail.dart';
 import '../../widgets/ui/ui.dart';
+import '../address/data.dart' show myPlaces;
 import '../artworks/data.dart';
 import '../artworks/models.dart';
 import '../auth/gate.dart';
@@ -58,6 +59,19 @@ class _UploadFormState extends ConsumerState<UploadForm> with Acting {
   /// New work starts with the questions about how it was made.
   late bool _asking = widget.existing == null, _answered = widget.existing != null;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.existing == null) _lastPlace();
+  }
+
+  /// New work is sent from where the last one was. Without it the form is simply empty.
+  Future<void> _lastPlace() async {
+    final d = widget.d;
+    final from = await myPlaces(ref).then((m) => m.from, onError: (_) => null);
+    if (mounted && from != null && d.shipsFromPlace == null) d.set(() => d.shipsFromPlace = from);
+  }
+
   void _say(String step) {
     if (mounted) setState(() => _step = step);
   }
@@ -93,7 +107,10 @@ class _UploadFormState extends ConsumerState<UploadForm> with Acting {
       _say('Uploading ${count(d.files.length, 'image')}…');
       final parts = [for (final f in d.files) partOf('images', (await copyToSend(f, asIs: d.look.asIs, side: d.side)).file)];
       art = await api.form<Json>('/artworks/$id/images', files: parts, onProgress: (done) => _say('Uploading ${count(parts.length, 'image')}… ${(done * 100).round()}%'));
-      d.set(() => d.files = const []);
+      d.set(() {
+        d.files = const [];
+        d.images = _imagesOf(art);
+      });
     }
     if (publish && art['status'] == 'DRAFT') {
       _say('Publishing…');
@@ -147,6 +164,13 @@ class _UploadFormState extends ConsumerState<UploadForm> with Acting {
         d.set(() => d.images = [for (final i in d.images) if (i.id != imageId) i]);
       });
 
+  Future<void> _makeMain(String imageId) => act(what: 'main', changes: ['artworks'], () async {
+        final art = await ref.read(apiProvider).post<Json>('/artworks/$_id/images/$imageId/cover');
+        widget.d.set(() => widget.d.images = _imagesOf(art));
+      });
+
+  static List<ArtImage> _imagesOf(Json art) => listOf(art['images'], ArtImage.fromJson);
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: widget.d,
@@ -160,6 +184,8 @@ class _UploadFormState extends ConsumerState<UploadForm> with Acting {
               onCancel: _answered ? () => setState(() => _asking = false) : null,
               onDone: ({required byHand, required ai}) {
                 d.set(() {
+                  // Prints are only for digital work: a piece made by hand is sold as the original.
+                  if (byHand && !d.byHand) d.sellsPrints = false;
                   d.byHand = byHand;
                   d.ai = ai;
                   byHand ? d.sellsDigital = false : d.sellsOriginal = false;
@@ -172,12 +198,12 @@ class _UploadFormState extends ConsumerState<UploadForm> with Acting {
               },
             );
           }
-          final pictures = ImagePanel(d, onRemove: _remove);
+          final pictures = ImagePanel(d, onRemove: busy ? null : _remove, onMain: busy ? null : _makeMain);
           final fields = Stacked([
             DetailFields(d),
             if (d.locked) OriginalFile(d, onExplain: () => showOwnership(context)),
             SaleOptions(d),
-            DisplayOptions(d),
+            DisplayOptions(d, existing: widget.existing),
             PublishOptions(d),
             Row(spacing: 12, children: [
               Expanded(child: Button(doing('publish') ? (_step ?? 'Saving…') : (_sent ? 'Save changes' : check.button), height: 48, wide: true, busy: doing('publish'), onTap: busy ? null : () => _save(publish: true))),

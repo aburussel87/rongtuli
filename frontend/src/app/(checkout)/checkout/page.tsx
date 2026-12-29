@@ -1,10 +1,10 @@
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { Suspense } from 'react';
-import { PageLoader } from '@/components/ui';
 import { CheckoutForm } from '@/features/checkout/checkout-form';
 
 export default function CheckoutPage() {
   return (
-    <Suspense fallback={<PageLoader />}>
+    <Suspense fallback={<PageSkeleton />}>
       <CheckoutForm />
     </Suspense>
   );

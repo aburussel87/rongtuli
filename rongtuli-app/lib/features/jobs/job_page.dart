@@ -13,6 +13,7 @@ import '../../core/theme/theme.dart';
 import '../../core/toasts.dart';
 import '../../layout/nav_links.dart';
 import '../../layout/page_body.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../protect/deal_here.dart';
 import '../reports/report_button.dart';
@@ -39,7 +40,7 @@ class JobPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => PageBody.of(
         onRefresh: () => ref.refresh(jobProvider(id).future),
-        child: Loaded(ref.watch(jobProvider(id)), retry: () => ref.invalidate(jobProvider(id)), builder: (JobDetail job) => _job(context, ref, job)),
+        child: Loaded(ref.watch(jobProvider(id)), loader: const Skeleton(Shape.detail), retry: () => ref.invalidate(jobProvider(id)), builder: (JobDetail job) => _job(context, ref, job)),
       );
 
   Widget _job(BuildContext context, WidgetRef ref, JobDetail job) {

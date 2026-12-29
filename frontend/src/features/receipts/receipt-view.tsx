@@ -1,7 +1,8 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Printer } from '@/components/icons';
-import { BackLink, ErrorBox, PageLoader } from '@/components/ui';
+import { BackLink, ErrorBox } from '@/components/ui';
 import { get } from '@/lib/api';
 import { Invoice, printInvoice } from './invoice';
 import { ReceiptPaper } from './receipt-paper';
@@ -12,7 +13,7 @@ export function ReceiptView({ kind, id }: { kind: ReceiptKind; id: string }) {
   const path = `/receipts/${kind}/${id}`;
   // Made new for every look: never from what this page had before.
   const q = useQuery({ queryKey: ['receipt', kind, id], queryFn: () => get<Receipt>(path), gcTime: 0, refetchOnWindowFocus: false });
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error ?? 'Not found'} />;
   return (
     <div>

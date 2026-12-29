@@ -4,7 +4,8 @@ import { Ring } from './ring';
 import { Spinner } from './spinner';
 
 /*
- * Every loading state of the site and the admin panel comes from this folder:
+ * Small waits: a button that works, more of a list, a file. Pages and lists show their shape instead:
+ * components/skeleton.
  *   ring.tsx     the turning ring          spinner.tsx  the small one for buttons
  *   loader.css   how it looks and moves    index.tsx    the sizes and places they are used in
  * Edit it in frontend/ only. The admin panel copies it (admin/scripts/sync-shared.ts).
@@ -16,15 +17,6 @@ export function Loader({ size = 'md', label = 'Loading' }: { size?: 'sm' | 'md';
     <span role="status" aria-label={label} className={`loader-in block text-primary ${size === 'sm' ? 'h-7 w-7' : 'h-11 w-11'}`}>
       <Ring />
     </span>
-  );
-}
-
-/** While a whole page, or its main list, is loading. */
-export function PageLoader() {
-  return (
-    <div className="flex min-h-[40vh] items-center justify-center">
-      <Loader />
-    </div>
   );
 }
 

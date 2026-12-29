@@ -3,8 +3,8 @@ import { Plus, Trash } from '@/components/icons';
 import { emptyPrint, type PrintRow } from './form-state';
 import type { UploadState } from './use-upload-form';
 
-/** One row per print size, up to four. */
-export function PrintRows({ form, set }: Pick<UploadState, 'form' | 'set'>) {
+/** One row per print size, up to four. `more`: sizes can be added. */
+export function PrintRows({ form, set, more }: Pick<UploadState, 'form' | 'set'> & { more: boolean }) {
   return (
     <div className="space-y-3">
       {form.prints.rows.map((r, i) => {
@@ -42,7 +42,7 @@ export function PrintRows({ form, set }: Pick<UploadState, 'form' | 'set'>) {
           </div>
         );
       })}
-      {form.prints.rows.length < 4 && (
+      {more && form.prints.rows.length < 4 && (
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => set('prints', { ...form.prints, rows: [...form.prints.rows, { ...emptyPrint(), name: 'Giclée print, A2' }] })}>
           <Plus size={16} /> Add a size
         </button>

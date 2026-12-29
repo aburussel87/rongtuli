@@ -17,7 +17,8 @@ export function Modal({
   onClose: () => void;
   title: string;
   children: ReactNode;
-  wide?: boolean;
+  /** `page`: room for a whole page. */
+  wide?: boolean | 'page';
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -53,7 +54,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`card animate-sheet-up sm:animate-[rise_0.25s_ease-out] max-h-[92vh] w-full overflow-y-auto rounded-b-none p-5 sm:rounded-b-[var(--radius-card)] sm:p-6 ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}
+        className={`card animate-sheet-up sm:animate-[rise_0.25s_ease-out] max-h-[92vh] w-full overflow-y-auto rounded-b-none p-5 sm:rounded-b-[var(--radius-card)] sm:p-6 ${wide === 'page' ? 'sm:max-w-6xl' : wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="h2">{title}</h2>

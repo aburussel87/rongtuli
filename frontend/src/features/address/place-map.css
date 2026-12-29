@@ -1,0 +1,26 @@
+.place-map {
+  position: relative;
+  isolation: isolate;
+  height: 15rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--color-surface-2);
+}
+@media (min-width: 640px) {
+  .place-map {
+    height: 18rem;
+  }
+}
+.place-map .leaflet-container {
+  height: 100%;
+  background: inherit;
+  font: inherit;
+  cursor: crosshair;
+}
+.place-map .place-pin {
+  color: var(--color-primary);
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.35));
+}
+.place-map .leaflet-control-attribution {
+  font-size: 10px;
+}

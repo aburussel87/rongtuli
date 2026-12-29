@@ -10,7 +10,9 @@ import { StorageService } from '../storage/storage.service';
 import { displayOf, imageOptions, MAX_SIDE, renditionOf, type Display, type DisplaySettings } from './display';
 import { pictureUrl } from './picture-url';
 
-const MAX_IMAGES = 8;
+/** Next to the main picture, which is the first one. */
+const MAX_SUPPORTING = 4;
+const MAX_IMAGES = 1 + MAX_SUPPORTING;
 /** Of work with a locked original we only ever get a small copy. */
 const LOCKED_MAX_SIDE = 1200;
 /** Prepared pictures above this are compressed after all, so pages stay quick. */
@@ -37,7 +39,7 @@ export class ArtworkPicturesService {
     const { artwork, display, open } = await this.load(artworkId);
     const maxSide = artwork.original ? LOCKED_MAX_SIDE : MAX_SIDE;
     const count = artwork.images.length;
-    if (count + files.length > MAX_IMAGES) throw new BadRequestException(`An artwork can have at most ${MAX_IMAGES} images`);
+    if (count + files.length > MAX_IMAGES) throw new BadRequestException(`An artwork has one main picture and at most ${MAX_SUPPORTING} supporting pictures. Remove some first.`);
     const position = Math.max(-1, ...artwork.images.map((i) => i.position)) + 1;
 
     for (const [i, file] of files.entries()) {

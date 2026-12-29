@@ -1,4 +1,5 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { DealHere } from '@/features/protect/deal-here';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -116,11 +117,7 @@ export function ThreadView({ id, backHref, showCommission = false }: { id: strin
       <DealHere className="shrink-0 border-b border-line bg-surface px-3 py-1.5 text-center" />
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div ref={scroll.box} onScroll={scroll.onScroll} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-page px-3 py-4 sm:px-5" tabIndex={-1}>
-          {thread.isLoading && (
-            <div className="grid h-full place-items-center">
-              <Loader />
-            </div>
-          )}
+          {thread.isLoading && <Skeleton of="bubbles" />}
           <ErrorBox error={thread.error} />
           {scroll.loadingOlder && (
             <div className="flex justify-center">

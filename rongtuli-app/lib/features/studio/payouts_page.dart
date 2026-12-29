@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/money.dart';
 import '../../core/nav.dart';
 import '../../core/theme/screen.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'data.dart';
 import 'studio_body.dart';
@@ -24,7 +25,7 @@ class PayoutsPage extends ConsumerWidget {
       note: 'Buyers pay first and Tulio holds the money. It is released to you when the buyer confirms, or when they stay silent long enough. [How Tulio Protect works](/legal/protect)',
       onRefresh: () => ref.refresh(payoutsProvider.future),
       slivers: [
-        SliverToBoxAdapter(child: Loaded(list, retry: () => ref.invalidate(payoutsProvider), builder: (Paged<Payout> list) => _payouts(context, list))),
+        SliverToBoxAdapter(child: Loaded(list, loader: const Skeleton.of([Shape.stats, Shape.table]), retry: () => ref.invalidate(payoutsProvider), builder: (Paged<Payout> list) => _payouts(context, list))),
         LoadMore(list: list.value, onMore: ref.read(payoutsProvider.notifier).loadMore),
       ],
     );

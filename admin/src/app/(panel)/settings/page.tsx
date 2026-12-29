@@ -1,8 +1,9 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/admin';
-import { Busy, ErrorBox, Field, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field } from '@/components/ui';
 import { get, put } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 
@@ -19,7 +20,7 @@ export default function AnnouncementPage() {
       void qc.invalidateQueries({ queryKey: ['settings'] });
     },
   });
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error} />;
   return (
     <div>

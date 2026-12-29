@@ -13,10 +13,12 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { OrderStatus } from '@prisma/client';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import { PlaceDto } from '../../places/dto/place.dto';
 import { lower, singleLine, trimOrUndefined } from '../../common/utils/string';
 
 export class CartAddDto {
@@ -47,6 +49,8 @@ export class CheckoutItemDto {
   quantity!: number;
 }
 
+const typed = (a: ShippingAddressDto) => !a.place;
+
 export class ShippingAddressDto {
   @Transform(singleLine)
   @IsString()
@@ -54,29 +58,39 @@ export class ShippingAddressDto {
   @MaxLength(100)
   name!: string;
 
+  @ValidateIf(typed)
   @Transform(singleLine)
   @IsString()
   @MinLength(3)
   @MaxLength(200)
-  street!: string;
+  street?: string;
 
+  @ValidateIf(typed)
   @Transform(singleLine)
   @IsString()
   @MinLength(1)
   @MaxLength(100)
-  city!: string;
+  city?: string;
 
+  @ValidateIf(typed)
   @Transform(singleLine)
   @IsString()
   @MinLength(2)
   @MaxLength(20)
-  postcode!: string;
+  postcode?: string;
 
+  @ValidateIf(typed)
   @Transform(singleLine)
   @IsString()
   @MinLength(2)
   @MaxLength(60)
-  country!: string;
+  country?: string;
+
+  /** Chosen step by step or on the map. The four above are for older apps, which send text. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlaceDto)
+  place?: PlaceDto;
 }
 
 export class QuoteDto {

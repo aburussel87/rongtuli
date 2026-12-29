@@ -8,6 +8,7 @@ import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../artworks/masonry.dart';
 import '../reports/report_button.dart';
@@ -35,7 +36,8 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     final profile = ref.watch(provider);
     if (!profile.hasValue) {
       return PageBody.of(
-        child: Loaded(profile, builder: (_) => const SizedBox(), retry: () => ref.invalidate(provider), error: (e) => e is ApiError && e.status == 404 ? Empty(title: 'Artist not found', action: Button('Explore art', onTap: () => context.open('/explore'))) : Empty(title: "This didn't load", body: '$e', action: Button('Try again', onTap: () => ref.invalidate(provider)))),
+        flush: !profile.hasError,
+        child: Loaded(profile, loader: const Skeleton(Shape.profile), builder: (_) => const SizedBox(), retry: () => ref.invalidate(provider), error: (e) => e is ApiError && e.status == 404 ? Empty(title: 'Artist not found', action: Button('Explore art', onTap: () => context.open('/explore'))) : Empty(title: "This didn't load", body: '$e', action: Button('Try again', onTap: () => ref.invalidate(provider)))),
       );
     }
     final p = profile.requireValue;
@@ -87,7 +89,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
       case _Tab.works || _Tab.sale:
         final provider = profileWorksProvider((username: p.username, tab: _tab == _Tab.sale ? 'for-sale' : 'works'));
         final works = ref.watch(provider);
-        if (!works.hasValue) return [one(Loaded(works, builder: (_) => const SizedBox(), retry: () => ref.invalidate(provider)))];
+        if (!works.hasValue) return [one(Loaded(works, loader: const Skeleton(Shape.cards), builder: (_) => const SizedBox(), retry: () => ref.invalidate(provider)))];
         final items = works.requireValue.items;
         if (items.isEmpty) return [one(Empty(title: _tab == _Tab.sale ? 'Nothing for sale right now' : 'No work posted yet'))];
         return [Masonry(items: items, showArtist: false, priceOnImage: true), LoadMore(list: works.value, onMore: ref.read(provider.notifier).loadMore)];

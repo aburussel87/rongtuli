@@ -1,8 +1,9 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { PageHeader, StatusPill, TableCard } from '@/components/admin';
-import { Busy, ErrorBox, Field, Modal, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Field, Modal } from '@/components/ui';
 import { del, get, patch, post } from '@/lib/api';
 import { ROLE_LABEL, useStaff, type Permission, type Role } from '@/lib/auth';
 import { dateTime } from '@/lib/format';
@@ -273,7 +274,7 @@ export default function StaffPage() {
       />
       <ErrorBox error={q.error ?? cat.error} />
       {q.isLoading ? (
-        <PageLoader />
+        <Skeleton of="table" />
       ) : (
         <TableCard empty={rows.length === 0}>
           <thead>

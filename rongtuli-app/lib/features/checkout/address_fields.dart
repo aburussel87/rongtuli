@@ -1,46 +1,59 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/acting.dart';
 import '../../core/data/json.dart';
-import '../../core/theme/screen.dart';
 import '../../widgets/ui/ui.dart';
-import 'data.dart' show countries;
+import '../address/address_button.dart';
+import '../address/data.dart';
 
 /// Where something is sent, while it is being filled in. `input`: the form's own, which cleans up.
 class Address {
-  Address(TextEditingController Function([String]) input, {required String name, required this.country})
-      : name = input(name),
-        street = input(),
-        city = input(),
-        postcode = input();
-  final TextEditingController name, street, city, postcode;
-  String country;
+  Address(TextEditingController Function([String]) input, {required String name}) : name = input(name);
+  final TextEditingController name;
+  Place? place;
 
-  List<String?> get problems => [need('Full name', name.text), need('Street address', street.text), need('City', city.text), need('Postcode', postcode.text)];
-  Json toJson() => {'name': name.text.trim(), 'street': street.text.trim(), 'city': city.text.trim(), 'postcode': postcode.text.trim(), 'country': country};
+  List<String?> get problems => [need('Full name', name.text), if (place == null) 'Add your delivery address'];
+  Json toJson() => {'name': name.text.trim(), 'place': place!.toJson()};
 }
 
-class AddressFields extends StatefulWidget {
+class AddressFields extends ConsumerStatefulWidget {
   const AddressFields(this.address, {super.key});
   final Address address;
 
   @override
-  State<AddressFields> createState() => _AddressFieldsState();
+  ConsumerState<AddressFields> createState() => _AddressFieldsState();
 }
 
-class _AddressFieldsState extends State<AddressFields> {
+class _AddressFieldsState extends ConsumerState<AddressFields> {
+  @override
+  void initState() {
+    super.initState();
+    _last();
+  }
+
+  /// Starts with the address of the last order. Without it the form is simply empty.
+  Future<void> _last() async {
+    final a = widget.address;
+    if (a.place != null) return;
+    final to = await myPlaces(ref).then((m) => m.to, onError: (_) => null);
+    if (!mounted || to == null || a.place != null) return;
+    setState(() {
+      a.name.text = to.name;
+      a.place = to.place;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final a = widget.address;
-    Widget box(String label, TextEditingController text, int most, String fill) => Field(label: label, child: TextBox(controller: text, maxLength: most, autofill: [fill], capitals: TextCapitalization.words));
     return Stacked([
-      box('Full name', a.name, 100, AutofillHints.name),
-      box('Street address', a.street, 200, AutofillHints.streetAddressLine1),
-      Grid(columns: context.isWide ? 3 : 1, children: [
-        box('City', a.city, 100, AutofillHints.addressCity),
-        box('Postcode', a.postcode, 20, AutofillHints.postalCode),
-        Field(label: 'Country', child: Select<String>(label: 'Country', value: a.country, options: {for (final c in countries) c: c}, onChanged: (v) => setState(() => a.country = v))),
-      ]),
+      Field(label: 'Full name', child: TextBox(controller: a.name, maxLength: 100, autofill: const [AutofillHints.name], capitals: TextCapitalization.words)),
+      Field(
+        label: 'Address',
+        group: true,
+        child: AddressButton(title: 'Delivery address', note: 'Only the seller and the carrier of this order see it.', empty: 'Add your address', place: a.place, onSaved: (place) => setState(() => a.place = place)),
+      ),
     ]);
   }
 }

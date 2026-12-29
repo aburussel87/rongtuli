@@ -1,7 +1,9 @@
 'use client';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Busy, Loader, LoadMore, PageLoader, Spinner } from '@/components/ui';
+import { Skeleton, type Shape } from '@/components/skeleton';
+import { SHAPES } from '@/components/skeleton/shapes';
+import { Busy, Loader, LoadMore, Spinner } from '@/components/ui';
 
 const PAGES = 6;
 
@@ -22,10 +24,12 @@ export function LoaderDemo() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-4 sm:p-6">
       <h1 className="h1">Loaders</h1>
-      <section className="card p-5">
-        <h2 className="font-bold">A page loading</h2>
-        <PageLoader />
-      </section>
+      {(Object.keys(SHAPES) as Shape[]).map((shape) => (
+        <section key={shape} className="card p-5">
+          <h2 className="mb-4 font-bold">{shape}</h2>
+          <Skeleton of={shape} />
+        </section>
+      ))}
       <section className="card flex flex-wrap items-center gap-6 p-5">
         <h2 className="w-full font-bold">Small ones</h2>
         <Loader size="sm" />
@@ -55,7 +59,7 @@ export function LoaderDemo() {
             </li>
           ))}
         </ul>
-        {list.isLoading && <PageLoader />}
+        {list.isLoading && <Skeleton of="rows" />}
         <LoadMore query={list} />
       </section>
     </main>

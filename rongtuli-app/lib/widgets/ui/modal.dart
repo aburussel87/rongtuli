@@ -7,8 +7,8 @@ import '../../core/theme/theme.dart';
 import '../icons.dart';
 import 'button.dart';
 
-/// A dialog: a sheet from the bottom on phones, a box in the middle on wider screens.
-Future<T?> showModal<T>(BuildContext context, {required String title, required WidgetBuilder builder, bool wide = false}) => showGeneralDialog<T>(
+/// A dialog: a sheet from the bottom on phones, a box in the middle on wider screens. `page`: room for a whole page.
+Future<T?> showModal<T>(BuildContext context, {required String title, required WidgetBuilder builder, bool wide = false, bool page = false}) => showGeneralDialog<T>(
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Close',
@@ -31,7 +31,7 @@ Future<T?> showModal<T>(BuildContext context, {required String title, required W
           child: Align(
             alignment: centre ? Alignment.center : Alignment.bottomCenter,
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: centre ? (wide ? 672 : 448) : double.infinity, maxHeight: (media.size.height - media.viewInsets.bottom) * 0.92),
+              constraints: BoxConstraints(maxWidth: centre ? (page ? 1152 : wide ? 672 : 448) : double.infinity, maxHeight: (media.size.height - media.viewInsets.bottom) * 0.92),
               child: Material(
                 color: c.surface,
                 clipBehavior: Clip.antiAlias,

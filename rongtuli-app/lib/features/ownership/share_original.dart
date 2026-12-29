@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/toasts.dart';
 import '../../core/vault/transfer.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../artworks/models.dart';
 import '../keys/ask_artwork_key.dart';
@@ -63,6 +64,7 @@ class _ShareState extends ConsumerState<_Share> with Acting {
       Text('They can look at the full-size original on their device. They don’t own it and can’t pass it on through Tulio.', style: context.text(14, colour: c.ink2)),
       Loaded(
         viewers,
+        loader: const Skeleton(Shape.lines),
         retry: () => ref.invalidate(viewersProvider(widget.artworkId)),
         builder: (Viewers v) => Stacked(gap: 16, [
           Field(

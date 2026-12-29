@@ -1,6 +1,7 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useQuery } from '@tanstack/react-query';
-import { Empty, SectionLoader, Stars } from '@/components/ui';
+import { Empty, Stars } from '@/components/ui';
 import { get, qs } from '@/lib/api';
 import type { Paginated, Review } from '@/lib/types';
 
@@ -9,7 +10,7 @@ export function ReviewList({ username, limit, compactView = false }: { username:
     queryKey: ['reviews', username, limit],
     queryFn: () => get<Paginated<Review>>(`/artists/${username}/reviews${qs({ limit })}`),
   });
-  if (isLoading) return <SectionLoader label="Loading reviews" />;
+  if (isLoading) return <Skeleton of="lines" label="Loading reviews" />;
   if (!data) return null;
   if (data.data.length === 0) return compactView ? null : <Empty title="No reviews yet" body="Reviews appear after orders and commissions are completed." />;
   return (

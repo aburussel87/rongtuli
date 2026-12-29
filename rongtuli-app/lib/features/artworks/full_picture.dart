@@ -6,4 +6,4 @@ import 'models.dart';
 
 /// An artwork alone on the screen. There is nothing to save or share here.
 void showFullPicture(BuildContext context, ArtImage image, String title) =>
-    showPicture(context, AspectRatio(aspectRatio: image.width / image.height, child: Picture(image.url, alt: title, fit: BoxFit.contain)));
+    showPicture(context, AspectRatio(aspectRatio: image.width / image.height, child: Picture(image.url, bytes: image.bytes, alt: title, fit: BoxFit.contain)));

@@ -1,15 +1,16 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { PageHeader } from '@/components/layout/page-header';
-import { Avatar, Empty, ErrorBox, PageLoader } from '@/components/ui';
+import { Avatar, Empty, ErrorBox } from '@/components/ui';
 import { get } from '@/lib/api';
 import type { ArtistSummary } from '@/lib/types';
 import { FollowButton } from './follow-button';
 
 export function FollowingList() {
   const q = useQuery({ queryKey: ['following'], queryFn: () => get<ArtistSummary[]>('/me/following') });
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   return (
     <div>
       <PageHeader title="Following" note="Artists you follow. Their new work shows up in your feed." />

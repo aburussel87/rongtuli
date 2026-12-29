@@ -6,8 +6,11 @@ import 'tulio_image.dart';
 
 /// A picture from Tulio: an artwork, a photo or a banner.
 class Picture extends StatelessWidget {
-  const Picture(this.url, {super.key, this.alt, this.fit = BoxFit.cover, this.fallback});
+  const Picture(this.url, {super.key, this.bytes, this.alt, this.fit = BoxFit.cover, this.fallback});
   final String url;
+
+  /// The picture itself, when it isn't on Tulio yet. Then the url doesn't count.
+  final Uint8List? bytes;
   final String? alt;
   final BoxFit fit;
 
@@ -16,9 +19,11 @@ class Picture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ImageProvider source = SealedImage.isSealed(url)
-        ? SealedImage(url)
-        : NetworkImage(Config.requestBase.resolve(url).toString(), webHtmlElementStrategy: kIsWeb ? WebHtmlElementStrategy.fallback : WebHtmlElementStrategy.never);
+    final ImageProvider source = switch (bytes) {
+      final bytes? => MemoryImage(bytes),
+      _ when SealedImage.isSealed(url) => SealedImage(url),
+      _ => NetworkImage(Config.requestBase.resolve(url).toString(), webHtmlElementStrategy: kIsWeb ? WebHtmlElementStrategy.fallback : WebHtmlElementStrategy.never),
+    };
     return LayoutBuilder(builder: (context, box) {
       // No more pixels than the screen shows: saves a lot of memory in a long feed. In steps, so a
       // changing window doesn't decode it again and again.

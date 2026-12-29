@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../core/uuid.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'data.dart';
 
@@ -39,6 +40,7 @@ class _CreditsCardState extends ConsumerState<CreditsCard> with Acting {
     final perJob = ref.watch(pricingProvider).value?.cost(Charge.credits).now;
     return Loaded(
       ref.watch(creditsProvider),
+      loader: const Skeleton(Shape.panel),
       retry: () => ref.invalidate(creditsProvider),
       builder: (Credits credits) => Panel(title: 'Job credits', gap: 12, children: [
         Text('${credits.balance}', style: context.title(30, weight: 800)),

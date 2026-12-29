@@ -11,6 +11,7 @@ import '../../core/theme/theme.dart';
 import '../../core/toasts.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/picture/picture.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../artworks/models.dart';
 import '../studio/data.dart';
@@ -60,7 +61,7 @@ class _KeepWorksState extends ConsumerState<KeepWorks> {
     final c = context.c;
     final provider = myArtworksProvider('PUBLISHED');
     final list = ref.watch(provider);
-    if (!list.hasValue) return SliverToBoxAdapter(child: Loaded<Paged<ArtworkCard>>(list, retry: () => ref.invalidate(provider), builder: (_) => const SizedBox()));
+    if (!list.hasValue) return SliverToBoxAdapter(child: Loaded<Paged<ArtworkCard>>(list, loader: const Skeleton(Shape.panel), retry: () => ref.invalidate(provider), builder: (_) => const SizedBox()));
     final works = list.requireValue.items;
     // The ones shown now are the starting point.
     final shown = {for (final a in works) if (!a.hiddenByPlan) a.id};

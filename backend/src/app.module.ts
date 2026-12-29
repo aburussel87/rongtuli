@@ -31,6 +31,7 @@ import { ConversationsModule } from './conversations/conversations.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { ArtworksModule } from './artworks/artworks.module';
 import { OwnershipModule } from './ownership/ownership.module';
+import { PlacesModule } from './places/places.module';
 import { ShopModule } from './shop/shop.module';
 import { CommissionsModule } from './commissions/commissions.module';
 import { ReportsModule } from './reports/reports.module';
@@ -74,6 +75,7 @@ import { SitemapController } from './sitemap.controller';
     ProfilesModule,
     ArtworksModule,
     OwnershipModule,
+    PlacesModule,
     ShopModule,
     CommissionsModule,
     PlansModule,

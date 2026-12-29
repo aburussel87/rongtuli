@@ -10,6 +10,7 @@ import '../../layout/page_body.dart';
 import '../../layout/page_header.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/picture/small_picture.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'data.dart';
 
@@ -28,6 +29,7 @@ class OrdersPage extends ConsumerWidget {
         if (items.isEmpty)
           SliverToBoxAdapter(
             child: Loaded(orders,
+                loader: const Skeleton(Shape.rows),
                 retry: () => ref.invalidate(ordersProvider),
                 builder: (_) => Empty(title: 'No orders yet', body: 'Art you buy will show up here, from paying to having it.', action: Button('Explore art', onTap: () => context.open('/explore')))),
           )

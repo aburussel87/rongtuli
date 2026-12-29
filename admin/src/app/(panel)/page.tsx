@@ -1,6 +1,7 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { PageHeader } from '@/components/admin';
-import { ErrorBox, PageLoader, Stat } from '@/components/ui';
+import { ErrorBox, Stat } from '@/components/ui';
 import { Attention } from '@/features/dashboard/attention';
 import { LatestOrders, LatestReports } from '@/features/dashboard/latest';
 import { RevenueTiles } from '@/features/dashboard/revenue-tiles';
@@ -11,7 +12,7 @@ import { useDashboard } from '@/lib/use-dashboard';
 export default function DashboardPage() {
   const { me } = useStaff();
   const q = useDashboard();
-  if (q.isLoading || !me) return <PageLoader />;
+  if (q.isLoading || !me) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const d = q.data;
   const orders = can(me, 'orders');

@@ -55,7 +55,7 @@ export function LockedOriginal({ upload }: { upload: UploadState }) {
         </button>
         {!artworkFile && !stored && files[0] && !form.displayAsIs && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setArtworkFile(files[0])}>
-            Use my first picture
+            Use my main picture
           </button>
         )}
       </div>

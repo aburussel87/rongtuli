@@ -1,7 +1,8 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Avatar, Busy, ErrorBox, Field, Loader, Modal } from '@/components/ui';
+import { Avatar, Busy, ErrorBox, Field, Modal } from '@/components/ui';
 import { AskArtworkKey } from '@/features/keys/ask-artwork-key';
 import { useKeyGate } from '@/features/keys/use-key-gate';
 import { NeedsArtworkKey, unlockOriginal } from '@/features/keys/use-original';
@@ -72,7 +73,7 @@ export function ShareOriginal({ art, onClose }: { art: ArtworkDetail; onClose: (
           <ErrorBox error={add.error?.message ? add.error : null} />
         </form>
         <ErrorBox error={q.error} />
-        {q.isLoading && <Loader size="sm" />}
+        {q.isLoading && <Skeleton of="lines" />}
         <ul className="mt-4 divide-y divide-line">
           {q.data?.viewers.map((v) => (
             <li key={v.id} className="flex items-center gap-3 py-2.5">

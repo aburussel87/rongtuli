@@ -8,6 +8,7 @@ import '../../core/session.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../promotions/placements.dart';
 import '../promotions/promoted_card.dart';
@@ -71,7 +72,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
               child: Text('Follow artists and like the art you enjoy. Your feed learns from it and shows you more of the same.', style: context.text(14, colour: context.c.ink2)),
             )),
           if (!feed.hasValue)
-            Loaded(feed, builder: (_) => const SizedBox(), retry: () => ref.invalidate(feedProvider))
+            Loaded(feed, loader: const Skeleton(Shape.posts), builder: (_) => const SizedBox(), retry: () => ref.invalidate(feedProvider))
           else if (posts.isEmpty)
             Empty(title: 'Nothing here yet', body: 'New work from artists you follow shows up here.', action: Button('Explore art', onTap: () => context.open('/explore'))),
         ]),

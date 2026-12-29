@@ -6,6 +6,8 @@ import '../../core/money.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/picture/private_picture.dart';
 import '../../widgets/ui/ui.dart';
+import '../address/data.dart' show Point;
+import '../address/place_map.dart';
 import '../disputes/dispute_form.dart';
 import '../disputes/support_cases.dart';
 import '../orders/order_page.dart' show ReviewPanel;
@@ -75,11 +77,14 @@ class CommissionSidebar extends ConsumerWidget {
 
 class AddressText extends StatelessWidget {
   const AddressText(this.to, {super.key});
-  final ({String name, List<String> lines}) to;
+  final ({String name, List<String> lines, Point? pin}) to;
 
   @override
-  Widget build(BuildContext context) => SelectableText.rich(
-        TextSpan(children: [TextSpan(text: to.name, style: const TextStyle(fontWeight: FontWeight.w700)), TextSpan(text: '\n${to.lines.join('\n')}')]),
-        style: context.text(14),
-      );
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SelectableText.rich(
+          TextSpan(children: [TextSpan(text: to.name, style: const TextStyle(fontWeight: FontWeight.w700)), TextSpan(text: '\n${to.lines.join('\n')}')]),
+          style: context.text(14),
+        ),
+        if (to.pin case final pin?) MapLink(pin),
+      ]);
 }

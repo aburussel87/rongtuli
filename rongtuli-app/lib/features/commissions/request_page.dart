@@ -16,6 +16,7 @@ import '../../core/toasts.dart';
 import '../../layout/page_body.dart';
 import '../../widgets/files/pick_files.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../artists/data.dart';
 import '../auth/gate.dart';
@@ -41,6 +42,7 @@ class CommissionRequestPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => PageBody.of(
         child: Loaded(
           ref.watch(commissionInfoProvider(username)),
+          loader: const Skeleton(Shape.form),
           retry: () => ref.invalidate(commissionInfoProvider(username)),
           builder: (CommissionInfo a) {
             if (ref.watch(meProvider)?.username == a.username) {
@@ -119,7 +121,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> with Acting {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         BackLink(a.displayName, to: '/@${a.username}'),
-        Loaded(ref.watch(postingProvider), builder: (PostingWords words) => _wizard(context, words)),
+        Loaded(ref.watch(postingProvider), loader: const Skeleton(Shape.form), builder: (PostingWords words) => _wizard(context, words)),
       ]);
 
   Widget _wizard(BuildContext context, PostingWords words) {

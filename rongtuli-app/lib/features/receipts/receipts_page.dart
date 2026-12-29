@@ -8,6 +8,7 @@ import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../layout/page_header.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'data.dart';
 
@@ -27,7 +28,7 @@ class ReceiptsPage extends ConsumerWidget {
         const SliverToBoxAdapter(child: PageHeader(title: 'Receipts', note: 'Every payment, sale and change of owner. Each receipt is made new when you open it.', icon: TIcons.receipt)),
         if (rows.isEmpty)
           SliverToBoxAdapter(
-            child: Loaded(list, retry: () => ref.invalidate(receiptsProvider), builder: (_) => const Empty(title: 'No receipts yet', body: 'When you pay for something or sell something, its receipt is here.')),
+            child: Loaded(list, loader: const Skeleton(Shape.rows), retry: () => ref.invalidate(receiptsProvider), builder: (_) => const Empty(title: 'No receipts yet', body: 'When you pay for something or sell something, its receipt is here.')),
           )
         else
           SliverList.separated(itemCount: rows.length, separatorBuilder: (_, _) => const SizedBox(height: 12), itemBuilder: (context, i) => _row(context, rows[i])),

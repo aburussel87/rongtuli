@@ -1,8 +1,9 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Empty, ErrorBox, LoadMore, PageLoader } from '@/components/ui';
+import { Empty, ErrorBox, LoadMore } from '@/components/ui';
 import { PromotedCard } from '@/features/promotions/promoted-card';
 import { usePlacements } from '@/features/promotions/use-placements';
 import { get, qs } from '@/lib/api';
@@ -63,7 +64,7 @@ export function JobBoard() {
       </div>
       <ErrorBox error={list.error} />
       {list.isLoading ? (
-        <PageLoader />
+        <Skeleton of="jobs" />
       ) : (
         <div className="space-y-4">
           {promoted.map((p) => (

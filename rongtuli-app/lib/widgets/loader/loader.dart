@@ -6,7 +6,8 @@ import 'spinner.dart';
 
 export 'spinner.dart';
 
-/// Every loading state of the app comes from this folder:
+/// Small waits: a button that works, more of a list, a file. Pages and lists show their shape instead:
+/// widgets/skeleton.
 ///   ring.dart  the turning ring      spinner.dart  the small one for buttons
 class Loader extends StatelessWidget {
   const Loader({super.key, this.small = false, this.label = 'Loading'});
@@ -23,14 +24,6 @@ class Loader extends StatelessWidget {
           child: Ring(size: small ? 28 : 44, colour: context.c.primaryText),
         ),
       );
-}
-
-/// While a whole page, or its main list, is loading.
-class PageLoader extends StatelessWidget {
-  const PageLoader({super.key});
-
-  @override
-  Widget build(BuildContext context) => SizedBox(height: MediaQuery.sizeOf(context).height * 0.5, child: const Center(child: Loader()));
 }
 
 /// While one card or panel of a page is loading.

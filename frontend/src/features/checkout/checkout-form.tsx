@@ -1,8 +1,10 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import Link from 'next/link';
-import { Empty, Field, PageLoader } from '@/components/ui';
+import { Empty, Field } from '@/components/ui';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
 import { OwnershipSteps } from '@/features/ownership/ownership-steps';
+import { useToast } from '@/lib/toast';
 import { CheckoutSummary } from './checkout-summary';
 import { ShippingFields } from './shipping-fields';
 import { useCheckout } from './use-checkout';
@@ -11,13 +13,14 @@ export function CheckoutForm() {
   const checkout = useCheckout();
   const { loading, quote, codeError, email, setEmail, ship, setShip, pay } = checkout;
   const { gate, dialog } = useAdultGate();
+  const toast = useToast();
 
-  if (loading || quote.isLoading) return <PageLoader />;
+  if (loading || quote.isLoading) return <PageSkeleton />;
   if (quote.error && !codeError) {
     return <Empty title="We couldn't start checkout" body={(quote.error as Error).message} action={<Link href="/cart" className="btn btn-primary">Back to cart</Link>} />;
   }
   const q = quote.data;
-  if (!q) return <PageLoader />;
+  if (!q) return <PageSkeleton />;
   const owned = q.items.some((i) => i.ownership);
 
   return (
@@ -25,6 +28,7 @@ export function CheckoutForm() {
       className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]"
       onSubmit={(e) => {
         e.preventDefault();
+        if (q.needsShipping && !ship.place) return toast('Add your delivery address', { tone: 'bad' });
         gate(() => pay.mutate());
       }}
     >

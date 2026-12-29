@@ -1,10 +1,11 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { Picture } from '@/components/picture';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { NoteDialog, PageHeader, StatusPill } from '@/components/admin';
-import { Avatar, BackLink, ErrorBox, Field, PageLoader } from '@/components/ui';
+import { Avatar, BackLink, ErrorBox, Field } from '@/components/ui';
 import { GrantDialog } from '@/features/plans/grant-dialog';
 import { giftAfter, planLabel, planUntil, type PlanState } from '@/features/plans/plan';
 import { get, post } from '@/lib/api';
@@ -57,7 +58,7 @@ export default function MemberPage() {
     },
   });
 
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const u = q.data;
   const state = memberState(u);

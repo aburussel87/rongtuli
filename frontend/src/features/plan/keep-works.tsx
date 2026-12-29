@@ -1,9 +1,10 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Check } from '@/components/icons';
 import { Picture } from '@/components/picture';
-import { Busy, ErrorBox, LoadMore, Modal, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, LoadMore, Modal } from '@/components/ui';
 import { get, post, qs } from '@/lib/api';
 import { money } from '@/lib/format';
 import { nextPage } from '@/lib/pagination';
@@ -43,7 +44,7 @@ export function KeepWorks({ plan }: { plan: Plan }) {
       toast(`Done. These ${max} artworks stay visible.`, { tone: 'good' });
     },
   });
-  if (!picked) return works.isLoading ? <PageLoader /> : <ErrorBox error={works.error} />;
+  if (!picked) return works.isLoading ? <Skeleton of="panel" /> : <ErrorBox error={works.error} />;
   const full = picked.length >= max;
   const toggle = (id: string) => {
     if (picked.includes(id)) setPicked(picked.filter((x) => x !== id));

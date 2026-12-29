@@ -1,4 +1,5 @@
 import type { Form } from '@/features/posting/words';
+import type { Place } from '@/features/address/types';
 
 export type Role = 'USER' | 'STAFF' | 'SUPER_ADMIN';
 export type ListingType = 'ORIGINAL' | 'PRINT' | 'DIGITAL';
@@ -91,7 +92,10 @@ export interface ArtworkDetail {
   approvedAt?: string | null;
   waitingFor?: 'STAFF' | 'AI' | null;
   licence: 'PERSONAL' | 'COMMERCIAL_ON_REQUEST' | 'COMMERCIAL';
+  /** The area. */
   shipsFrom: string | null;
+  /** The full address, only for its artist. */
+  shipsFromPlace?: Place | null;
   shippingDays: string | null;
   allowComments: boolean;
   isMature: boolean;
@@ -199,6 +203,7 @@ export interface Order {
   shipCity: string | null;
   shipPostcode: string | null;
   shipCountry: string | null;
+  shipPlace: Place | null;
   carrier: string | null;
   trackingNumber: string | null;
   shippedAt: string | null;
@@ -286,7 +291,7 @@ export interface CommissionDetail extends CommissionSummary {
   caseUntil: string | null;
   extensions: { id: string; days: number; reason: string | null; status: 'ASKED' | 'GRANTED' | 'REFUSED'; createdAt: string }[];
   /** The artist gets it once it is paid. */
-  shipTo: { name: string; street: string; city: string; postcode: string; country: string } | null;
+  shipTo: { name: string; street: string; city: string; postcode: string; country: string; place: Place | null } | null;
   carrier: string | null;
   trackingNumber: string | null;
   transfer: Order['transfer'];

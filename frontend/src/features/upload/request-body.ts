@@ -62,7 +62,7 @@ export function toRequestBody(form: UploadFields, listings: Record<string, unkno
     aiGenerated: form.aiGenerated,
     ...(form.aiGenerated ? {} : { humanMadeConfirmed: true }),
     licence: form.licence,
-    shipsFrom: form.shipsFrom || undefined,
+    ...(form.shipsFromPlace ? { shipsFromPlace: form.shipsFromPlace } : { shipsFrom: form.shipsFrom || undefined }),
     shippingDays: form.shippingDays || undefined,
     allowComments: form.allowComments,
     isMature: form.isMature,

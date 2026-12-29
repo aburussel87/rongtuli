@@ -10,6 +10,7 @@ import '../../layout/page_body.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/picture/small_picture.dart';
 import '../../widgets/picture/picture.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../disputes/support_cases.dart';
 import '../ownership/transfer_panel.dart';
@@ -28,7 +29,7 @@ class OrderPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     Future<void> again() => ref.refresh(orderProvider(id).future);
-    final order = Loaded(ref.watch(orderProvider(id)), retry: () => ref.invalidate(orderProvider(id)), builder: (Order o) => _order(context, ref, o));
+    final order = Loaded(ref.watch(orderProvider(id)), loader: const Skeleton(Shape.detail), retry: () => ref.invalidate(orderProvider(id)), builder: (Order o) => _order(context, ref, o));
     return selling ? StudioBody(title: null, onRefresh: again, slivers: [SliverToBoxAdapter(child: order)]) : PageBody.of(onRefresh: again, child: order);
   }
 

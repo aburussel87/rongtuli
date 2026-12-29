@@ -1,8 +1,9 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Fragment, useState } from 'react';
-import { Empty, LoadMore, Loader } from '@/components/ui';
+import { Empty, LoadMore } from '@/components/ui';
 import { PromotedCard } from '@/features/promotions/promoted-card';
 import { usePlacements } from '@/features/promotions/use-placements';
 import { get, qs } from '@/lib/api';
@@ -45,11 +46,7 @@ export function FeedView() {
             Follow artists and like the art you enjoy. Your feed learns from it and shows you more of the same.
           </p>
         )}
-        {feed.isLoading && (
-          <div className="flex justify-center py-16">
-            <Loader />
-          </div>
-        )}
+        {feed.isLoading && <Skeleton of="posts" />}
         {!feed.isLoading && posts.length === 0 && (
           <Empty title="Nothing here yet" body="New work from artists you follow shows up here." action={<Link href="/explore" className="btn btn-primary">Explore art</Link>} />
         )}

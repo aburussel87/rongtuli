@@ -6,6 +6,7 @@ import '../../../core/nav.dart';
 import '../../../core/theme/screen.dart';
 import '../../../core/theme/theme.dart';
 import '../../../widgets/icons.dart';
+import '../../../widgets/skeleton/skeleton.dart';
 import '../../../widgets/ui/ui.dart';
 import '../data/chat_time.dart';
 import '../data/library.dart';
@@ -42,7 +43,7 @@ class _ChatLibraryState extends ConsumerState<ChatLibrary> {
         constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height * 0.4),
         child: Loaded(
           ref.watch(provider),
-          loader: const SectionLoader(),
+          loader: const Skeleton(Shape.lines),
           retry: () => ref.invalidate(provider),
           builder: (Library list) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (list.items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 64), child: Text('$empty sent in this chat show up here.', textAlign: TextAlign.center, style: context.text(14, colour: context.c.muted))),

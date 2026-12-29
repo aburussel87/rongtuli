@@ -1,8 +1,10 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
+import { Skeleton } from '@/components/skeleton';
 import Link from 'next/link';
 import { PageHeader } from '@/components/layout/page-header';
 import { Upload } from '@/components/icons';
-import { Busy, PageLoader } from '@/components/ui';
+import { Busy } from '@/components/ui';
 import { PlanCard } from '@/features/plan/plan-card';
 import { StepTrail } from '@/components/painted/step-trail';
 import { DetailFields } from './detail-fields';
@@ -21,7 +23,7 @@ export function UploadForm() {
   const upload = useUploadForm();
   const { editId, loading, plan, existing, form, set, busy, save, dialog, asking, setAsking, answer, answered, sent, checked, check } = upload;
 
-  if (loading || plan.isLoading || (editId && existing.isLoading)) return <PageLoader />;
+  if (loading || plan.isLoading || (editId && existing.isLoading)) return editId ? <Skeleton of={['header', 'upload']} /> : <PageSkeleton />;
   if (editId && existing.data && !existing.data.isOwner) return <p>You can only edit your own work.</p>;
 
   const free = !editId && plan.data?.status === 'BASIC' ? plan.data : null;

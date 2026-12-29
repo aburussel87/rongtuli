@@ -8,6 +8,7 @@ import '../../core/session.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/picture/picture.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../artists/data.dart';
 import 'photo_editor.dart';
@@ -21,7 +22,7 @@ class _EditProfile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
-      Loaded(ref.watch(profileProvider(username)), retry: () => ref.invalidate(profileProvider(username)), builder: (Profile p) => _Form(p));
+      Loaded(ref.watch(profileProvider(username)), loader: const Skeleton(Shape.form), retry: () => ref.invalidate(profileProvider(username)), builder: (Profile p) => _Form(p));
 }
 
 class _Form extends ConsumerStatefulWidget {

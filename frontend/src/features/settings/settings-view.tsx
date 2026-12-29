@@ -1,9 +1,10 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { PageHeader } from '@/components/layout/page-header';
 import { Gear } from '@/components/icons';
-import { ErrorBox, PageLoader } from '@/components/ui';
+import { ErrorBox } from '@/components/ui';
 import { DeviceList } from '@/features/devices/device-list';
 import { PushSettingsSection } from '@/features/push/push-settings-section';
 import { get } from '@/lib/api';
@@ -22,7 +23,7 @@ export function SettingsView() {
     void qc.invalidateQueries({ queryKey: ['me'] });
   };
 
-  if (p.isLoading) return <PageLoader />;
+  if (p.isLoading) return <PageSkeleton />;
   if (!p.data) return <ErrorBox error={p.error} />;
   const me = p.data;
 

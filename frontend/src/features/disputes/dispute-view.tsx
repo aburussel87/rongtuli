@@ -1,7 +1,8 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { ErrorBox, PageLoader } from '@/components/ui';
+import { ErrorBox } from '@/components/ui';
 import { get } from '@/lib/api';
 import { useMe } from '@/lib/auth';
 import { date, money } from '@/lib/format';
@@ -20,7 +21,7 @@ const OUTCOME: Record<Dispute['status'], { label: string; tone: string; text: st
 export function DisputeView({ id }: { id: string }) {
   const { me } = useMe();
   const q = useQuery({ queryKey: ['dispute', id], queryFn: () => get<Dispute>(`/disputes/${id}`) });
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error ?? 'Not found'} />;
   const d = q.data;
   const o = OUTCOME[d.status];

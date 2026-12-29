@@ -1,8 +1,9 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Empty, ErrorBox, PageLoader, Pagination, Stat } from '@/components/ui';
+import { Empty, ErrorBox, Pagination, Stat } from '@/components/ui';
 import { get, qs } from '@/lib/api';
 import { date, money } from '@/lib/format';
 import type { Paginated } from '@/lib/types';
@@ -34,7 +35,7 @@ export function StudioPayouts() {
     queryFn: () => get<Paginated<Payout> & { totals: Record<string, number>; heldCents: number }>(`/studio/payouts${qs({ page, limit: 20 })}`),
     placeholderData: keepPreviousData,
   });
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const t = q.data.totals;
   return (

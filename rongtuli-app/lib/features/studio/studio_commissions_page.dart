@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/session.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../auth/gate.dart';
 import '../commissions/commission_list.dart';
@@ -50,7 +51,7 @@ class CommissionSettings extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
-      Loaded(ref.watch(commissionProfileProvider), retry: () => ref.invalidate(commissionProfileProvider), builder: (CommissionProfile p) => _SettingsForm(p, key: ValueKey(p)));
+      Loaded(ref.watch(commissionProfileProvider), loader: const Skeleton(Shape.panel), retry: () => ref.invalidate(commissionProfileProvider), builder: (CommissionProfile p) => _SettingsForm(p, key: ValueKey(p)));
 }
 
 class _SettingsForm extends ConsumerStatefulWidget {

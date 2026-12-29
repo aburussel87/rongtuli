@@ -8,6 +8,7 @@ import '../../../core/session.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/toasts.dart';
 import '../../../widgets/icons.dart';
+import '../../../widgets/skeleton/skeleton.dart';
 import '../../../widgets/ui/ui.dart';
 import '../bubble/message_bubble.dart';
 import '../bubble/message_menu.dart';
@@ -184,7 +185,7 @@ class _ThreadViewState extends ConsumerState<ThreadView> {
             color: c.page,
             child: Loaded(
               state,
-              loader: const Center(child: Loader()),
+              loader: const FilledSkeleton(Shape.bubbles, padding: EdgeInsets.all(16)),
               retry: () => ref.invalidate(threadProvider(id)),
               error: (e) => Center(child: SingleChildScrollView(child: Empty(title: "This didn't load", body: '$e', action: Button('Try again', onTap: () => ref.invalidate(threadProvider(id)))))),
               builder: (Thread t) => t.messages.isEmpty && typing.isEmpty ? _hello(context, others.firstOrNull) : _messages(t, me, typing),

@@ -8,6 +8,7 @@ import '../../core/money.dart';
 import '../../core/providers.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'check_list.dart';
 import 'data.dart';
@@ -41,7 +42,7 @@ class _PlanCardState extends ConsumerState<PlanCard> with Acting {
       );
 
   @override
-  Widget build(BuildContext context) => Loaded(ref.watch(planProvider), retry: () => ref.invalidate(planProvider), builder: (Plan p) {
+  Widget build(BuildContext context) => Loaded(ref.watch(planProvider), loader: const Skeleton(Shape.panel), retry: () => ref.invalidate(planProvider), builder: (Plan p) {
         final c = context.c;
         return Panel(children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [

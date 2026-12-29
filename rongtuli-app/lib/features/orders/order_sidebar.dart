@@ -5,6 +5,7 @@ import '../../core/money.dart';
 import '../../core/nav.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/ui/ui.dart';
+import '../address/place_map.dart';
 import 'data.dart';
 import '../receipts/receipt_link.dart';
 
@@ -36,6 +37,7 @@ class OrderSidebar extends StatelessWidget {
         Panel(title: 'Shipping to', small: true, gap: 4, children: [
           Text(o.shipName!, style: context.text(14)),
           for (final l in o.shipLines) line(l),
+          if (o.shipPin case final pin?) MapLink(pin),
           if (o.trackingNumber != null)
             Container(
               margin: const EdgeInsets.only(top: 8),

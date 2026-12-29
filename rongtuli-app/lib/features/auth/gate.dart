@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/session.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/nav_links.dart';
+import '../../layout/page_skeleton.dart';
 import '../../widgets/ui/ui.dart';
 
 /// Runs `action` for a member; sends everyone else to log in and back.
@@ -30,7 +31,7 @@ class MembersOnly extends ConsumerWidget {
       final here = GoRouterState.of(context).uri.toString();
       WidgetsBinding.instance.addPostFrameCallback((_) => context.mounted ? context.go(loginFor(here)) : null);
     }
-    return const PageLoader();
+    return const PageSkeleton();
   }
 }
 

@@ -1,7 +1,8 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useQuery } from '@tanstack/react-query';
 import { PageHeader } from '@/components/admin';
-import { ErrorBox, PageLoader } from '@/components/ui';
+import { ErrorBox } from '@/components/ui';
 import { RevenueTiles } from '@/features/dashboard/revenue-tiles';
 import { get } from '@/lib/api';
 import { CreditPacks } from './credit-packs';
@@ -10,7 +11,7 @@ import type { AdminPricing } from './types';
 
 export function PricesView() {
   const q = useQuery({ queryKey: ['pricing'], queryFn: () => get<AdminPricing>('/admin/pricing') });
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (!q.data) return <ErrorBox error={q.error} />;
   return (
     <div className="space-y-5">

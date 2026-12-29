@@ -1,6 +1,6 @@
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { PageLoader } from '@/components/ui';
 import { JobsView } from '@/features/jobs/jobs-view';
 
 export const metadata: Metadata = {
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function JobsPage() {
   return (
-    <Suspense fallback={<PageLoader />}>
+    <Suspense fallback={<PageSkeleton />}>
       <JobsView />
     </Suspense>
   );

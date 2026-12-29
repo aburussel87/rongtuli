@@ -51,9 +51,10 @@ export function CheckDialog({ art, onClose }: { art: Art | null; onClose: () => 
         </p>
       )}
       <ul className="mt-4 space-y-3">
-        {art.images.map((i) => (
-          <li key={i.id} className="overflow-hidden rounded-2xl bg-surface-2">
+        {art.images.map((i, at) => (
+          <li key={i.id} className="relative overflow-hidden rounded-2xl bg-surface-2">
             <Picture src={i.url} alt="" width={i.width} height={i.height} className="mx-auto max-h-[70vh] w-full object-contain" />
+            {art.images.length > 1 && <span className="pill absolute left-3 top-3 bg-white/90 text-night">{at === 0 ? 'Main picture' : `Supporting picture ${at}`}</span>}
           </li>
         ))}
       </ul>

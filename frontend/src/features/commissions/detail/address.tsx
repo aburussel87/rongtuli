@@ -1,3 +1,4 @@
+import { MapLink } from '@/features/address/map-link';
 import type { CommissionDetail } from '@/lib/types';
 
 export const Address = ({ to }: { to: NonNullable<CommissionDetail['shipTo']> }) => (
@@ -9,5 +10,7 @@ export const Address = ({ to }: { to: NonNullable<CommissionDetail['shipTo']> })
     {to.city} {to.postcode}
     <br />
     {to.country}
+    <br />
+    <MapLink place={to.place} />
   </address>
 );

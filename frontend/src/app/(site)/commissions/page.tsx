@@ -1,10 +1,10 @@
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { Suspense } from 'react';
-import { PageLoader } from '@/components/ui';
 import { MyCommissions } from '@/features/commissions/my-commissions';
 
 export default function CommissionsPage() {
   return (
-    <Suspense fallback={<PageLoader />}>
+    <Suspense fallback={<PageSkeleton />}>
       <MyCommissions />
     </Suspense>
   );

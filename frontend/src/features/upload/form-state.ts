@@ -1,3 +1,4 @@
+import type { Place } from '@/features/address/types';
 import type { ArtworkDetail } from '@/lib/types';
 import { DEFAULT_SETTINGS, settingsOf, type PictureSettings } from './picture-settings';
 
@@ -24,7 +25,9 @@ export interface UploadFields extends PictureSettings {
   prints: { on: boolean; rows: PrintRow[] };
   digital: { on: boolean; id?: string; price: string; commercial: boolean };
   licence: 'PERSONAL' | 'COMMERCIAL_ON_REQUEST' | 'COMMERCIAL';
+  /** Text from before the address was chosen in steps. */
   shipsFrom: string;
+  shipsFromPlace: Place | null;
   shippingDays: string;
   allowComments: boolean;
   isMature: boolean;
@@ -53,6 +56,7 @@ export function initialFields(): UploadFields {
     digital: { on: false, price: '', commercial: false },
     licence: 'PERSONAL',
     shipsFrom: '',
+    shipsFromPlace: null,
     shippingDays: '',
     allowComments: true,
     isMature: false,
@@ -86,6 +90,7 @@ export function fromArtwork(a: ArtworkDetail): UploadFields {
     digital: { on: !!digital, id: digital?.id, price: toTaka(digital?.priceCents), commercial: digital?.commercialLicence ?? false },
     licence: a.licence,
     shipsFrom: a.shipsFrom ?? '',
+    shipsFromPlace: a.shipsFromPlace ?? null,
     shippingDays: a.shippingDays ?? '',
     allowComments: a.allowComments,
     isMature: a.isMature,

@@ -7,6 +7,7 @@ import '../../core/nav.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../../widgets/picture/private_picture.dart';
 import '../messages/thread/thread_view.dart';
@@ -25,7 +26,7 @@ class CommissionPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => PageBody.of(
         onRefresh: () => ref.refresh(commissionProvider(id).future),
-        child: Loaded(ref.watch(commissionProvider(id)), retry: () => ref.invalidate(commissionProvider(id)), builder: (CommissionDetail c) => _commission(context, c)),
+        child: Loaded(ref.watch(commissionProvider(id)), loader: const Skeleton(Shape.detail), retry: () => ref.invalidate(commissionProvider(id)), builder: (CommissionDetail c) => _commission(context, c)),
       );
 
   Widget _commission(BuildContext context, CommissionDetail c) {

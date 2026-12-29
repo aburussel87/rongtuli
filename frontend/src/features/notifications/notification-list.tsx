@@ -1,10 +1,11 @@
 'use client';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PageHeader } from '@/components/layout/page-header';
 import { Bell } from '@/components/icons';
-import { Busy, Empty, ErrorBox, LoadMore, PageLoader } from '@/components/ui';
+import { Busy, Empty, ErrorBox, LoadMore } from '@/components/ui';
 import { get, post, qs } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
 import { nextPage } from '@/lib/pagination';
@@ -30,7 +31,7 @@ export function NotificationList() {
     if (n.link?.startsWith('/')) router.push(n.link);
   };
   const items = q.data?.pages.flatMap((p) => p.data) ?? [];
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   return (
     <div>
       <PageHeader

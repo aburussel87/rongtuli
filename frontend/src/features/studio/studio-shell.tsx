@@ -2,6 +2,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { PageSkeleton } from '@/components/layout/page-skeleton';
+import { Skeleton } from '@/components/skeleton';
 import { PageHeader } from '@/components/layout/page-header';
 import { Box, Brush, Images, Megaphone, Shield, Studio, Wallet } from '@/components/icons';
 import { useSlidingMark } from '@/components/motion/use-sliding-mark';
@@ -23,7 +25,14 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const active = [...LINKS].reverse().find((l) => pathname === l.href || pathname.startsWith(`${l.href}/`))?.href ?? '/studio';
   const box = useSlidingMark<HTMLDivElement>(active);
   return (
-    <RequireLogin>
+    <RequireLogin
+      fallback={
+        <>
+          <Skeleton of={['header', 'tabs']} />
+          <PageSkeleton />
+        </>
+      }
+    >
       <PageHeader
         title="Seller studio"
         note="Your art, sales and commissions."

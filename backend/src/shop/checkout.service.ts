@@ -10,6 +10,7 @@ import type { DiscountCode, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
 import { PaymentsService } from '../payments/payments.service';
+import { shippingColumns } from '../places/address';
 import { RealtimeService } from '../realtime/realtime.service';
 import { feesFor } from '../pricing/fees';
 import { PricingService } from '../pricing/pricing.service';
@@ -181,6 +182,8 @@ export class CheckoutService {
     const lines = await this.resolveLines(user, dto.items);
     const needsShipping = lines.some((l) => l.listing.type !== 'DIGITAL');
     if (needsShipping && !dto.shipping) throw new BadRequestException('A shipping address is required for physical items');
+    // Before anything is paid: a wrong area stops it here.
+    const address = needsShipping && dto.shipping ? shippingColumns(dto.shipping) : {};
 
     const discount = await this.findDiscount(dto.discountCode);
     const priced = await this.price(lines, discount);
@@ -233,14 +236,8 @@ export class CheckoutService {
               paymentFeeCents: group.fees.paymentCents,
               discountCodeId: discount?.id,
               contactEmail: dto.contactEmail,
-              ...(sellerLines.some((l) => l.listing.type !== 'DIGITAL') && dto.shipping
-                ? {
-                    shipName: dto.shipping.name,
-                    shipStreet: dto.shipping.street,
-                    shipCity: dto.shipping.city,
-                    shipPostcode: dto.shipping.postcode,
-                    shipCountry: dto.shipping.country,
-                  }
+              ...(sellerLines.some((l) => l.listing.type !== 'DIGITAL')
+                ? address
                 : {}),
               paymentRef: payment.ref,
               items: {

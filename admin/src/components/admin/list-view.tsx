@@ -1,15 +1,16 @@
 'use client';
 import type { ReactNode } from 'react';
-import { ErrorBox, PageLoader } from '@/components/ui';
+import { ErrorBox } from '@/components/ui';
+import { Skeleton, type Shape } from '@/components/skeleton';
 import { Pager } from './pager';
 import type { List } from './use-list';
 
 /** A paged list: loading, trouble, the rows and the page buttons. */
-export function ListView<T>({ query: q, children }: { query: List<T>; children: (rows: T[]) => ReactNode }) {
+export function ListView<T>({ query: q, shape = 'table', children }: { query: List<T>; shape?: Shape; children: (rows: T[]) => ReactNode }) {
   return (
     <>
       <ErrorBox error={q.error} />
-      {q.isLoading && <PageLoader />}
+      {q.isLoading && <Skeleton of={shape} />}
       {q.data && (
         <>
           {children(q.data.data)}

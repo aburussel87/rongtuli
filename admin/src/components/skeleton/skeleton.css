@@ -1,0 +1,19 @@
+/* Copied from frontend/src/components/skeleton/skeleton.css by scripts/sync-shared.ts. Edit it there. */
+/* The grey shape of a page while it loads. A band of light passes over all of it at once: one layer that
+   only moves, so it costs next to nothing. */
+@keyframes skeleton-light { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.skeleton { position: relative; overflow: hidden; margin: -2px; padding: 2px; }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--color-surface) 62%, transparent) 50%, transparent 70%);
+  animation: skeleton-light 1.7s ease-in-out infinite;
+}
+/* In a layer, so classes such as rounded-full win. */
+@layer components {
+  .bone { display: block; border-radius: 0.5rem; }
+}
+.bone { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+[data-theme='dark'] .bone { background: color-mix(in srgb, var(--color-ink) 11%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { display: none; }
+}

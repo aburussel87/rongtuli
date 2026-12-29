@@ -60,6 +60,7 @@ abstract final class TIcons {
   static const briefcase = TulioIcon('<rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5c5.5 2.6 12.5 2.6 18 0M12 13v2" />');
   static const megaphone = TulioIcon('<path d="M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1ZM19 9.5a4 4 0 0 1 0 5M8 15l1.2 4.5H12" />');
   static const shield = TulioIcon('<path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.4 7 9 4.1-1.6 7-4.7 7-9V6l-7-2.5Z" /><path d="m9 12 2.2 2.2L15.2 10" />');
+  static const mapPin = TulioIcon('<path d="M12 21s7-6.2 7-11.3A7 7 0 0 0 5 9.7C5 14.8 12 21 12 21Z" /><circle cx="12" cy="9.8" r="2.5" />');
   static const lock = TulioIcon('<rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7M12 14.5v2" />');
   static const keyIcon = TulioIcon('<circle cx="8" cy="15.5" r="4" /><path d="m11 12.5 8-8M16 7.5l2.5 2.5M13.5 10l1.5 1.5" />');
   static const calendar = TulioIcon('<rect x="4" y="5.5" width="16" height="15" rx="2.5" /><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4" />');

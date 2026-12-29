@@ -4,6 +4,7 @@ import '../../core/data/json.dart';
 import '../../core/data/paged.dart';
 import '../../core/providers.dart';
 import '../../widgets/ui/pill.dart';
+import '../address/data.dart';
 import '../artists/data.dart';
 import '../artworks/models.dart';
 import '../disputes/data.dart';
@@ -63,7 +64,7 @@ class CommissionDetail extends Commission {
         caseUntil = dateOf(j['caseUntil']),
         startedAt = dateOf((j['timestamps'] as Json?)?['paidAt'] ?? (j['timestamps'] as Json?)?['acceptedAt']),
         extensions = listOf(j['extensions'], (e) => (days: e['days'] as int, reason: e['reason'] as String?, status: e['status'] as String)),
-        shipTo = maybe(j['shipTo'], (a) => (name: a['name'] as String, lines: ['${a['street']}', '${a['city']} ${a['postcode']}', '${a['country']}'])),
+        shipTo = maybe(j['shipTo'], (a) => (name: a['name'] as String, lines: ['${a['street']}', '${a['city']} ${a['postcode'] ?? ''}'.trim(), '${a['country']}'], pin: Place.maybeOf(a['place'])?.pin)),
         carrier = j['carrier'] as String?,
         trackingNumber = j['trackingNumber'] as String?,
         transfer = maybe(j['transfer'], TransferLink.fromJson),
@@ -102,7 +103,7 @@ class CommissionDetail extends Commission {
   MoreTime? get asked => extensions.where((e) => e.status == 'ASKED').firstOrNull;
 
   /// The artist gets it once it is paid.
-  final ({String name, List<String> lines})? shipTo;
+  final ({String name, List<String> lines, Point? pin})? shipTo;
   final TransferLink? transfer;
 
   /// `neededBy`: what the buyer asked for. `autoConfirmAt`: when silence counts as the buyer confirming.

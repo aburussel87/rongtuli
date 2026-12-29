@@ -8,6 +8,7 @@ import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../layout/page_header.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../artworks/masonry.dart';
 import '../artworks/models.dart';
@@ -96,7 +97,7 @@ class ExplorePage extends ConsumerWidget {
         ),
         if (people.isNotEmpty) SliverToBoxAdapter(child: PeopleFound(people)),
         if (!results.hasValue)
-          SliverToBoxAdapter(child: Loaded(results, builder: (_) => const SizedBox(), retry: () => ref.invalidate(provider)))
+          SliverToBoxAdapter(child: Loaded(results, loader: const Skeleton(Shape.cards), builder: (_) => const SizedBox(), retry: () => ref.invalidate(provider)))
         else if (items.isEmpty && promoted.isEmpty)
           SliverToBoxAdapter(child: Empty(title: people.isEmpty ? 'No work matches' : 'No artworks match', body: people.isEmpty ? 'Try another filter or search term.' : 'Only people were found for this search.'))
         else

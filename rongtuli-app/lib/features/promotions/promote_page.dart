@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../studio/studio_body.dart';
 import 'ad_form.dart';
@@ -37,12 +38,13 @@ class _PromotePageState extends ConsumerState<PromotePage> {
               sideWidth: 420,
               main: Panel(gap: 0, children: [
                 Tabs<bool>(tabs: const [TabItem(false, 'My work', TIcons.easel), TabItem(true, 'Company ad', TIcons.megaphone)], value: _ad, onChanged: (v) => setState(() => _ad = v)),
-                Loaded(ref.watch(pricingProvider), retry: () => ref.invalidate(pricingProvider), builder: (Pricing p) => _ad ? AdForm(p) : PromoteForm(p)),
+                Loaded(ref.watch(pricingProvider), loader: const Skeleton(Shape.form), retry: () => ref.invalidate(pricingProvider), builder: (Pricing p) => _ad ? AdForm(p) : PromoteForm(p)),
               ]),
               side: Stacked(gap: 12, [
                 Text('My promotions', style: context.text(14, weight: 700)),
                 Loaded(
                   ref.watch(myPromotionsProvider),
+                  loader: const Skeleton(Shape.lines),
                   retry: () => ref.invalidate(myPromotionsProvider),
                   builder: (List<Promotion> items) => items.isEmpty
                       ? const Empty(title: 'Nothing promoted yet', body: 'Choose something above. It shows up in the feed, in Explore or on the jobs board within a minute.')

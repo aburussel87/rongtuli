@@ -7,6 +7,7 @@ import '../../core/session.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 
 class AboutPage extends ConsumerWidget {
@@ -44,6 +45,7 @@ class AboutPage extends ConsumerWidget {
         const SizedBox(height: 32),
         Loaded(
           ref.watch(pricingProvider),
+          loader: const Skeleton(Shape.tiles),
           retry: () => ref.invalidate(pricingProvider),
           builder: (Pricing p) => Grid(columns: wide ? 2 : 1, children: [for (final (title, text) in _points(p)) Panel(title: title, gap: 8, children: [Text(text, style: context.text(16, colour: c.ink2))])]),
         ),

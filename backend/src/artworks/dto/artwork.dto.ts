@@ -21,6 +21,7 @@ import {
 } from 'class-validator';
 import { ArtworkCategory, ArtworkStatus, Licence, ListingType, MadeHow, MarkCorner, Watermark } from '@prisma/client';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import { PlaceDto } from '../../places/dto/place.dto';
 import { singleLine, trimOrUndefined } from '../../common/utils/string';
 
 export class ListingInputDto {
@@ -146,6 +147,12 @@ export class CreateArtworkDto {
   @IsString()
   @MaxLength(80)
   shipsFrom?: string;
+
+  /** The full address. Visitors see its area. Null: takes it away. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlaceDto)
+  shipsFromPlace?: PlaceDto | null;
 
   @Transform(trimOrUndefined)
   @IsOptional()

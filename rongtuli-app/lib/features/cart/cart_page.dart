@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../layout/page_header.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../auth/gate.dart';
 import 'cart_item_row.dart';
@@ -31,6 +32,7 @@ class _CartPageState extends ConsumerState<CartPage> with Acting {
           const PageHeader(title: 'Your cart'),
           Loaded(
             ref.watch(cartProvider),
+            loader: const Skeleton(Shape.basket),
             retry: () => ref.invalidate(cartProvider),
             builder: (Cart cart) => cart.items.isEmpty
                 ? Empty(title: 'Your cart is empty', body: 'Paintings, prints and digital originals you add will wait here.', action: Button('Explore art', onTap: () => context.open('/explore')))

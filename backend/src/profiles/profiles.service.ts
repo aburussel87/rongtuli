@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PUBLIC_ARTWORK } from '../artworks/visible';
 import { PrismaService } from '../database/prisma.service';
 import { StorageService } from '../storage/storage.service';
@@ -309,6 +309,8 @@ export class ProfilesService {
     }
     await this.prisma.$transaction([
       this.prisma.artwork.updateMany({ where: { artistId: user.id, status: { in: ['PUBLISHED', 'PENDING'] } }, data: { status: 'DRAFT' } }),
+      // Where they live isn't part of any order record.
+      this.prisma.artwork.updateMany({ where: { artistId: user.id }, data: { shipsFromPlace: Prisma.DbNull } }),
       this.prisma.user.update({ where: { id: user.id }, data: { isActive: false, commissionsOpen: false } }),
       this.prisma.cartItem.deleteMany({ where: { userId: user.id } }),
       this.prisma.session.deleteMany({ where: { userId: user.id } }),

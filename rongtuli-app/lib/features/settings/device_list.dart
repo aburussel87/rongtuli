@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/toasts.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import 'settings_section.dart';
 
@@ -79,7 +80,7 @@ class _DeviceListState extends ConsumerState<DeviceList> {
           Text("Only you can see this. Don't recognise a device? Sign it out.", style: context.text(14, colour: context.c.muted)),
           Loaded(
             ref.watch(_devicesProvider),
-            loader: const SectionLoader(label: 'Loading devices'),
+            loader: const Skeleton(Shape.lines, label: 'Loading devices'),
             retry: () => ref.invalidate(_devicesProvider),
             builder: (devices) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (devices.length > 1)

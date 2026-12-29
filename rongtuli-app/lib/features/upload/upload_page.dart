@@ -6,6 +6,7 @@ import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../layout/page_header.dart';
 import '../../widgets/icons.dart';
+import '../../widgets/skeleton/skeleton.dart';
 import '../../widgets/ui/ui.dart';
 import '../artworks/data.dart';
 import '../artworks/models.dart';
@@ -44,6 +45,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
 
   Widget _edit(BuildContext context, String id) => Loaded(
         ref.watch(artworkProvider(id)),
+        loader: const Skeleton.of([Shape.header, Shape.upload]),
         retry: () => ref.invalidate(artworkProvider(id)),
         builder: (ArtworkDetail art) => art.isOwner
             ? Stacked(gap: 0, [const PageHeader(title: 'Edit artwork', note: "Post it to your followers, and choose whether it's also for sale.", icon: TIcons.upload), _form(() => ArtworkDraft.of(art), art)])
@@ -52,6 +54,7 @@ class _UploadPageState extends ConsumerState<UploadPage> {
 
   Widget _new(BuildContext context) => Loaded(
         ref.watch(planProvider),
+        loader: const Skeleton.of([Shape.header, Shape.question]),
         retry: () => ref.invalidate(planProvider),
         builder: (Plan plan) {
           // Paying updates the plan, and the form takes this card's place.

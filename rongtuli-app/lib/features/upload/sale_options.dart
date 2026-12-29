@@ -41,14 +41,16 @@ class SaleOptions extends StatelessWidget {
             Field(label: 'Returns (days)', hint: 'Blank = no change-of-mind returns', child: _number(d.returnDays, '14')),
           ]),
         ]),
-      _Kind(d.byHand ? 'Prints' : 'Prints, delivered', on: d.sellsPrints, onTap: () => d.set(() => d.sellsPrints = !d.sellsPrints), children: [
-        for (final p in d.prints) _print(context, p),
-        if (d.prints.length < 4)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Button('Add a size', small: true, kind: Btn.ghost, icon: const Ico(TIcons.plus, size: 16), onTap: () => d.set(() => d.prints.add(PrintDraft('Giclée print, A2')))),
-          ),
-      ]),
+      // Work made by hand is sold as the original only, so prints are for digital work.
+      if (!d.byHand || d.sellsPrints)
+        _Kind(d.byHand ? 'Prints' : 'Prints, delivered', on: d.sellsPrints, onTap: () => d.set(() => d.sellsPrints = !d.sellsPrints), children: [
+          for (final p in d.prints) _print(context, p),
+          if (!d.byHand && d.prints.length < 4)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Button('Add a size', small: true, kind: Btn.ghost, icon: const Ico(TIcons.plus, size: 16), onTap: () => d.set(() => d.prints.add(PrintDraft('Giclée print, A2')))),
+            ),
+        ]),
     ]);
   }
 

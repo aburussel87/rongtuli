@@ -1,9 +1,10 @@
 'use client';
+import { Skeleton } from '@/components/skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Check } from '@/components/icons';
 import { PriceTag } from '@/components/price-tag';
-import { Busy, ErrorBox, Modal, PageLoader } from '@/components/ui';
+import { Busy, ErrorBox, Modal } from '@/components/ui';
 import { get, post } from '@/lib/api';
 import { bdTime } from '@/lib/bd-time';
 import { date, money } from '@/lib/format';
@@ -53,7 +54,7 @@ export function PlanCard() {
       toast({ pay: 'Paid. Thank you!', cancel: 'Plan cancelled', resume: 'Your plan goes on' }[path], { tone: 'good' });
     },
   });
-  if (q.isLoading) return <PageLoader />;
+  if (q.isLoading) return <Skeleton of="panel" />;
   if (!q.data) return <ErrorBox error={q.error} />;
   const p = q.data;
   const s = STATUS[p.status];
