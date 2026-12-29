@@ -1,15 +1,16 @@
 'use client';
-import { Eye, Images, Pencil, Trash } from '@/components/icons';
+import { Clock, Eye, Images, Pencil, Trash } from '@/components/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Busy, Empty, ErrorBox, Modal, PageLoader, Pagination, Tabs } from '@/components/ui';
 import { del, get, post, qs } from '@/lib/api';
+import { publishedText } from '@/features/artworks/art-state';
 import { useToast } from '@/lib/toast';
 import type { ArtworkCard, Paginated } from '@/lib/types';
 import { ArtworkRow } from './artwork-row';
 
-type Filter = '' | 'PUBLISHED' | 'DRAFT' | 'REMOVED';
+type Filter = '' | 'PUBLISHED' | 'PENDING' | 'DRAFT' | 'REMOVED';
 
 export function StudioArtworks() {
   const qc = useQueryClient();
@@ -24,9 +25,9 @@ export function StudioArtworks() {
   });
   const act = useMutation({
     mutationFn: ({ id, action }: { id: string; action: 'publish' | 'unpublish' | 'delete' }) =>
-      action === 'delete' ? del(`/artworks/${id}`) : post(`/artworks/${id}/${action}`),
-    onSuccess: (_d, v) => {
-      toast(v.action === 'publish' ? 'Published' : v.action === 'unpublish' ? 'Moved to drafts' : 'Deleted', { tone: 'good' });
+      action === 'delete' ? del<ArtworkCard>(`/artworks/${id}`) : post<ArtworkCard>(`/artworks/${id}/${action}`),
+    onSuccess: (now, v) => {
+      toast(v.action === 'publish' ? publishedText(now.status) : v.action === 'unpublish' ? 'Moved to drafts' : 'Deleted', { tone: 'good' });
       setDeleting(null);
       void qc.invalidateQueries({ queryKey: ['my-artworks'] });
       void qc.invalidateQueries({ queryKey: ['feed'] });
@@ -42,6 +43,7 @@ export function StudioArtworks() {
         tabs={[
           { value: '' as Filter, label: 'All', icon: Images },
           { value: 'PUBLISHED', label: 'Published', icon: Eye },
+          { value: 'PENDING', label: 'Being checked', icon: Clock },
           { value: 'DRAFT', label: 'Drafts', icon: Pencil },
           { value: 'REMOVED', label: 'Removed', icon: Trash },
         ]}

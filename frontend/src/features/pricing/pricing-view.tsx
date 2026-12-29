@@ -57,7 +57,7 @@ export function PricingView({ prices: p }: { prices: Pricing }) {
           name="Buyers"
           price="Free"
           note="An account costs nothing. You only pay for the art you buy."
-          includes={['Browse, follow, like and save', 'Buy originals, prints and downloads', 'Ask an artist for a commission', 'Post jobs for artists', 'Your payment is held until you confirm']}
+          includes={['Browse, follow, like and save', 'Buy paintings, prints and digital originals', 'Ask an artist for a commission', 'Post jobs for artists', 'Your payment is held until you confirm']}
           action={
             <Link href="/explore" className="btn btn-ghost w-full">
               Explore art

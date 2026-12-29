@@ -1,0 +1,93 @@
+.receipt-printer {
+  width: min(100%, 22rem);
+  margin-inline: auto;
+}
+.receipt-machine {
+  position: relative;
+  z-index: 1;
+  height: 4.25rem;
+  border-radius: 1.4rem 1.4rem 0.8rem 0.8rem;
+  background: linear-gradient(160deg, #4a4660, #221f33 70%);
+  box-shadow: 0 18px 34px -18px rgb(20 18 31 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+.receipt-slot {
+  position: absolute;
+  inset-inline: 0.8rem;
+  bottom: 0.6rem;
+  height: 0.55rem;
+  border-radius: 99px;
+  background: #0b0a12;
+  box-shadow: inset 0 2px 3px #000;
+}
+.receipt-light {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 99px;
+  background: #5ee08c;
+  box-shadow: 0 0 10px #5ee08c;
+}
+/* The paper comes out of the slot, behind the lip of the printer. */
+.receipt-feed {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  margin: -0.9rem 0.5rem 0;
+  padding: 0 0.9rem 1.5rem;
+}
+.receipt-paper {
+  --notch: 0.5rem;
+  padding: 1.5rem 1.15rem 2rem;
+  color: #14121f;
+  background: linear-gradient(#e8e6ee, #fff 1.2rem);
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--notch) * 2) var(--notch) repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - var(--notch) + 1px) no-repeat;
+}
+/* Around the paper, so that the torn edge doesn't cut the shadow off too. */
+.receipt-out {
+  filter: drop-shadow(0 6px 10px rgb(20 18 31 / 0.22));
+}
+.receipt-printer[data-printing] .receipt-out {
+  animation: receipt-out 2.5s steps(24) both;
+}
+.receipt-printer[data-printing] .receipt-machine {
+  animation: receipt-hum 0.1s linear 24;
+}
+.receipt-printer[data-printing] .receipt-light {
+  animation: receipt-blink 0.4s steps(2) 6;
+}
+@keyframes receipt-out {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes receipt-hum {
+  50% {
+    transform: translate(0.6px, 0.8px);
+  }
+}
+@keyframes receipt-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+/* On real paper: only the receipt. */
+@media print {
+  body:has(.receipt-paper) * {
+    visibility: hidden;
+  }
+  body:has(.receipt-paper) :is(.receipt-paper, .receipt-paper *) {
+    visibility: visible;
+  }
+  .receipt-paper {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 20rem;
+    background: #fff;
+    mask: none;
+  }
+  .receipt-out {
+    filter: none;
+  }
+}

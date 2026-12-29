@@ -8,6 +8,7 @@ import { useAdultGate } from '@/features/auth/use-adult-gate';
 import type { MyJobs } from '@/features/jobs/types';
 import { get, post } from '@/lib/api';
 import { costOf, type Pricing } from '@/lib/pricing';
+import { canPromote } from '@/features/artworks/art-state';
 import { useToast } from '@/lib/toast';
 import type { ArtworkCard, ArtworkDetail, Paginated } from '@/lib/types';
 import { DaysPicker } from './days-picker';
@@ -36,8 +37,8 @@ export function PromoteForm({ pricing }: { pricing: Pricing }) {
   const presetId = params.get('artwork');
   const preset = useQuery({ queryKey: ['artwork', presetId], queryFn: () => get<ArtworkDetail>(`/artworks/${presetId}`), enabled: !!presetId });
   const jobs = useQuery({ queryKey: ['jobs', 'mine'], queryFn: () => get<MyJobs>('/jobs/mine') });
-  const older = preset.data?.isOwner && preset.data.status === 'PUBLISHED' && !works.data?.data.some((a) => a.id === presetId) ? [preset.data] : [];
-  const myWorks = [...older, ...(works.data?.data ?? [])].filter((a) => !a.isMature);
+  const older = preset.data?.isOwner && !works.data?.data.some((a) => a.id === presetId) ? [preset.data] : [];
+  const myWorks = [...older, ...(works.data?.data ?? [])].filter(canPromote);
   const options =
     kind === 'ARTWORK' ? myWorks : kind === 'JOB' ? (jobs.data?.posted.filter((j) => j.acceptsApplications) ?? []) : [];
   const chosen = options.some((o) => o.id === target) ? target : (options[0]?.id ?? '');

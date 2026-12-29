@@ -77,4 +77,4 @@ final creditsProvider = FutureProvider.autoDispose<Credits>((ref) async {
 });
 
 /// What the artist plan covers. Shown on the Pricing page and in the studio.
-const included = ['Your artist page', 'Unlimited uploads', 'Selling originals, prints and downloads', 'Commissions', 'Tulio Protect on every sale', 'Applying on the jobs board'];
+const included = ['Your artist page', 'Unlimited uploads', 'Selling paintings, prints and digital originals', 'Commissions', 'Tulio Protect on every sale', 'Applying on the jobs board'];

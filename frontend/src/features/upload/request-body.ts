@@ -40,9 +40,9 @@ export function buildListings(form: UploadFields) {
     listings.push({
       ...(form.digital.id ? { id: form.digital.id } : {}),
       type: 'DIGITAL',
-      name: 'Digital download',
-      details: form.digital.commercial ? 'Full-size file · commercial licence' : 'Full-size file · personal use',
-      priceCents: need(form.digital.price, 'the digital download'),
+      name: 'Digital original, 1 of 1',
+      details: form.digital.commercial ? 'Ownership and full-size file · commercial licence' : 'Ownership and full-size file · personal use',
+      priceCents: need(form.digital.price, 'the digital artwork'),
       commercialLicence: form.digital.commercial,
     });
   }
@@ -59,7 +59,8 @@ export function toRequestBody(form: UploadFields, listings: Record<string, unkno
     year: form.year ? Number(form.year) : undefined,
     tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
     madeHow: form.madeHow,
-    humanMadeConfirmed: true,
+    aiGenerated: form.aiGenerated,
+    ...(form.aiGenerated ? {} : { humanMadeConfirmed: true }),
     licence: form.licence,
     shipsFrom: form.shipsFrom || undefined,
     shippingDays: form.shippingDays || undefined,

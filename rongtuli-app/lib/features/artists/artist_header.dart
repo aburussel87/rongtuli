@@ -14,6 +14,7 @@ import '../../widgets/ui/ui.dart';
 import '../auth/gate.dart';
 import '../profile/edit_profile.dart';
 import 'data.dart';
+import 'experience_badge.dart';
 import 'follow_button.dart';
 
 /// Banner, photo, name, actions and the figures.
@@ -94,6 +95,7 @@ class _ArtistHeaderState extends ConsumerState<ArtistHeader> {
       Wrap(spacing: 24, runSpacing: 4, children: [
         for (final (n, label) in [(p.works, 'works'), (_followers ?? p.followers, 'followers'), (p.following, 'following'), (p.sales, 'sales')]) _figure(context, compact(n), label),
         if (p.rating != null) _figure(context, '${p.rating}', 'from ${p.reviewCount} reviews'),
+        ExperienceBadge(p.experience, detailed: true),
       ]),
     ]);
   }

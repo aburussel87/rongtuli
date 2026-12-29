@@ -19,7 +19,7 @@ export class SettingsService {
 
   async publicSettings() {
     const s = await this.get();
-    return { announcement: s.announcement };
+    return { announcement: s.announcement, artworkCheck: s.artworkCheck };
   }
 
   async update(dto: UpdateSettingsDto) {

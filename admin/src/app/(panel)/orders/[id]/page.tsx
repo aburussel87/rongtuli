@@ -8,8 +8,9 @@ import { useState } from 'react';
 import { Facts, NoteDialog, PageHeader, PersonLink, StatusPill } from '@/components/admin';
 import { Shield } from '@/components/icons';
 import { BackLink, Busy, ErrorBox, Modal, PageLoader } from '@/components/ui';
+import { TransferCard, type OrderTransfer } from '@/features/orders/transfer-card';
 import { get, post } from '@/lib/api';
-import { date, dateTime, money, humanize, ORDER_STATUS_LABEL } from '@/lib/format';
+import { date, dateTime, money, humanize, orderStatus } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 
 interface Person {
@@ -46,6 +47,7 @@ interface Order {
   buyer: Person | null;
   seller: Person | null;
   items: { id: string; artworkTitle: string; listingName: string; type: string; unitPriceCents: number; quantity: number; imageUrl: string | null; downloadedAt: string | null }[];
+  transfer: OrderTransfer | null;
   disputes: { id: string; status: string; createdAt: string }[];
 }
 
@@ -74,7 +76,7 @@ export default function AdminOrderPage() {
   return (
     <div>
       <BackLink href="/orders">Orders</BackLink>
-      <PageHeader title={`Order #${o.number}`} note={`Placed ${dateTime(o.createdAt)}`} action={<StatusPill status={o.status} label={ORDER_STATUS_LABEL[o.status]} />} />
+      <PageHeader title={`Order #${o.number}`} note={`Placed ${dateTime(o.createdAt)}`} action={<StatusPill status={o.status} label={orderStatus(o)} />} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <section className="card p-5">
@@ -89,13 +91,14 @@ export default function AdminOrderPage() {
                     <p className="truncate text-muted">
                       {i.listingName} × {i.quantity}
                     </p>
-                    {i.type === 'DIGITAL' && <p className="text-xs text-muted">{i.downloadedAt ? `Downloaded ${dateTime(i.downloadedAt)}` : 'Not downloaded yet'}</p>}
+                    {i.type === 'DIGITAL' && !o.transfer && <p className="text-xs text-muted">{i.downloadedAt ? `Downloaded ${dateTime(i.downloadedAt)}` : 'Not downloaded yet'}</p>}
                   </div>
                   <p className="shrink-0 text-sm font-semibold">{money(i.unitPriceCents * i.quantity)}</p>
                 </li>
               ))}
             </ul>
           </section>
+          {o.transfer && <TransferCard transfer={o.transfer} />}
           {held && (
             <p className="flex items-start gap-3 rounded-2xl bg-primary-soft/60 px-4 py-3 text-sm">
               <Shield className="mt-0.5 shrink-0 text-primary" />
@@ -103,11 +106,11 @@ export default function AdminOrderPage() {
                 ? 'Tulio holds this payment until the case is decided.'
                 : o.autoConfirmAt
                   ? `Tulio holds this payment. It goes to the artist when the buyer confirms, or on ${date(o.autoConfirmAt)} if they stay silent.`
-                  : 'Tulio holds this payment until the buyer confirms delivery.'}
+                  : 'Tulio holds this payment until the buyer confirms.'}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            {o.status === 'SHIPPED' && (
+            {o.status === 'SHIPPED' && !o.transfer && (
               <button className="btn btn-soft" onClick={() => setModal('deliver')}>
                 Mark as delivered
               </button>
@@ -155,6 +158,9 @@ export default function AdminOrderPage() {
                 ['Confirmed', o.confirmedAt && date(o.confirmedAt)],
               ]}
             />
+            <a href={`/api/receipts/order/${o.id}/pdf`} className="link mt-3 inline-block text-sm">
+              Receipt (PDF)
+            </a>
           </section>
           {o.shipName && (
             <section className="card p-5 text-sm">
@@ -177,7 +183,7 @@ export default function AdminOrderPage() {
       <NoteDialog
         open={modal === 'refund'}
         title="Refund this order in full?"
-        body="The buyer is refunded through the payment provider, and the work goes back on sale."
+        body={`The buyer is refunded through the payment provider, and the work goes back on sale.${o.transfer ? ' The seller owns the original again and their key works again.' : ''}`}
         confirm="Refund"
         danger
         pending={refund.isPending}

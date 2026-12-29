@@ -13,6 +13,8 @@ import '../../core/theme/theme.dart';
 import '../../core/uuid.dart';
 import '../../widgets/ui/ui.dart';
 import '../auth/gate.dart';
+import '../ownership/ownership_steps.dart';
+import 'address_fields.dart';
 import 'checkout_shell.dart';
 import 'checkout_summary.dart';
 import 'data.dart';
@@ -28,9 +30,8 @@ class CheckoutPage extends ConsumerStatefulWidget {
 
 class _CheckoutPageState extends ConsumerState<CheckoutPage> with Acting {
   late final _me = ref.read(meProvider)!;
-  late final _email = input(_me.email), _name = input(_me.displayName);
-  late final _street = input(), _city = input(), _postcode = input(), _code = input();
-  String _country = 'United States';
+  late final _email = input(_me.email), _code = input();
+  late final _address = Address(input, name: _me.displayName, country: 'United States');
 
   /// One per visit to this page: a second press, or a retry after a dropped connection, uses it again, so the
   /// server answers with the first payment instead of charging twice.
@@ -83,7 +84,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> with Acting {
     final problems = [
       need('Email', _email.text),
       if (!_email.text.contains('@')) 'That email address isn’t complete',
-      if (q.needsShipping) ...[need('Full name', _name.text), need('Street address', _street.text), need('City', _city.text), need('Postcode', _postcode.text)],
+      if (q.needsShipping) ..._address.problems,
     ];
     if (wrong(problems)) return;
     await requireAdult(context, ref, () async {
@@ -94,7 +95,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> with Acting {
           {
             ..._order,
             'contactEmail': _email.text.trim(),
-            if (q.needsShipping) 'shipping': {'name': _name.text.trim(), 'street': _street.text.trim(), 'city': _city.text.trim(), 'postcode': _postcode.text.trim(), 'country': _country},
+            if (q.needsShipping) 'shipping': _address.toJson(),
           },
           {'Idempotency-Key': _payKey},
         );
@@ -117,9 +118,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> with Acting {
           main: Stacked(gap: 24, [
             Semantics(header: true, child: Text('Checkout', style: context.title(context.isWide ? 30 : 24))),
             Panel(title: 'Contact', children: [
-              Field(label: 'Email for receipts and updates', child: TextBox(controller: _email, keyboard: TextInputType.emailAddress, autofill: const [AutofillHints.email])),
+              Field(label: 'Email for updates', child: TextBox(controller: _email, keyboard: TextInputType.emailAddress, autofill: const [AutofillHints.email])),
             ]),
-            if (q.needsShipping) _shipping(context),
+            if (q.needsShipping) Panel(title: 'Shipping address', children: [AddressFields(_address)]),
+            if (q.items.any((i) => i.ownership)) const OwnershipSteps(),
             const Panel(title: 'Payment', gap: 12, children: [
               Note('This demo store doesn’t take real payments. Pressing Pay places the order as if the payment succeeded. Tulio never stores card details.', title: 'Test mode: no card needed', tone: Tone.warn),
             ]),
@@ -128,18 +130,5 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> with Acting {
         ),
       ),
     );
-  }
-
-  Widget _shipping(BuildContext context) {
-    Widget box(String label, TextEditingController text, int most, String fill) => Field(label: label, child: TextBox(controller: text, maxLength: most, autofill: [fill], capitals: TextCapitalization.words));
-    return Panel(title: 'Shipping address', children: [
-      box('Full name', _name, 100, AutofillHints.name),
-      box('Street address', _street, 200, AutofillHints.streetAddressLine1),
-      Grid(columns: context.isWide ? 3 : 1, children: [
-        box('City', _city, 100, AutofillHints.addressCity),
-        box('Postcode', _postcode, 20, AutofillHints.postalCode),
-        Field(label: 'Country', child: Select<String>(label: 'Country', value: _country, options: {for (final c in countries) c: c}, onChanged: (v) => setState(() => _country = v))),
-      ]),
-    ]);
   }
 }

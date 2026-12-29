@@ -7,6 +7,7 @@ import type { PushKind } from '../push/push.types';
 export type Topic =
   | 'artworks'
   | 'orders'
+  | 'ownership'
   | 'commissions'
   | 'messages'
   | 'notifications'

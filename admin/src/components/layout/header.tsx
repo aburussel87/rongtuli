@@ -16,7 +16,7 @@ const ACCOUNT_LINKS = [
 export function Header({ me }: { me: Staff }) {
   const logout = useLogout();
   const numbers = useDashboard().data;
-  const waiting = numbers ? numbers.openReports + numbers.openDisputes + numbers.adsToReview : 0;
+  const waiting = numbers ? numbers.openReports + numbers.openDisputes + numbers.adsToReview + numbers.artToCheck : 0;
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-page/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6">

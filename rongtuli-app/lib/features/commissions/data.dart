@@ -7,7 +7,8 @@ import '../../widgets/ui/pill.dart';
 import '../artists/data.dart';
 import '../artworks/models.dart';
 import '../disputes/data.dart';
-import '../orders/data.dart' show GivenReview, givenReview;
+import '../orders/data.dart' show GivenReview, TransferLink, givenReview;
+import '../posting/words.dart';
 
 class Commission {
   Commission.fromJson(Json j)
@@ -20,6 +21,9 @@ class Commission {
         startingPriceCents = j['startingPriceCents'] as int,
         quoteCents = j['quoteCents'] as int?,
         budgetCents = j['budgetCents'] as int?,
+        form = WorkForm.of(j['form']),
+        isIncomplete = j['incompleteAt'] != null,
+        hasArrived = j['arrivedAt'] != null,
         dueDate = dayIn(j['dueDate']),
         createdAt = dateOf(j['createdAt'] ?? (j['timestamps'] as Json)['createdAt'])!,
         buyer = maybe(j['buyer'], authorOf),
@@ -29,19 +33,40 @@ class Commission {
   final int number, startingPriceCents;
   final int? quoteCents, budgetCents;
   final bool commercial;
+
+  /// Null: from before there was a difference. It ends with a plain file.
+  final WorkForm? form;
+
+  /// `isIncomplete`: the time ran out. `hasArrived`: the buyer has the parcel, or owns the original.
+  final bool isIncomplete, hasArrived;
   final DateTime? dueDate;
   final DateTime createdAt;
   final Author? buyer, artist;
 
+  /// The time ran out, and nothing was decided about it yet.
+  bool get ranOut => isIncomplete && (status == 'IN_PROGRESS' || status == 'COLOUR_PASS');
+
+  /// Handed in, and the buyer doesn't have it yet.
+  bool get onItsWay => status == 'FINAL_PREVIEW' && form != null && !hasArrived;
   int get priceCents => quoteCents ?? startingPriceCents;
 }
 
+typedef MoreTime = ({int days, String? reason, String status});
 typedef CommissionFile = ({String id, String kind, DateTime createdAt});
 
 class CommissionDetail extends Commission {
   CommissionDetail.fromJson(super.j)
       : brief = j['brief'] as String,
         neededBy = dayIn(j['neededBy']),
+        deliveryDays = j['deliveryDays'] as int? ?? 0,
+        workDue = dayIn(j['workDueDate']),
+        caseUntil = dateOf(j['caseUntil']),
+        startedAt = dateOf((j['timestamps'] as Json?)?['paidAt'] ?? (j['timestamps'] as Json?)?['acceptedAt']),
+        extensions = listOf(j['extensions'], (e) => (days: e['days'] as int, reason: e['reason'] as String?, status: e['status'] as String)),
+        shipTo = maybe(j['shipTo'], (a) => (name: a['name'] as String, lines: ['${a['street']}', '${a['city']} ${a['postcode']}', '${a['country']}'])),
+        carrier = j['carrier'] as String?,
+        trackingNumber = j['trackingNumber'] as String?,
+        transfer = maybe(j['transfer'], TransferLink.fromJson),
         quoteNote = j['quoteNote'] as String?,
         paidCents = j['paidCents'] as int,
         owedCents = j['owedCents'] as int,
@@ -66,7 +91,19 @@ class CommissionDetail extends Commission {
         super.fromJson();
 
   final String brief;
-  final String? quoteNote, declineReason, cancelReason, conversationId, cancelOutcome;
+  final String? carrier, trackingNumber, quoteNote, declineReason, cancelReason, conversationId, cancelOutcome;
+
+  /// Off the time to work: the piece is on its way.
+  final int deliveryDays;
+
+  /// `workDue`: the last day to hand it in or send it. `caseUntil`: until when an incomplete one can still be saved.
+  final DateTime? workDue, caseUntil, startedAt;
+  final List<MoreTime> extensions;
+  MoreTime? get asked => extensions.where((e) => e.status == 'ASKED').firstOrNull;
+
+  /// The artist gets it once it is paid.
+  final ({String name, List<String> lines})? shipTo;
+  final TransferLink? transfer;
 
   /// `neededBy`: what the buyer asked for. `autoConfirmAt`: when silence counts as the buyer confirming.
   final DateTime? neededBy, autoConfirmAt;
@@ -101,7 +138,10 @@ const _status = {
   'DISPUTED': ('Case open', 'Case open', Tone.bad),
 };
 
-Pill commissionPill(String status, {required bool making}) {
+Pill commissionPill(Commission c, {required bool making}) {
+  if (c.ranOut) return const Pill('Incomplete', tone: Tone.bad);
+  if (c.onItsWay) return c.form == WorkForm.hardCopy ? const Pill('On its way', tone: Tone.info) : Pill(making ? 'Transfer it' : 'Becoming yours', tone: Tone.warn);
+  final status = c.status;
   final (buyer, artist, tone) = _status[status] ?? (status, status, Tone.muted);
   return Pill(making ? artist : buyer, tone: tone);
 }

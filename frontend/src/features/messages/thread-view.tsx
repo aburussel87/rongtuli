@@ -1,6 +1,6 @@
 'use client';
+import { DealHere } from '@/features/protect/deal-here';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown } from '@/components/icons';
 import { Avatar, ErrorBox, Loader } from '@/components/ui';
@@ -113,12 +113,7 @@ export function ThreadView({ id, backHref, showCommission = false }: { id: strin
     >
       <ThreadHeader person={other} typing={typing.length > 0} commission={showCommission ? thread.data?.commission : null} backHref={backHref} onLibrary={() => setLibrary(true)} />
 
-      <p className="shrink-0 border-b border-line bg-surface px-3 py-1.5 text-center text-[11.5px] text-muted">
-        Deal and pay on Tulio only.{' '}
-        <Link href="/legal/protect#off-platform" target="_blank" className="font-semibold text-primary hover:underline">
-          Why
-        </Link>
-      </p>
+      <DealHere className="shrink-0 border-b border-line bg-surface px-3 py-1.5 text-center" />
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div ref={scroll.box} onScroll={scroll.onScroll} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-page px-3 py-4 sm:px-5" tabIndex={-1}>
           {thread.isLoading && (

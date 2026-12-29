@@ -1,4 +1,4 @@
-import { ArtworkCategory, JobStatus } from '@prisma/client';
+import { ArtworkCategory, CommissionForm, JobStatus } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import { IsEnum, IsIn, IsInt, IsISO8601, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
@@ -28,6 +28,13 @@ export class CreateJobDto {
   @IsISO8601({ strict: true })
   deadline!: string;
 
+  /** Older app versions don't ask for these two. */
+  @IsOptional() @IsEnum(CommissionForm)
+  form?: CommissionForm;
+
+  @IsOptional() @IsISO8601({ strict: true })
+  neededBy?: string;
+
   @IsOptional() @IsInt() @Min(1) @Max(100)
   maxApplications?: number;
 }
@@ -40,11 +47,19 @@ export class ApplyDto {
   @IsInt() @Min(5_000) @Max(100_000_000)
   priceCents!: number;
 
+  /** The day the poster has it. */
   @IsISO8601({ strict: true })
   dueDate!: string;
+
+  /** Of a hard copy: these come off the time to work. */
+  @IsOptional() @IsInt() @Min(0) @Max(60)
+  deliveryDays?: number;
 }
 
 export class JobsQueryDto extends PaginationQueryDto {
+  @IsOptional() @IsEnum(CommissionForm)
+  form?: CommissionForm;
+
   @Transform(trimOrUndefined)
   @IsOptional() @IsString() @MaxLength(100)
   q?: string;

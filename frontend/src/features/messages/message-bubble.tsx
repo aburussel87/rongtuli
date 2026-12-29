@@ -3,6 +3,8 @@ import { useRef } from 'react';
 import { MoreVertical, Reply, Smile } from '@/components/icons';
 import { tickOf } from '@/lib/chat-message';
 import type { Message, MessageAttachment, ThreadPerson } from '@/lib/types';
+import { ReceivedWarning } from '@/features/protect/off-platform-warning';
+import { RequestCard } from '@/features/ownership/request-card';
 import { BubbleFiles } from './bubble-files';
 import { clock } from './chat-time';
 import type { MenuMode } from './message-menu';
@@ -148,6 +150,8 @@ export function MessageBubble({ m, conversationId, others, myId, startsRun, ends
             )}
           </div>
         )}
+        {m.requestId && !m.deleted && <RequestCard id={m.requestId} />}
+        {!mine && !m.deleted && <ReceivedWarning text={m.body} />}
         {reacted > 0 && !m.deleted && (
           <button
             type="button"

@@ -1,0 +1,24 @@
+/* The uploaded picture in a frame: swinging on its nail with our team, under a moving light with the AI, straight once public. */
+.sent-frame { position: relative; width: fit-content; max-width: min(100%, 25rem); padding-top: 26px; transform-origin: 50% 4px; }
+.sent-nail { position: absolute; left: 50%; top: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--color-ink); }
+.sent-frame::before { content: ''; position: absolute; left: 50%; top: 4px; width: 46px; height: 46px; margin-left: -23px; border: 2px solid var(--color-muted); border-right: 0; border-bottom: 0; transform: rotate(45deg); }
+.sent-canvas { position: relative; overflow: hidden; min-width: 12rem; padding: 10px; border-radius: 10px; background: linear-gradient(90deg, var(--paint-1), var(--paint-3), var(--paint-5), var(--paint-3), var(--paint-1)); background-size: 300% 100%; box-shadow: var(--shadow-pop); transition: filter 0.6s; }
+.sent-canvas > :first-child { border-radius: 4px; background: var(--color-surface); }
+.sent-light { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+
+.sent-frame[data-look='team'] { animation: sent-swing 5s ease-in-out infinite; }
+.sent-frame[data-look='public'] { animation: sent-hang 1.1s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+.sent-frame[data-look='public'] .sent-canvas { animation: sent-shine 7s linear infinite; }
+.sent-frame[data-look='ai'] .sent-canvas { animation: sent-shine 2.5s linear infinite; }
+.sent-frame[data-look='ai'] .sent-light { opacity: 1; background: linear-gradient(100deg, transparent 38%, rgb(255 255 255 / 0.65) 50%, transparent 62%); background-size: 300% 100%; animation: sent-look 2.2s ease-in-out infinite; mix-blend-mode: soft-light; }
+.sent-frame[data-look='declined'] { transform: rotate(-4deg); }
+.sent-frame[data-look='declined'] .sent-canvas { filter: grayscale(0.7); }
+
+@keyframes sent-swing { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes sent-hang { 0% { transform: translateY(-40px) rotate(-9deg); opacity: 0; } 55% { transform: rotate(4deg); opacity: 1; } 78% { transform: rotate(-1.5deg); } }
+@keyframes sent-shine { to { background-position: -300% 0; } }
+@keyframes sent-look { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sent-frame, .sent-frame .sent-canvas, .sent-frame .sent-light { animation: none !important; }
+}

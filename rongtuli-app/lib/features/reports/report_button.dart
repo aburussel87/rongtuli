@@ -9,7 +9,7 @@ import '../../widgets/ui/ui.dart';
 import '../auth/gate.dart';
 
 const _reasons = {
-  'AI_GENERATED': 'AI-generated art',
+  'AI_GENERATED': 'AI-generated, but not labelled',
   'STOLEN_ART': 'Stolen art / not their work',
   'HARASSMENT': 'Harassment or hate',
   'OFF_PLATFORM': 'Asks to deal or pay outside Tulio',

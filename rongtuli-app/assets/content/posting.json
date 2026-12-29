@@ -1,0 +1,93 @@
+{
+  "forms": {
+    "title": "What would you like to have?",
+    "note": "This decides how it reaches you, and how it is protected.",
+    "HARD_COPY": {
+      "label": "A hard copy",
+      "note": "A real piece, sent to your door",
+      "bar": "Hard copy",
+      "means": "The artist sends it to you. You pay before the work starts, and the artist is paid after it has arrived.",
+      "toMake": "You send it to the buyer. Tulio holds the money while you work, and you are paid after it has arrived."
+    },
+    "DIGITAL": {
+      "label": "A digital original",
+      "note": "A file that only you own",
+      "bar": "Digital original",
+      "means": "You become the only owner of the full-size original. The artist is paid after the ownership is yours.",
+      "toMake": "You hand in the full-size original, locked. Tulio holds the money while you work, and you are paid after you transfer the ownership."
+    }
+  },
+  "steps": {
+    "job": [
+      "Kind",
+      "Describe",
+      "Money and time",
+      "Check"
+    ],
+    "commission": [
+      "Kind",
+      "Package",
+      "Your idea",
+      "Check"
+    ]
+  },
+  "tips": {
+    "HARD_COPY": [
+      [
+        "Size",
+        "Size: about 40 × 60 cm"
+      ],
+      [
+        "Material",
+        "Material: watercolour on paper"
+      ],
+      [
+        "Subject",
+        "It should show "
+      ],
+      [
+        "Colours",
+        "Colours: "
+      ],
+      [
+        "Framed?",
+        "Framed: no"
+      ],
+      [
+        "Must not be in it",
+        "Please leave out "
+      ]
+    ],
+    "DIGITAL": [
+      [
+        "Size",
+        "Size: 3000 × 4000 px"
+      ],
+      [
+        "File type",
+        "File type: PNG"
+      ],
+      [
+        "Used for",
+        "I will use it for "
+      ],
+      [
+        "Subject",
+        "It should show "
+      ],
+      [
+        "Colours",
+        "Colours: "
+      ],
+      [
+        "Must not be in it",
+        "Please leave out "
+      ]
+    ]
+  },
+  "clear": [
+    "Artists need a little more to go on.",
+    "A good start. Size, colours and what it is for help most.",
+    "Clear. Artists can name a fair price for this."
+  ]
+}

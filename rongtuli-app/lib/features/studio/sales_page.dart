@@ -72,7 +72,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                           title: '#${o.number} · ${o.items.firstOrNull?.title ?? 'Order'}',
                           under: o.under,
                           facts: [o.buyer?.displayName ?? '—', dateText(o.createdAt), money(o.payoutCents)],
-                          state: salePill(o.status),
+                          state: orderPill(o, selling: true),
                           onTap: () => context.open('/studio/orders/${o.id}'),
                         ),
                     ]),

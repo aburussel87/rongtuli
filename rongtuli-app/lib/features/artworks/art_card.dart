@@ -37,7 +37,8 @@ class ArtCard extends StatelessWidget {
               Positioned(left: 12, top: priceOnImage ? null : 12, bottom: priceOnImage ? 12 : null, child: Pill(label, fill: Colors.white.withValues(alpha: 0.95), colour: night)),
               if (art.status == 'PUBLISHED' && art.hiddenByPlan)
                 Positioned(left: 12, top: priceOnImage ? 12 : null, bottom: priceOnImage ? null : 12, child: Pill('Hidden: free plan', fill: c.bad, colour: Colors.white)),
-              if (art.status != 'PUBLISHED') Positioned(right: 12, top: 12, child: Pill(art.status == 'DRAFT' ? 'Draft' : 'Removed', tone: Tone.warn)),
+              if (art.status != 'PUBLISHED') Positioned(right: 12, top: 12, child: Pill(art.stateLabel, tone: Tone.warn)),
+              if (art.public && art.aiGenerated) Positioned(right: 12, top: 12, child: Semantics(label: 'AI-generated', excludeSemantics: true, child: Pill('AI', fill: Colors.white.withValues(alpha: 0.95), colour: night))),
             ]),
           ),
         ),

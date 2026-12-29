@@ -45,6 +45,13 @@ export async function blob(path: string, form: FormData, signal?: AbortSignal): 
   return res.blob();
 }
 
+/** Sends JSON and gets a file back. */
+export async function blobOf(path: string, body: unknown): Promise<Blob> {
+  const res = await fetch(`/api${path}`, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new ApiError(res.status, messageFrom(await res.json().catch(() => null), res.status));
+  return res.blob();
+}
+
 /** Sends a form with files, reporting how much has gone up (0 to 100). */
 export function upload<T>(path: string, form: FormData, onProgress: (percent: number) => void): Promise<T> {
   return new Promise((resolve, reject) => {

@@ -6,6 +6,8 @@ import { PayoutsService } from '../payouts/payouts.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { PricingService } from '../pricing/pricing.service';
 import { ArtworksService } from '../artworks/artworks.service';
+import { transferLink, transferLinkSelect } from '../ownership/sale';
+import { TransfersService } from '../ownership/transfers.service';
 import { can, type AuthUser } from '../common/interfaces/auth-user.interface';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
@@ -20,6 +22,7 @@ export const orderInclude = {
   reviews: { select: { id: true, rating: true, body: true, createdAt: true } },
   disputes: { orderBy: { createdAt: 'desc' as const }, select: { id: true, status: true, createdAt: true } },
   payouts: { select: { id: true, amountCents: true, status: true, availableAt: true } },
+  transfer: { select: transferLinkSelect },
 } satisfies Prisma.OrderInclude;
 
 const DAY = 86_400_000;
@@ -37,13 +40,14 @@ export class OrdersService {
     private readonly realtime: RealtimeService,
     private readonly artworks: ArtworksService,
     private readonly pricing: PricingService,
+    private readonly transfers: TransfersService,
   ) {}
 
   /** Shapes an order for the viewer. Buyers never see the seller's fee; sellers see their payout. */
   private toDto(o: OrderRow, autoConfirmDays: number, viewer?: AuthUser) {
     const held = HELD.includes(o.status) && !o.disputes.some((d) => d.status === 'OPEN');
     const asSeller = viewer?.id === o.sellerId || can(viewer, 'orders');
-    const { paymentRef, platformFeeCents, paymentFeeCents: _providerShare, payouts, ...rest } = o;
+    const { paymentRef, platformFeeCents, paymentFeeCents: _providerShare, payouts, transfer: t, ...rest } = o;
     return {
       ...rest,
       items: o.items.map(({ listing, ...i }) => ({ ...i, artworkSlug: listing?.artwork.slug ?? null })),
@@ -51,10 +55,13 @@ export class OrdersService {
         ? { platformFeeCents, payoutCents: o.subtotalCents - platformFeeCents + o.shippingCents, payouts }
         : {}),
       ...(can(viewer, 'orders') ? { paymentRef } : {}),
+      /** A digital original that changes owner instead of being sent. */
+      transfer: t && transferLink(t),
       canReview: viewer?.id === o.buyerId && ['DELIVERED', 'COMPLETED'].includes(o.status) && o.reviews.length === 0,
-      canShip: viewer?.id === o.sellerId && o.status === 'PAID',
-      canMarkDelivered: viewer?.id === o.sellerId && held && o.status !== 'DELIVERED',
-      canConfirm: viewer?.id === o.buyerId && held && o.status !== 'PAID',
+      canShip: viewer?.id === o.sellerId && o.status === 'PAID' && !t,
+      canCancel: viewer?.id === o.sellerId && o.status === 'PAID' && held,
+      canMarkDelivered: viewer?.id === o.sellerId && held && o.status !== 'DELIVERED' && !t,
+      canConfirm: viewer?.id === o.buyerId && held && (t ? t.status === 'ACCEPTED' : o.status !== 'PAID'),
       canDispute: (viewer?.id === o.buyerId || viewer?.id === o.sellerId) && held,
       // Silence counts as confirmed after this.
       autoConfirmAt: held && o.deliveredAt ? new Date(o.deliveredAt.getTime() + autoConfirmDays * DAY) : null,
@@ -120,6 +127,7 @@ export class OrdersService {
   async ship(user: AuthUser, id: string, dto: ShipOrderDto) {
     const order = await this.sellerOrder(user, id);
     if (order.status !== 'PAID') throw new ConflictException('Only paid orders can be marked as shipped');
+    await this.assertSent(id);
     await this.prisma.order.update({
       where: { id },
       data: { status: 'SHIPPED', shippedAt: new Date(), carrier: dto.carrier, trackingNumber: dto.trackingNumber },
@@ -140,6 +148,8 @@ export class OrdersService {
   async markDelivered(user: AuthUser | null, id: string) {
     const order = await this.prisma.order.findUnique({ where: { id } });
     if (!order || (user && order.sellerId !== user.id && !can(user, 'orders'))) throw new NotFoundException('Order not found');
+    // The timed job may: the seller did their part, the buyer just didn't accept yet.
+    if (user) await this.assertSent(id);
     const res = await this.prisma.order.updateMany({
       where: { id, status: { in: ['PAID', 'SHIPPED'] } },
       data: { status: 'DELIVERED', deliveredAt: new Date() },
@@ -162,6 +172,7 @@ export class OrdersService {
     if (order.status !== 'SHIPPED' && order.status !== 'DELIVERED') {
       throw new ConflictException('You can confirm once the seller has sent the order');
     }
+    if (await this.prisma.ownershipTransfer.count({ where: { orderId: id, status: { not: 'ACCEPTED' } } })) throw new ConflictException('Accept the ownership first');
     await this.complete(id);
     await this.realtime.notify(order.sellerId, {
       text: `${user.displayName} confirmed order #${order.number}. Your payment is released.`,
@@ -206,6 +217,7 @@ export class OrdersService {
       });
       if (!o.deliveredAt) await tx.order.update({ where: { id }, data: { deliveredAt: now } });
       await this.payouts.forOrder(o, refundCents, tx);
+      await this.transfers.settle(tx, { orderId: id });
       return o;
     });
     this.realtime.usersChanged([order.buyerId, order.sellerId], 'orders');
@@ -236,10 +248,11 @@ export class OrdersService {
         data: { status, refundCents: amountCents, ...(status === 'CANCELLED' ? { cancelledAt: new Date() } : {}) },
       });
       await this.payouts.cancel({ orderId: order.id }, tx);
-      // Unshipped stock goes back on sale.
-      if (status === 'CANCELLED') {
+      const ownerBack = await this.transfers.undo(tx, { orderId: order.id });
+      // Unshipped stock goes back on sale, and so does an original whose seller owns it again.
+      if (status === 'CANCELLED' || ownerBack) {
         for (const item of items) {
-          if (!item.listingId || item.type === 'DIGITAL') continue;
+          if (!item.listingId || (item.type === 'DIGITAL' && !ownerBack)) continue;
           await tx.listing.update({ where: { id: item.listingId }, data: { soldCount: { decrement: item.quantity } } });
         }
         for (const artworkId of new Set(items.map((i) => i.artworkId).filter((x): x is string => !!x))) {
@@ -248,7 +261,12 @@ export class OrdersService {
         }
       }
     });
-    this.realtime.usersChanged([order.buyerId, order.sellerId], 'orders');
+    for (const topic of ['orders', 'ownership'] as const) this.realtime.usersChanged([order.buyerId, order.sellerId], topic);
+  }
+
+  /** Originals are not sent: the seller's device hands them over. */
+  private async assertSent(orderId: string) {
+    if (await this.prisma.ownershipTransfer.count({ where: { orderId } })) throw new ConflictException('This is a digital original: transfer its ownership instead. If you don’t see how, update the Tulio app.');
   }
 
   async review(user: AuthUser, id: string, dto: ReviewDto) {

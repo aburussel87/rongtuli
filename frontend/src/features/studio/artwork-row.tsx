@@ -2,15 +2,9 @@
 import Link from 'next/link';
 import { Picture } from '@/components/picture';
 import { Busy } from '@/components/ui';
+import { artState, canPromote } from '@/features/artworks/art-state';
 import { date, money } from '@/lib/format';
 import type { ArtworkCard } from '@/lib/types';
-
-const STATUS: Record<string, { label: string; tone: string }> = {
-  PUBLISHED: { label: 'Published', tone: 'bg-good-soft text-good' },
-  DRAFT: { label: 'Draft', tone: 'bg-surface-2 text-muted' },
-  HIDDEN: { label: 'Hidden', tone: 'bg-bad-soft text-bad' },
-  REMOVED: { label: 'Removed', tone: 'bg-bad-soft text-bad' },
-};
 
 interface Props {
   art: ArtworkCard;
@@ -25,7 +19,7 @@ interface Props {
 /** One of my works in the studio: its state and what I can do with it. */
 export function ArtworkRow({ art: a, busy, acting, onAct, onDelete }: Props) {
   const hidden = a.status === 'PUBLISHED' && !!a.hiddenByPlan;
-  const s = STATUS[hidden ? 'HIDDEN' : a.status];
+  const s = artState(a);
   return (
     <li className="card flex min-w-0 gap-3 p-3">
       <Link href={`/art/${a.slug}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-surface-2">
@@ -42,6 +36,7 @@ export function ArtworkRow({ art: a, busy, acting, onAct, onDelete }: Props) {
           {a.priceFromCents !== null ? `From ${money(a.priceFromCents)}` : 'Not for sale'} · ♥ {a.likeCount}
           {a.publishedAt ? ` · ${date(a.publishedAt)}` : ''}
         </p>
+        {a.reviewNote && <p className="break-words text-xs text-bad">{a.reviewNote}</p>}
         {hidden && (
           <Link href="/studio/plan" className="text-xs font-semibold text-bad hover:underline">
             Not in your free plan. Pay to show it.
@@ -58,12 +53,12 @@ export function ArtworkRow({ art: a, busy, acting, onAct, onDelete }: Props) {
               <Busy on={acting}>Publish</Busy>
             </button>
           )}
-          {a.status === 'PUBLISHED' && (
+          {(a.status === 'PUBLISHED' || a.status === 'PENDING') && (
             <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => onAct('unpublish')}>
-              <Busy on={acting}>Unpublish</Busy>
+              <Busy on={acting}>{a.status === 'PENDING' ? 'Take back' : 'Unpublish'}</Busy>
             </button>
           )}
-          {a.status === 'PUBLISHED' && !hidden && !a.isMature && (
+          {canPromote(a) && (
             <Link href={`/studio/promote?artwork=${a.id}`} className="btn btn-primary btn-sm">
               Promote
             </Link>

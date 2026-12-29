@@ -1,6 +1,8 @@
 import '../../core/data/json.dart';
 import '../../widgets/ui/pill.dart';
+import '../artists/experience_badge.dart';
 import '../artworks/models.dart';
+import '../posting/words.dart';
 
 class Job {
   Job.fromJson(Json j)
@@ -11,6 +13,8 @@ class Job {
         budgetMinCents = j['budgetMinCents'] as int,
         budgetMaxCents = j['budgetMaxCents'] as int,
         deadline = dayIn(j['deadline'])!,
+        form = WorkForm.of(j['form']),
+        neededBy = dayIn(j['neededBy']),
         createdAt = dateOf(j['createdAt'])!,
         poster = authorOf(j['poster'] as Json),
         status = j['status'] as String? ?? 'OPEN',
@@ -23,7 +27,11 @@ class Job {
 
   /// Last day to apply.
   final DateTime deadline;
+  final DateTime? neededBy;
   final DateTime createdAt;
+
+  /// Null: posted before there was a difference.
+  final WorkForm? form;
   final Author poster;
   final bool acceptsApplications;
 
@@ -49,6 +57,8 @@ class Application {
         message = j['message'] as String,
         priceCents = j['priceCents'] as int,
         dueDate = dayIn(j['dueDate']),
+        deliveryDays = j['deliveryDays'] as int? ?? 0,
+        experience = maybe(j['experience'], experienceOf),
         status = j['status'] as String,
         commissionId = j['commissionId'] as String?,
         artist = maybe(j['artist'], authorOf),
@@ -57,13 +67,14 @@ class Application {
         job = maybe(j['job'], Job.fromJson);
 
   final String id, message, status;
-  final int priceCents, reviewCount;
+  final int priceCents, reviewCount, deliveryDays;
   final DateTime? dueDate;
   final String? commissionId;
 
   /// Only for the poster.
   final Author? artist;
   final num? rating;
+  final Experience? experience;
 
   /// Only among my own applications.
   final Job? job;

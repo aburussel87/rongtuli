@@ -18,3 +18,19 @@ export function OffPlatformWarning({ text, className = '' }: { text: string; cla
     </p>
   );
 }
+
+/** Under a message someone received, when it has contact or payment details in it. */
+export function ReceivedWarning({ text }: { text: string }) {
+  if (!looksOffPlatform(text)) return null;
+  return (
+    <p className="mt-1 flex items-start gap-1.5 rounded-xl bg-warn-soft px-3 py-1.5 text-xs text-warn">
+      <Alert size={14} className="mt-px shrink-0" />
+      <span>
+        Be careful. If you agree or pay outside Tulio, we can’t protect or refund you.{' '}
+        <Link href="/legal/protect#off-platform" target="_blank" className="font-semibold underline">
+          Why
+        </Link>
+      </span>
+    </p>
+  );
+}

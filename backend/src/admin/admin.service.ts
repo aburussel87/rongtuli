@@ -48,6 +48,7 @@ export class AdminService {
       heldCents,
       openJobs,
       adsToReview,
+      artToCheck,
       recentReports,
       recentOrders,
     ] = await Promise.all([
@@ -65,6 +66,7 @@ export class AdminService {
       this.payouts.heldFor(),
       this.prisma.jobPost.count({ where: { status: 'OPEN' } }),
       this.prisma.promotion.count({ where: { status: 'REVIEW' } }),
+      this.prisma.artwork.count({ where: { status: 'PENDING', waitingFor: 'STAFF' } }),
       this.prisma.report.findMany({
         where: { status: 'OPEN' },
         orderBy: { createdAt: 'desc' },
@@ -83,6 +85,7 @@ export class AdminService {
           buyer: { select: { username: true } },
           seller: { select: { username: true } },
           items: { take: 1, select: { artworkTitle: true, listingName: true } },
+          transfer: { select: { status: true } },
         },
       }),
     ]);
@@ -97,6 +100,7 @@ export class AdminService {
       heldCents,
       openJobs,
       adsToReview,
+      artToCheck,
       openReports,
       openDisputes,
       activeCommissions,
@@ -201,6 +205,8 @@ export class AdminService {
   async artworks(q: AdminArtworksQueryDto) {
     const where: Prisma.ArtworkWhereInput = {
       ...(q.status ? { status: q.status } : {}),
+      // The AI's checks come here only when it passes them on.
+      ...(q.status === 'PENDING' ? { waitingFor: 'STAFF' } : {}),
       ...(q.q
         ? {
             OR: [
@@ -213,11 +219,20 @@ export class AdminService {
     const [rows, total] = await Promise.all([
       this.prisma.artwork.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        // Whoever has waited longest is checked first.
+        orderBy: q.status === 'PENDING' ? { submittedAt: 'asc' } : { createdAt: 'desc' },
         ...skipTake(q.page, q.limit),
         select: {
           id: true,
           slug: true,
+          description: true,
+          medium: true,
+          category: true,
+          submittedAt: true,
+          waitingFor: true,
+          aiPercent: true,
+          reviewNote: true,
+          aiGenerated: true,
           title: true,
           status: true,
           madeHow: true,
@@ -226,7 +241,7 @@ export class AdminService {
           createdAt: true,
           publishedAt: true,
           artist: { select: { id: true, username: true, displayName: true } },
-          images: { take: 1, orderBy: { position: 'asc' }, select: { url: true } },
+          images: { orderBy: { position: 'asc' }, select: { id: true, url: true, width: true, height: true } },
           _count: { select: { likes: true, comments: true } },
         },
       }),
@@ -241,7 +256,7 @@ export class AdminService {
     if (status === 'PUBLISHED' && artwork.status !== 'REMOVED') throw new ConflictException('Only removed work can be restored');
     await this.prisma.artwork.update({
       where: { id },
-      data: { status, ...(status === 'PUBLISHED' && !artwork.publishedAt ? { publishedAt: new Date() } : {}) },
+      data: { status, ...(status === 'PUBLISHED' ? { publishedAt: artwork.publishedAt ?? new Date(), approvedAt: new Date(), reviewNote: null } : {}) },
     });
     // Closes the links of removed work. A storage hiccup is logged there and must not stop the moderation.
     await this.pictures.refresh(id).catch(() => {});

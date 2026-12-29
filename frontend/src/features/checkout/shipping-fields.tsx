@@ -4,10 +4,18 @@ import type { ShippingAddress } from './types';
 
 const COUNTRIES = ['United States', 'United Kingdom', 'Canada', 'Australia', 'Germany', 'France', 'Netherlands', 'Spain', 'Italy', 'Ireland', 'Nigeria', 'India', 'Bangladesh', 'Japan', 'South Korea', 'Mexico', 'Brazil', 'Other'];
 
-export function ShippingFields({ ship, setShip }: { ship: ShippingAddress; setShip: (ship: ShippingAddress) => void }) {
+type Props = { ship: ShippingAddress; setShip: (ship: ShippingAddress) => void };
+
+export const ShippingFields = (props: Props) => (
+  <section className="card space-y-4 p-5">
+    <h2 className="h2">Shipping address</h2>
+    <AddressFields {...props} />
+  </section>
+);
+
+export function AddressFields({ ship, setShip }: Props) {
   return (
-    <section className="card space-y-4 p-5">
-      <h2 className="h2">Shipping address</h2>
+    <>
       <Field label="Full name" htmlFor="name">
         <input id="name" required maxLength={100} className="field" autoComplete="name" value={ship.name} onChange={(e) => setShip({ ...ship, name: e.target.value })} />
       </Field>
@@ -29,6 +37,6 @@ export function ShippingFields({ ship, setShip }: { ship: ShippingAddress; setSh
           </select>
         </Field>
       </div>
-    </section>
+    </>
   );
 }

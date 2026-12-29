@@ -38,7 +38,7 @@ class DashboardPage extends ConsumerWidget {
     final gap = context.isWide ? 16.0 : 12.0;
     return Stacked(gap: 24, [
       if (context.hasRail) Grid(columns: 5, gap: gap, children: stats) else Stacked(gap: gap, [Grid(columns: 2, gap: gap, children: stats.sublist(0, 4)), stats.last]),
-      if (d.published == 0)
+      if (d.published + d.waiting == 0)
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(color: context.c.primarySoft.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(cardRadius)),
@@ -78,7 +78,7 @@ class _RecentOrders extends StatelessWidget {
         else
           Ledger(boxed: false, heads: const ['Item', 'Buyer', 'Date', 'Total', 'Status'], lines: [
             for (final o in orders)
-              LedgerLine(title: o.title, under: o.under, facts: [o.buyer ?? '—', dateText(o.createdAt), money(o.totalCents)], state: salePill(o.status), onTap: () => context.open('/studio/orders/${o.id}')),
+              LedgerLine(title: o.title, under: o.under, facts: [o.buyer ?? '—', dateText(o.createdAt), money(o.totalCents)], state: statusPill(o.status, o.transfer, selling: true), onTap: () => context.open('/studio/orders/${o.id}')),
           ]),
       ]);
 }

@@ -1,11 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { BackLink, ErrorBox, PageLoader } from '@/components/ui';
+import { OriginalTools } from '@/features/ownership/original-tools';
+import { TransferPanel } from '@/features/ownership/transfer-panel';
 import { ThreadView } from '@/features/messages/thread-view';
-import { COMMISSION_STATUS } from '@/lib/format';
+import { commissionStatus } from '@/lib/format';
 import { CommissionDialogs } from './commission-dialogs';
 import { CommissionSidebar } from './commission-sidebar';
 import { CommissionWorkCard } from './commission-work-card';
+import { TimeCard } from './time-card';
 import { StagesBar } from './stages-bar';
 import { useCommission } from './use-commission';
 
@@ -18,7 +21,7 @@ export function CommissionView({ id }: { id: string }) {
   const c = q.data;
   const isBuyer = c.role === 'buyer';
   const other = isBuyer ? c.artist : c.buyer;
-  const status = COMMISSION_STATUS[c.status];
+  const status = commissionStatus(c, isBuyer ? 'buyer' : 'artist');
 
   return (
     <div>
@@ -37,7 +40,7 @@ export function CommissionView({ id }: { id: string }) {
             )}
           </p>
         </div>
-        <span className={`pill ${status.tone}`}>{isBuyer ? status.buyer : status.artist}</span>
+        <span className={`pill ${status.tone}`}>{status.label}</span>
       </div>
 
       <div className="mt-5">
@@ -47,6 +50,16 @@ export function CommissionView({ id }: { id: string }) {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-6">
           <CommissionWorkCard c={c} commission={commission} />
+          <TimeCard c={c} commission={commission} />
+          {c.transfer && c.role !== 'staff' && (
+            <TransferPanel
+              transfer={c.transfer}
+              as={isBuyer ? 'buyer' : 'seller'}
+              sale={{ title: c.title, username: c.buyer?.username, picture: c.assets.filter((a) => a.kind === 'PREVIEW').at(-1)?.url ?? null, confirmed: c.status === 'COMPLETED', blocked: c.status === 'DISPUTED' }}
+              onProblem={() => setModal('dispute')}
+            />
+          )}
+          {c.transfer && c.role !== 'staff' && isBuyer === (c.transfer.status === 'ACCEPTED') && <OriginalTools id={c.id} title={c.title} />}
 
           {c.conversationId && (
             <section>

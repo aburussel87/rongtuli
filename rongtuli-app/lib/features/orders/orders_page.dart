@@ -8,6 +8,7 @@ import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../layout/page_header.dart';
+import '../../widgets/icons.dart';
 import '../../widgets/picture/small_picture.dart';
 import '../../widgets/ui/ui.dart';
 import 'data.dart';
@@ -23,12 +24,12 @@ class OrdersPage extends ConsumerWidget {
     return PageBody(
       onRefresh: () => ref.refresh(ordersProvider.future),
       slivers: [
-        const SliverToBoxAdapter(child: PageHeader(title: 'My orders', note: 'Everything you bought, with tracking and downloads.')),
+        SliverToBoxAdapter(child: PageHeader(title: 'My orders', note: 'Everything you bought, and where it is now.', action: Button('Receipts', small: true, kind: Btn.soft, icon: const Ico(TIcons.receipt, size: 16), onTap: () => context.open('/receipts')))),
         if (items.isEmpty)
           SliverToBoxAdapter(
             child: Loaded(orders,
                 retry: () => ref.invalidate(ordersProvider),
-                builder: (_) => Empty(title: 'No orders yet', body: 'Art you buy will show up here, with tracking and downloads.', action: Button('Explore art', onTap: () => context.open('/explore')))),
+                builder: (_) => Empty(title: 'No orders yet', body: 'Art you buy will show up here, from paying to having it.', action: Button('Explore art', onTap: () => context.open('/explore')))),
           )
         else
           SliverList.separated(itemCount: items.length, separatorBuilder: (_, _) => const SizedBox(height: 12), itemBuilder: (context, i) => _row(context, items[i])),

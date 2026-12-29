@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Avatar, Empty, ErrorBox, PageLoader, Tabs } from '@/components/ui';
 import { get, qs } from '@/lib/api';
-import { COMMISSION_STATUS, date, money } from '@/lib/format';
+import { commissionStatus, date, money } from '@/lib/format';
 import type { CommissionSummary, Paginated } from '@/lib/types';
 
 type Group = 'requests' | 'active' | 'done';
@@ -53,7 +53,7 @@ export function CommissionList({ role }: { role: 'buyer' | 'artist' }) {
       <ul className="space-y-3">
         {list.data?.data.map((c) => {
           const other = role === 'buyer' ? c.artist : c.buyer;
-          const s = COMMISSION_STATUS[c.status];
+          const s = commissionStatus(c, role);
           return (
             <li key={c.id}>
               <Link href={`/commissions/${c.id}`} className="card flex min-w-0 items-center gap-4 p-4 transition hover:-translate-y-0.5">
@@ -68,7 +68,7 @@ export function CommissionList({ role }: { role: 'buyer' | 'artist' }) {
                   <p className="font-bold">{money(c.quoteCents ?? c.startingPriceCents)}</p>
                   {c.dueDate && <p className="text-xs text-muted">Due {date(c.dueDate)}</p>}
                 </div>
-                <span className={`pill shrink-0 ${s.tone}`}>{role === 'artist' ? s.artist : s.buyer}</span>
+                <span className={`pill shrink-0 ${s.tone}`}>{s.label}</span>
               </Link>
             </li>
           );

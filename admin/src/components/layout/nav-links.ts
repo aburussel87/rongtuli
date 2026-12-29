@@ -7,7 +7,7 @@ export type NavLink = Omit<NavItem, 'count'> & {
   /** Needed permission; 'super' = super admins only; none = every staff member. */
   need?: Permission | 'super';
   /** The dashboard number shown beside it. */
-  count?: 'openReports' | 'openDisputes' | 'adsToReview';
+  count?: 'openReports' | 'openDisputes' | 'adsToReview' | 'artToCheck';
 };
 
 export const NAV_LINKS: NavLink[] = [
@@ -16,7 +16,7 @@ export const NAV_LINKS: NavLink[] = [
   { href: '/disputes', label: 'Cases', Icon: Shield, paint: sectionPaint('messages'), need: 'disputes', count: 'openDisputes' },
   { href: '/promotions', label: 'Promotions', Icon: Megaphone, paint: sectionPaint('explore'), need: 'promotions', count: 'adsToReview' },
   { href: '/users', label: 'Members', Icon: User, paint: sectionPaint('following'), need: 'members', apart: true },
-  { href: '/artworks', label: 'Artworks', Icon: Images, paint: sectionPaint('saved'), need: 'artworks' },
+  { href: '/artworks', label: 'Artworks', Icon: Images, paint: sectionPaint('saved'), need: 'artworks', count: 'artToCheck' },
   { href: '/jobs', label: 'Jobs', Icon: Briefcase, paint: sectionPaint('jobs'), need: 'jobs' },
   { href: '/orders', label: 'Orders', Icon: Box, paint: sectionPaint('orders'), need: 'orders', apart: true },
   { href: '/commissions', label: 'Commissions', Icon: Brush, paint: sectionPaint('commissions'), need: 'commissions' },

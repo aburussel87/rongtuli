@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../core/site_settings.dart';
 import '../../core/data/json.dart';
 import '../../core/files.dart';
 import '../../core/money.dart';
@@ -63,7 +64,9 @@ class ArtworkDraft extends ChangeNotifier {
     shipsFrom.text = a.shipsFrom ?? '';
     category = a.category;
     byHand = a.byHand;
-    confirmed = true;
+    ai = a.aiGenerated;
+    checked = a.checked;
+    reviewNote = a.reviewNote;
     licence = a.licence;
     shippingDays = a.shippingDays;
     allowComments = a.allowComments;
@@ -71,6 +74,8 @@ class ArtworkDraft extends ChangeNotifier {
     freeDownload = a.freeDownload;
     images = a.images;
     hasDownloadFile = a.hasDownloadFile;
+    hasOriginal = a.original != null;
+    published = a.published;
     for (final l in a.listings) {
       switch (l.type) {
         case 'ORIGINAL':
@@ -99,17 +104,35 @@ class ArtworkDraft extends ChangeNotifier {
 
   String category = 'PAINTING', licence = 'PERSONAL';
   String? _originalId, _digitalId, shippingDays;
-  bool byHand = true, confirmed = false, sellsOriginal = false, sellsPrints = false, sellsDigital = false, commercial = false;
+  bool byHand = true, ai = false, sellsOriginal = false, sellsPrints = false, sellsDigital = false, commercial = false;
   bool allowComments = true, isMature = false, freeDownload = false;
   PictureLook look;
+
+  /// Whether it passed its check, and why our team turned it down.
+  bool checked = false;
+  String? reviewNote;
+
+  /// Who looks at it before it is public. `usual`: the site's setting. AI-generated work is labelled
+  /// instead, and whoever was turned down before is checked by our team.
+  ArtworkCheck checkBy(ArtworkCheck usual) => (!byHand && ai) || (checked && files.isEmpty) ? ArtworkCheck.auto : (reviewNote == null ? usual : ArtworkCheck.staff);
 
   /// Pictures already on Tulio, and those chosen now.
   List<ArtImage> images = const [];
   List<PickedFile> files = const [];
 
-  /// The actual artwork that buyers of the digital download get.
+  /// The full-size file of digital work. It is locked on this device before it is sent.
   PickedFile? artworkFile;
-  bool hasDownloadFile = false;
+  bool hasDownloadFile = false, hasOriginal = false, published = false;
+
+  /// Digital work has a locked original. What was published before there were any stays as it was.
+  bool get locked => hasOriginal || artworkFile != null || (!byHand && !published);
+
+  /// Visitors see a small copy with a watermark all over it.
+  bool get paid => locked || sellsDigital;
+
+  /// Of work whose original is locked, visitors see at most this many pixels, and Tulio gets no more.
+  static const lockedSize = 1200;
+  int get side => locked ? lockedSize : PictureLook.maxSize;
 
   static const mostPictures = 8;
   int get room => mostPictures - images.length - files.length;
@@ -146,9 +169,8 @@ class ArtworkDraft extends ChangeNotifier {
     unless(title.text.trim().length >= 2, 'Give your artwork a title');
     unless(medium.text.trim().length >= 2, 'Fill in the medium, e.g. “Gouache on panel”');
     unless(years.isEmpty || RegExp(r'^\d{4}$').hasMatch(years), 'Write the year with 4 digits');
-    unless(confirmed, 'Please confirm you made this work yourself and it is not AI-generated.');
     unless(look.validSize, 'The picture size must be between ${PictureLook.minSize} and ${PictureLook.maxSize} pixels.');
-    unless(!publish || !sellsDigital || artworkFile != null || hasDownloadFile, 'Add the actual artwork file under “Digital download”. Buyers get it after paying.');
+    unless(!publish || !paid || artworkFile != null || hasOriginal || hasDownloadFile, 'Add the original file under “Your original, locked”.');
   }
 
   static int _price(TextEditingController text, String what) {
@@ -185,9 +207,9 @@ class ArtworkDraft extends ChangeNotifier {
         {
           'id': ?_digitalId,
           'type': 'DIGITAL',
-          'name': 'Digital download',
-          'details': commercial ? 'Full-size file · commercial licence' : 'Full-size file · personal use',
-          'priceCents': _price(digitalPrice, 'the digital download'),
+          'name': 'Digital original, 1 of 1',
+          'details': commercial ? 'Ownership and full-size file · commercial licence' : 'Ownership and full-size file · personal use',
+          'priceCents': _price(digitalPrice, 'the digital artwork'),
           'commercialLicence': commercial,
         },
     ];
@@ -218,7 +240,8 @@ class ArtworkDraft extends ChangeNotifier {
       'year': ?int.tryParse(year.text.trim()),
       'tags': [for (final tag in tags.text.split(',')) if (tag.trim().isNotEmpty) tag.trim()],
       'madeHow': byHand ? 'BY_HAND' : 'DIGITAL_BY_ME',
-      'humanMadeConfirmed': true,
+      'aiGenerated': !byHand && ai,
+      if (byHand || !ai) 'humanMadeConfirmed': true,
       'licence': licence,
       'shipsFrom': ?some(shipsFrom),
       'shippingDays': ?shippingDays,

@@ -154,7 +154,7 @@ export class ConversationsService {
     this.push.chatRead(userId, conversationId);
   }
 
-  async send(user: AuthUser, conversationId: string, dto: { body?: string; replyToId?: string; clientId?: string }, files: Express.Multer.File[] = []) {
+  async send(user: AuthUser, conversationId: string, dto: { body?: string; replyToId?: string; clientId?: string }, files: Express.Multer.File[] = [], ownershipRequest?: Prisma.MessageUncheckedCreateInput['ownershipRequest']) {
     await this.assertParticipant(user, conversationId);
     const text = plainText(dto.body ?? '');
     if (!text && !files.length) throw new BadRequestException('Message cannot be empty');
@@ -171,6 +171,7 @@ export class ConversationsService {
             body: text,
             replyToId: dto.replyToId,
             clientId: dto.clientId,
+            ownershipRequest,
             attachments: { create: attachments.map((a, position) => ({ ...a, position })) },
           },
           select: messageSelect,
@@ -226,6 +227,7 @@ export class ConversationsService {
     if (Date.now() - old.createdAt.getTime() > EDIT_WINDOW_MS) throw new BadRequestException('Messages can be edited for 15 minutes after sending');
     const text = plainText(body);
     if (!text && !old._count.attachments) throw new BadRequestException('Message cannot be empty');
+    if (await this.prisma.ownershipRequest.count({ where: { messageId } })) throw new BadRequestException('A request can’t be edited');
     // What was reported (or taken down) must stay as it was.
     if (await this.prisma.report.count({ where: { targetType: 'MESSAGE', targetId: messageId } })) throw new BadRequestException('This message can no longer be edited');
     const message = toMessage(await this.prisma.message.update({ where: { id: messageId, deletedAt: null }, data: { body: text, editedAt: new Date() }, select: messageSelect }));
@@ -267,6 +269,7 @@ export class ConversationsService {
     await this.assertParticipant(user, conversationId);
     const { senderId } = await this.assertMessage(conversationId, messageId);
     if (senderId !== user.id) throw new ForbiddenException('You can only delete your own messages');
+    if (await this.prisma.ownershipRequest.count({ where: { messageId, status: { in: ['OPEN', 'PRICED', 'PAID'] } } })) throw new BadRequestException('Take your request back first');
     await this.prisma.message.update({ where: { id: messageId }, data: { deletedAt: new Date() } });
     // While a report is open the moderators still need the content; it's erased when they close it.
     const reported = await this.prisma.report.count({ where: { targetType: 'MESSAGE', targetId: messageId, status: 'OPEN' } });

@@ -16,6 +16,7 @@ import { PricingService } from '../pricing/pricing.service';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { formatMoney, percentOf } from '../common/utils/money';
 import { ArtworksService } from '../artworks/artworks.service';
+import { TransfersService } from '../ownership/transfers.service';
 import { isAvailable } from '../artworks/artwork.mapper';
 import { isPublicArtwork } from '../artworks/visible';
 import type { CheckoutDto, CheckoutItemDto, QuoteDto } from './dto/shop.dto';
@@ -31,6 +32,7 @@ const lineInclude = {
       hiddenByPlan: true,
       artist: { select: { id: true, username: true, displayName: true, isActive: true } },
       images: { orderBy: { position: 'asc' as const }, take: 1, select: { url: true } },
+      original: { select: { ownerId: true, transfers: { where: { status: { in: ['WAITING' as const, 'OFFERED' as const] } }, select: { id: true } } } },
     },
   },
 } satisfies Prisma.ListingInclude;
@@ -41,6 +43,11 @@ interface Line {
   listing: ListingRow;
   quantity: number;
 }
+
+/** Digital work whose original is locked: its owner changes, instead of a file being downloaded. */
+const isLocked = (l: ListingRow) => l.type === 'DIGITAL' && !!l.artwork.original;
+/** One order for each seller, and one for each original that changes hands: each is delivered in its own way. */
+const orderKey = (l: ListingRow) => (isLocked(l) ? l.id : l.artwork.artistId);
 
 export interface CheckoutResult {
   checkoutId: string;
@@ -61,6 +68,7 @@ export class CheckoutService {
     private readonly realtime: RealtimeService,
     private readonly pricing: PricingService,
     private readonly artworks: ArtworksService,
+    private readonly transfers: TransfersService,
   ) {}
 
   // ───────────── Cart ─────────────
@@ -84,6 +92,7 @@ export class CheckoutService {
         priceCents: l.priceCents,
         shippingCents: l.shippingCents,
         remaining: l.editionSize === null ? null : Math.max(0, l.editionSize - l.soldCount),
+        ownership: isLocked(l),
         available: purchasable === null,
         problem: purchasable,
         artwork: { id: l.artwork.id, slug: l.artwork.slug, title: l.artwork.title, imageUrl: l.artwork.images[0]?.url ?? null },
@@ -194,7 +203,7 @@ export class CheckoutService {
             continue;
           }
           const res = await tx.listing.updateMany({
-            where: { id: listing.id, isActive: true, soldCount: { lte: listing.editionSize - quantity } },
+            where: { id: listing.id, OR: [{ isActive: true }, { reservedForId: user.id }], soldCount: { lte: listing.editionSize - quantity } },
             data: { soldCount: { increment: quantity } },
           });
           if (res.count !== 1) {
@@ -204,8 +213,9 @@ export class CheckoutService {
 
         const created = [];
         for (const group of priced.sellers) {
-          const sellerLines = lines.filter((l) => l.listing.artwork.artistId === group.sellerId);
-          const allDigital = sellerLines.every((l) => l.listing.type === 'DIGITAL');
+          const sellerLines = lines.filter((l) => orderKey(l.listing) === group.key);
+          // Older downloads are there at once. An original waits for its seller to hand it over.
+          const allDigital = sellerLines.every((l) => l.listing.type === 'DIGITAL' && !isLocked(l.listing));
           const now = new Date();
           const order = await tx.order.create({
             data: {
@@ -247,7 +257,8 @@ export class CheckoutService {
               },
             },
           });
-          created.push(order);
+          for (const l of sellerLines) if (isLocked(l.listing)) await this.transfers.open(tx, { id: order.id, buyerId: user.id, sellerId: group.sellerId }, l.listing.artwork.id);
+          created.push({ ...order, title: sellerLines[0].listing.artwork.title, locked: isLocked(sellerLines[0].listing) });
         }
 
         await tx.cartItem.deleteMany({
@@ -264,19 +275,21 @@ export class CheckoutService {
     }
 
     for (const order of orders) {
-      const first = lines.find((l) => l.listing.artwork.artistId === order.sellerId)!;
       await this.realtime.notify(
         order.sellerId,
         {
-          text: `New order #${order.number}: ${first.listing.artwork.title} (${formatMoney(order.totalCents)})`,
+          text: order.locked
+            ? `“${order.title}” is sold and paid (${formatMoney(order.totalCents)}, held by Tulio). Hand over its ownership now.`
+            : `New order #${order.number}: ${order.title} (${formatMoney(order.totalCents)})`,
           link: `/studio/orders/${order.id}`,
           topic: 'orders',
         },
         user.id,
       );
       this.realtime.usersChanged([order.sellerId], 'orders');
+      if (order.locked) this.realtime.usersChanged([order.sellerId, user.id], 'ownership');
     }
-    this.realtime.usersChanged([user.id], 'cart');
+    for (const topic of ['cart', 'orders'] as const) this.realtime.usersChanged([user.id], topic);
     this.realtime.staffChanged('orders');
 
     return {
@@ -316,8 +329,10 @@ export class CheckoutService {
 
   /** Null when the listing can be bought by this user, otherwise the reason it can't. */
   private purchasable(l: ListingRow, user: AuthUser): string | null {
-    if (!l.isActive || !isPublicArtwork(l.artwork)) return 'This item is no longer for sale';
+    if ((!l.isActive && l.reservedForId !== user.id) || !isPublicArtwork(l.artwork)) return 'This item is no longer for sale';
     if (!isAvailable(l)) return 'Sold out';
+    // Its original has one owner, whatever the listing says.
+    if (isLocked(l) && (l.artwork.original!.ownerId !== l.artwork.artistId || l.artwork.original!.transfers.length)) return 'Sold out';
     if (l.artwork.artistId === user.id) return "You can't buy your own work";
     return null;
   }
@@ -344,16 +359,17 @@ export class CheckoutService {
       protectFeeBps: Math.max(regular.protectFeeBps, compare.protectFeeBps),
       paymentFeeBps: Math.max(regular.paymentFeeBps, compare.paymentFeeBps),
     };
-    const sellerIds = [...new Set(lines.map((l) => l.listing.artwork.artistId))];
-    const sellers = sellerIds.map((sellerId) => {
-      const own = lines.filter((l) => l.listing.artwork.artistId === sellerId);
+    const keys = [...new Set(lines.map((l) => orderKey(l.listing)))];
+    const sellers = keys.map((key) => {
+      const own = lines.filter((l) => orderKey(l.listing) === key);
       const subtotalCents = own.reduce((s, l) => s + l.listing.priceCents * l.quantity, 0);
       const shippingCents = own.reduce((s, l) => s + l.listing.shippingCents * l.quantity, 0);
       const discountCents = discount ? percentOf(subtotalCents, discount.percentOff) : 0;
       const beforeFees = subtotalCents - discountCents + shippingCents;
       const fees = feesFor(rules, subtotalCents - discountCents, beforeFees);
       return {
-        sellerId,
+        key,
+        sellerId: own[0].listing.artwork.artistId,
         sellerName: own[0].listing.artwork.artist.displayName,
         subtotalCents,
         shippingCents,
@@ -376,6 +392,8 @@ export class CheckoutService {
         priceCents: listing.priceCents,
         shippingCents: listing.shippingCents,
         returnDays: listing.returnDays,
+        /** Bought like a painting: one owner, handed over by the seller. */
+        ownership: isLocked(listing),
         artwork: {
           id: listing.artwork.id,
           slug: listing.artwork.slug,

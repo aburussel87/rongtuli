@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ListView, PageHeader, StatusPill, TableCard, useList } from '@/components/admin';
 import { Brush, Check, Close, Mail, Menu, Shield } from '@/components/icons';
 import { Tabs } from '@/components/ui';
+import { formLabel, stateLabel, type WorkForm } from '@/features/commissions/words';
 import { date, money } from '@/lib/format';
 
 interface Row {
@@ -13,7 +14,12 @@ interface Row {
   quoteCents: number | null;
   startingPriceCents: number;
   paidCents: number;
+  form: WorkForm;
   dueDate: string | null;
+  /** The last day to work: the due date without the delivery days. */
+  workDueDate: string | null;
+  incompleteAt: string | null;
+  previewDeliveredAt: string | null;
   updatedAt: string;
   buyer: { username: string } | null;
   artist: { username: string } | null;
@@ -44,6 +50,7 @@ export default function CommissionsPage() {
             <thead>
               <tr>
                 <th>Commission</th>
+                <th>Kind</th>
                 <th>Buyer</th>
                 <th>Artist</th>
                 <th>Price</th>
@@ -59,13 +66,17 @@ export default function CommissionsPage() {
                     #{c.number} · {c.title}
                     <span className="block text-xs font-normal text-muted">Updated {date(c.updatedAt)}</span>
                   </td>
+                  <td data-label="Kind">{formLabel(c.form)}</td>
                   <td data-label="Buyer">@{c.buyer?.username ?? '—'}</td>
                   <td data-label="Artist">@{c.artist?.username ?? '—'}</td>
                   <td data-label="Price">{money(c.quoteCents ?? c.startingPriceCents)}</td>
                   <td data-label="Held">{HELD.includes(c.status) ? money(c.paidCents) : '—'}</td>
-                  <td data-label="Due">{date(c.dueDate)}</td>
+                  <td data-label="Due">
+                    {date(c.dueDate)}
+                    {c.form === 'HARD_COPY' && c.workDueDate && <span className="block text-xs text-muted">Sent by {date(c.workDueDate)}</span>}
+                  </td>
                   <td className="actions">
-                    <StatusPill status={c.status} />
+                    <StatusPill status={c.status} label={stateLabel(c)} />
                   </td>
                 </tr>
               ))}

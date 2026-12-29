@@ -6,6 +6,7 @@ import '../../core/nav.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/ui/ui.dart';
 import 'data.dart';
+import '../receipts/receipt_link.dart';
 
 /// The other side, the money, and where it ships to.
 class OrderSidebar extends StatelessWidget {
@@ -29,6 +30,7 @@ class OrderSidebar extends StatelessWidget {
         if (selling && o.platformFeeCents > 0) Fact('Fees', '−${money(o.platformFeeCents)}'),
         Fact(selling ? 'You earn' : 'Total paid', money(selling ? o.payoutCents : o.totalCents), total: true),
         if (o.refundCents > 0) Fact('Refunded', money(o.refundCents), colour: c.badText),
+        ReceiptLink('order', o.id),
       ]),
       if (o.shipName != null)
         Panel(title: 'Shipping to', small: true, gap: 4, children: [

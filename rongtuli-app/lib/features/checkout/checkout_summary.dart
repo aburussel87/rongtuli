@@ -31,6 +31,7 @@ class CheckoutSummary extends StatelessWidget {
               Text(i.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(14, weight: 700)),
               Text('${i.name}${i.quantity > 1 ? ' × ${i.quantity}' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(14, colour: c.muted)),
               Text('by ${i.artist}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(12, colour: c.muted)),
+              if (i.ownership) Text('You become its only owner', style: context.text(12, weight: 600, colour: c.primaryText)),
             ]),
           ),
           Text(money(i.priceCents * i.quantity), style: context.text(14, weight: 700)),
@@ -51,9 +52,9 @@ class CheckoutSummary extends StatelessWidget {
         for (final (label, cost) in [('Tulio Protect fee', q.protectFee), ('Payment fee', q.paymentFee)])
           if (cost.now > 0 || cost.was > 0) fee(label, cost),
         Fact('Total', money(q.totalCents), total: true),
-        if (q.sellers > 1) small("You're buying from ${q.sellers} artists, so you'll get one order from each.", c.muted),
+        if (q.sellers > 1) small("You'll get ${q.sellers} orders: one for each artist, and one for each digital original.", c.muted),
       ]),
-      const ProtectNote('We hold your payment until you confirm that everything arrived as agreed.'),
+      ProtectNote(q.items.every((i) => i.ownership) ? 'We hold your payment until the ownership is yours and you confirm it.' : 'We hold your payment until you confirm that everything arrived as agreed.'),
       Button(paying ? 'Placing order…' : 'Pay ${money(q.totalCents)}', wide: true, height: 48, busy: paying, onTap: onPay),
       Prose('By paying you agree to the [Terms](/legal/terms) and [refund rules](/legal/refunds).', size: 12, align: TextAlign.center, colour: c.muted),
     ]);

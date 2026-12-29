@@ -9,8 +9,10 @@ import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/picture/small_picture.dart';
+import '../../widgets/picture/picture.dart';
 import '../../widgets/ui/ui.dart';
 import '../disputes/support_cases.dart';
+import '../ownership/transfer_panel.dart';
 import '../protect/protect_note.dart';
 import '../studio/studio_body.dart';
 import 'data.dart';
@@ -38,6 +40,7 @@ class OrderPage extends ConsumerWidget {
         TwoColumns(
           main: Stacked(gap: 24, [
             Panel(children: [for (final i in o.items) _item(context, ref, o, i)]),
+            if (o.transfer case final t?) TransferPanel(t, sale: _saleOf(o, t.artworkId), selling: selling),
             ?_protect(o),
             if (OrderActions.any(o)) OrderActions(o, selling: selling),
             if (o.review case final r?) ReviewPanel(r),
@@ -46,6 +49,19 @@ class OrderPage extends ConsumerWidget {
           side: OrderSidebar(o, selling: selling),
         ),
       ]);
+
+  Sale _saleOf(Order o, String artworkId) {
+    final item = o.items.where((i) => i.artworkId == artworkId).firstOrNull ?? o.items.first;
+    return (
+      title: item.title,
+      buyer: o.buyer?.username ?? '',
+      picture: item.imageUrl == null ? null : Picture(item.imageUrl!, fit: BoxFit.contain, alt: '${item.title}, as shown on Tulio'),
+      confirmed: o.status == 'COMPLETED',
+      blocked: o.cases.any((d) => d.status == 'OPEN'),
+      opensAt: item.slug == null ? null : '/art/${item.slug}',
+      about: {'orderId': o.id},
+    );
+  }
 
   Widget _item(BuildContext context, WidgetRef ref, Order o, OrderItem i) {
     final c = context.c;
@@ -56,7 +72,7 @@ class OrderPage extends ConsumerWidget {
           if (i.slug != null) TextLink(i.title, size: 16, weight: 700, colour: c.ink, onTap: () => context.open('/art/${i.slug}')) else Text(i.title, style: context.text(16, weight: 700)),
           Text('${i.listing}${i.quantity > 1 ? ' × ${i.quantity}' : ''}', style: context.text(14, colour: c.muted)),
           Text(money(i.unitPriceCents * i.quantity), style: context.text(14, weight: 600)),
-          if (!selling && i.type == 'DIGITAL' && i.artworkId != null && !o.isUndone)
+          if (!selling && i.type == 'DIGITAL' && o.transfer == null && i.artworkId != null && !o.isUndone)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Button('Download full-size file', small: true, icon: const Ico(TIcons.download, size: 15), onTap: () => download(ref, '/artworks/${i.artworkId}/download', fallback: i.title)),
@@ -74,6 +90,8 @@ class OrderPage extends ConsumerWidget {
     if (!selling) return ProtectNote('We hold your payment until you confirm that everything is as agreed.$silent');
     return ProtectNote(o.status == 'DELIVERED'
         ? 'The payment is released to you when the buyer confirms.$silent'
+        : o.transfer != null
+        ? 'The buyer has paid and we hold the money. It is released to you after you hand over the ownership and the buyer confirms.'
         : 'The buyer has paid and we hold the money. Mark the order as delivered when it arrives; it is released to you when the buyer confirms.');
   }
 }
@@ -97,20 +115,8 @@ class _Progress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     final at = const ['PAID', 'SHIPPED', 'DELIVERED', 'COMPLETED'].indexOf(status);
     if (at < 0) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
-        for (final (i, label) in const ['Paid and held', 'Shipped', 'Delivered', 'Confirmed'].indexed)
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
-              Container(height: 6, decoration: BoxDecoration(color: i <= at ? c.main : c.surface2, borderRadius: BorderRadius.circular(3))),
-              Text(label, style: context.text(12, weight: i == at ? 700 : 400, colour: i == at ? c.ink : c.muted)),
-            ]),
-          ),
-      ]),
-    );
+    return Padding(padding: const EdgeInsets.only(top: 20), child: StepBar(const ['Paid and held', 'Shipped', 'Delivered', 'Confirmed'], at: at));
   }
 }

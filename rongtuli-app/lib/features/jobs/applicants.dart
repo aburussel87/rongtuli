@@ -9,6 +9,7 @@ import '../../core/nav.dart';
 import '../../core/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/ui/ui.dart';
+import '../artists/experience_badge.dart';
 import 'models.dart';
 
 /// The offers on my job. Choosing one turns the job into a commission, which is then paid.
@@ -54,9 +55,10 @@ class Applicants extends ConsumerWidget {
                     Text('No reviews yet', style: context.text(12, colour: c.muted))
                   else
                     Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [Stars(a.rating!), Text('${a.rating} (${a.reviewCount})', style: context.text(12, colour: c.muted))]),
+                  ExperienceBadge(a.experience),
                 ]),
               ),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(money(a.priceCents), style: context.text(18, weight: 800)), Text('by ${dateText(a.dueDate)}', style: context.text(12, colour: c.muted))]),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(money(a.priceCents), style: context.text(18, weight: 800)), Text('by ${dateText(a.dueDate)}', style: context.text(12, colour: c.muted)), if (a.deliveryDays > 0) Text('${count(a.deliveryDays, 'day')} of it delivery', style: context.text(12, colour: c.muted))]),
             ]),
             Text(a.message, style: context.text(14, colour: c.ink2)),
             Wrap(spacing: 8, runSpacing: 8, children: [

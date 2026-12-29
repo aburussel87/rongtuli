@@ -43,7 +43,7 @@ export class ModerationService {
         await tx.user.update({ where: { id: userId }, data: { suspendedUntil: until } });
       } else if (type === 'BAN') {
         await tx.user.update({ where: { id: userId }, data: { isActive: false, commissionsOpen: false } });
-        await tx.artwork.updateMany({ where: { artistId: userId, status: 'PUBLISHED' }, data: { status: 'REMOVED' } });
+        await tx.artwork.updateMany({ where: { artistId: userId, status: { in: ['PUBLISHED', 'PENDING'] } }, data: { status: 'REMOVED' } });
       } else if (type === 'RESTORE') {
         await tx.user.update({ where: { id: userId }, data: { isActive: true, suspendedUntil: null } });
       }

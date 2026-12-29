@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { Artwork } from '@prisma/client';
+import type { Artwork, MadeHow } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { FreePlanService } from '../plans/free-plan.service';
 import { PlansService } from '../plans/plans.service';
@@ -19,6 +19,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { SearchService, type SearchScores } from '../search/search.service';
 import { removePrivateData } from '../storage/private-data.util';
 import { ArtworkPicturesService, canAdjust } from './artwork-pictures.service';
+import { ArtworkReviewService } from './artwork-review.service';
 import { LikeNoticesService } from './like-notices.service';
 import {
   artistSummarySelect,
@@ -51,6 +52,7 @@ export class ArtworksService {
     private readonly pictures: ArtworkPicturesService,
     private readonly plans: PlansService,
     private readonly freePlan: FreePlanService,
+    private readonly review: ArtworkReviewService,
   ) {}
 
   /** Visibility rule for anything shown publicly. */
@@ -182,6 +184,13 @@ export class ArtworksService {
         _count: { select: { likes: true, saves: true, comments: { where: { isHidden: false } } } },
         likes: { where: { userId: viewerId }, select: { userId: true } },
         saves: { where: { userId: viewerId }, select: { userId: true } },
+        original: {
+          select: {
+            ownerId: true, size: true, createdAt: true,
+            transfers: { where: { status: { in: ['WAITING', 'OFFERED'] } }, select: { id: true } },
+            viewers: { where: { userId: viewerId }, select: { userId: true } },
+          },
+        },
       },
     });
     if (!artwork) throw new NotFoundException('Artwork not found');
@@ -189,7 +198,9 @@ export class ArtworksService {
     const isOwner = viewer?.id === artwork.artistId;
     const staff = can(viewer, 'artworks');
     const visible = isPublicArtwork(artwork);
-    if (!visible && !isOwner && !staff) throw new NotFoundException('Artwork not found');
+    // Who bought it, or was let in, still finds it after the artist took it offline.
+    const holds = !!viewer && (artwork.original?.ownerId === viewer.id || !!artwork.original?.viewers.length);
+    if (!visible && !isOwner && !staff && !holds) throw new NotFoundException('Artwork not found');
     if (artwork.isMature && !viewer && !isOwner) {
       // Mature work needs a signed-in viewer; the client shows a sign-in prompt.
       throw new ForbiddenException('This work is marked mature. Log in to view it.');
@@ -202,12 +213,22 @@ export class ArtworksService {
       include: artworkCardInclude(viewer?.id),
     });
 
-    const { artist, listings, _count, likes, saves, downloadPath, images, ...rest } = artwork;
+    const { artist, listings, _count, likes, saves, original, downloadPath, images, approvedAt, submittedAt, reviewNote, waitingFor, aiPercent: _aiPercent, aiCheckedAt: _aiCheckedAt, ...rest } = artwork;
     return {
       ...rest,
+      ...(isOwner ? { approvedAt, submittedAt, waitingFor: artwork.status === 'PENDING' ? waitingFor : null, reviewNote: artwork.status === 'DRAFT' ? reviewNote : null } : {}),
       // The full photo's path stays on the server.
       images: images.map(({ masterPath, rendition, ...i }) => ({ ...i, ...(isOwner ? { adjustable: canAdjust({ masterPath, rendition }) } : {}) })),
       hasDownloadFile: Boolean(downloadPath),
+      /** The full-size file is locked with a key we don't have. */
+      original: original && {
+        size: original.size,
+        lockedAt: original.createdAt,
+        isMine: original.ownerId === viewer?.id,
+        /** Bought, or on its way to a buyer. */
+        sold: original.ownerId !== artwork.artistId || original.transfers.length > 0,
+        sharedWithMe: original.viewers.length > 0,
+      },
       isOwner,
       artist: {
         id: artist.id,
@@ -268,7 +289,7 @@ export class ArtworksService {
           year: dto.year,
           tags: dto.tags ?? [],
           madeHow: dto.madeHow,
-          humanMadeConfirmedAt: new Date(),
+          ...this.origin(dto.madeHow, dto.aiGenerated),
           licence: dto.licence ?? 'PERSONAL',
           shipsFrom: dto.shipsFrom,
           shippingDays: dto.shippingDays,
@@ -296,6 +317,9 @@ export class ArtworksService {
 
   async update(user: AuthUser, id: string, dto: UpdateArtworkDto) {
     const artwork = await this.ownArtwork(user, id);
+    if (artwork.aiGenerated && dto.aiGenerated === false && !dto.humanMadeConfirmed) {
+      throw new BadRequestException('You must confirm you made this work yourself and it is not AI-generated');
+    }
     if (dto.listings) {
       this.validateListings(dto.listings);
       if (dto.listings.length > 0 && !user.adultConfirmed) {
@@ -315,7 +339,7 @@ export class ArtworksService {
           year: dto.year,
           tags: dto.tags,
           madeHow: dto.madeHow,
-          ...(dto.humanMadeConfirmed ? { humanMadeConfirmedAt: new Date() } : {}),
+          ...this.origin(dto.madeHow ?? artwork.madeHow, dto.aiGenerated ?? artwork.aiGenerated, artwork.humanMadeConfirmedAt),
           licence: dto.licence,
           shipsFrom: dto.shipsFrom,
           shippingDays: dto.shippingDays,
@@ -332,12 +356,16 @@ export class ArtworksService {
       });
 
       if (dto.listings) {
-        const existing = await tx.listing.findMany({ where: { artworkId: id } });
+        // Prices named for one buyer are not part of this form.
+        const existing = await tx.listing.findMany({ where: { artworkId: id, reservedForId: null } });
+        const original = await tx.original.findUnique({ where: { artworkId: id }, include: { transfers: { where: { status: { in: ['WAITING', 'OFFERED'] } }, select: { id: true } } } });
+        const sold = !!original && (original.ownerId !== user.id || original.transfers.length > 0);
+        const oneOwner = (l: ListingInputDto, soldCount: number) => (l.type === 'DIGITAL' && original ? { editionSize: soldCount + (sold ? 0 : 1) } : {});
         const keep = new Set(dto.listings.map((l) => l.id).filter(Boolean));
         for (const old of existing.filter((l) => !keep.has(l.id))) {
           // Sold listings must survive for order history; unsold ones can simply go.
-          const sold = await tx.orderItem.count({ where: { listingId: old.id } });
-          if (sold > 0) await tx.listing.update({ where: { id: old.id }, data: { isActive: false } });
+          const ordered = await tx.orderItem.count({ where: { listingId: old.id } });
+          if (ordered > 0) await tx.listing.update({ where: { id: old.id }, data: { isActive: false } });
           else await tx.listing.delete({ where: { id: old.id } });
         }
         for (const [i, l] of dto.listings.entries()) {
@@ -348,9 +376,10 @@ export class ArtworksService {
             if (edition !== null && edition < current.soldCount) {
               throw new BadRequestException(`"${l.name}" has already sold ${current.soldCount}; the edition can't be smaller`);
             }
-            await tx.listing.update({ where: { id: l.id }, data: { ...this.listingData(l, i), isActive: true } });
+            await tx.listing.update({ where: { id: l.id }, data: { ...this.listingData(l, i), ...oneOwner(l, current.soldCount), isActive: true } });
           } else {
-            await tx.listing.create({ data: { ...this.listingData(l, i), artworkId: id } });
+            if (l.type === 'DIGITAL' && sold) throw new BadRequestException('The digital original of this artwork is already sold');
+            await tx.listing.create({ data: { ...this.listingData(l, i), ...oneOwner(l, 0), artworkId: id } });
           }
         }
       }
@@ -359,13 +388,20 @@ export class ArtworksService {
 
     // Also when a paid download is switched on or off: its preview is smaller and marked.
     await this.pictures.refresh(id);
-    if (artwork.status === 'PUBLISHED') await this.assertPublishable(id);
+    if (artwork.status === 'PUBLISHED' || artwork.status === 'PENDING') await this.assertPublishable(id);
+    await this.review.settle(id);
     return this.detail(id, user);
   }
 
   async addImages(user: AuthUser, id: string, files: Express.Multer.File[]) {
     await this.ownArtwork(user, id);
-    await this.pictures.add(id, files);
+    await this.assertUnsold(id);
+    try {
+      await this.pictures.add(id, files);
+    } finally {
+      // Also when only some of them were stored.
+      await this.review.picturesChanged(id);
+    }
     return this.detail(id, user);
   }
 
@@ -381,10 +417,11 @@ export class ArtworksService {
 
   async removeImage(user: AuthUser, id: string, imageId: string) {
     const artwork = await this.ownArtwork(user, id);
+    await this.assertUnsold(id);
     const image = await this.prisma.artworkImage.findFirst({ where: { id: imageId, artworkId: id } });
     if (!image) throw new NotFoundException('Image not found');
     const count = await this.prisma.artworkImage.count({ where: { artworkId: id } });
-    if (artwork.status === 'PUBLISHED' && count <= 1) {
+    if ((artwork.status === 'PUBLISHED' || artwork.status === 'PENDING') && count <= 1) {
       throw new BadRequestException('A published artwork needs at least one image. Add another first.');
     }
     await this.prisma.artworkImage.delete({ where: { id: imageId } });
@@ -403,36 +440,35 @@ export class ArtworksService {
     return this.detail(id, user);
   }
 
+  /** Makes it public. When it has to be checked first, the status is PENDING. */
   async publish(user: AuthUser, id: string) {
     const artwork = await this.ownArtwork(user, id);
     if (artwork.status === 'REMOVED') throw new ForbiddenException('This work was removed by moderation and cannot be republished');
     await this.plans.assertCanPublish(artwork);
     await this.assertPublishable(id);
-    await this.prisma.artwork.update({
-      where: { id },
-      data: { status: 'PUBLISHED', publishedAt: artwork.publishedAt ?? new Date() },
-    });
-    await this.pictures.refresh(id);
-    const followers = await this.prisma.follow.findMany({ where: { followeeId: user.id }, select: { followerId: true } });
-    this.realtime.usersChanged(followers.map((f) => f.followerId), 'artworks');
+    await this.review.publish(artwork);
     return this.detail(id, user);
   }
 
   async unpublish(user: AuthUser, id: string) {
     const artwork = await this.ownArtwork(user, id);
-    if (artwork.status !== 'PUBLISHED') return this.detail(id, user);
-    await this.prisma.artwork.update({ where: { id }, data: { status: 'DRAFT' } });
+    if (artwork.status !== 'PUBLISHED' && artwork.status !== 'PENDING') return this.detail(id, user);
+    await this.prisma.artwork.update({ where: { id }, data: { status: 'DRAFT', waitingFor: null } });
     await this.pictures.refresh(id);
+    if (artwork.status === 'PENDING') this.realtime.staffChanged('artworks');
     return this.detail(id, user);
   }
 
   async remove(user: AuthUser, id: string) {
     const artwork = await this.ownArtwork(user, id);
+    await this.assertUnsold(id);
+    const original = await this.prisma.original.findUnique({ where: { artworkId: id }, select: { path: true } });
     const images = await this.prisma.artworkImage.findMany({ where: { artworkId: id }, select: { path: true, masterPath: true } });
     // Listings referenced by orders keep the order rows intact via SetNull; snapshots hold the details.
     await this.prisma.artwork.delete({ where: { id } });
     await this.freePlan.afterDelete(user.id);
-    await this.storage.remove([...images.flatMap((i) => [i.path, i.masterPath]), artwork.downloadPath]);
+    if (artwork.status === 'PENDING') this.realtime.staffChanged('artworks');
+    await this.storage.remove([...images.flatMap((i) => [i.path, i.masterPath]), artwork.downloadPath, original?.path]);
     return { id, title: artwork.title, deleted: true };
   }
 
@@ -522,15 +558,34 @@ export class ArtworksService {
     await tx.artwork.update({ where: { id: artworkId }, data: { priceFromCents: lowestAvailablePrice(listings) } });
   }
 
+  /** The buyer compares the original with these pictures, so they stay as they were when it was sold. */
+  private async assertUnsold(id: string) {
+    const original = await this.prisma.original.findUnique({
+      where: { artworkId: id },
+      select: { ownerId: true, artwork: { select: { artistId: true } }, transfers: { where: { status: { in: ['WAITING', 'OFFERED'] } }, select: { id: true } } },
+    });
+    if (original && (original.ownerId !== original.artwork?.artistId || original.transfers.length)) {
+      throw new ForbiddenException('Someone has bought the original of this artwork, so it can’t be deleted and its pictures can’t change');
+    }
+  }
+
   private async assertPublishable(id: string) {
     const artwork = await this.prisma.artwork.findUniqueOrThrow({
       where: { id },
-      include: { _count: { select: { images: true } }, listings: { where: { isActive: true } } },
+      include: { _count: { select: { images: true } }, listings: { where: { isActive: true } }, original: { select: { id: true } } },
     });
     if (artwork._count.images === 0) throw new BadRequestException('Add at least one image before publishing');
-    if (artwork.listings.some((l) => l.type === 'DIGITAL') && !artwork.downloadPath) {
-      throw new BadRequestException('Add the actual artwork file for the digital download before publishing');
+    // Digital work published before originals were locked stays as it is.
+    const needsOriginal = artwork.listings.some((l) => l.type === 'DIGITAL') || (artwork.madeHow === 'DIGITAL_BY_ME' && !artwork.publishedAt);
+    if (needsOriginal && !artwork.original && !artwork.downloadPath) {
+      throw new BadRequestException('Digital work needs its original file, locked with your key. If you don’t see where to add it, update the Tulio app.');
     }
+  }
+
+  /** The two answers about how it was made. Work made by hand is never AI-generated. */
+  private origin(madeHow: MadeHow, ai = false, confirmedAt: Date | null = null) {
+    const aiGenerated = madeHow === 'DIGITAL_BY_ME' && ai;
+    return { aiGenerated, humanMadeConfirmedAt: aiGenerated ? null : (confirmedAt ?? new Date()) };
   }
 
   private editionFor(l: ListingInputDto): number | null {

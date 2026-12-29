@@ -8,6 +8,8 @@ import '../../core/theme/theme.dart';
 import '../../layout/page_paint.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/ui/ui.dart';
+import '../posting/days.dart';
+import '../posting/words.dart';
 import 'models.dart';
 
 /// One job in a list. `badge` replaces its status.
@@ -48,21 +50,40 @@ class JobCard extends StatelessWidget {
 
 /// What an artist wants to know before applying: budget, time left and competition.
 class JobFacts extends StatelessWidget {
-  const JobFacts(this.job, {super.key});
-  final Job job;
+  JobFacts(Job job, {super.key})
+      : form = job.form,
+        lowest = job.budgetMinCents,
+        highest = job.budgetMaxCents,
+        until = job.deadline,
+        neededBy = job.neededBy,
+        applied = job.applicationCount,
+        spots = job.acceptsApplications ? job.openSpots : null;
+
+  /// Of a job that isn't posted yet.
+  const JobFacts.of({super.key, required this.form, required this.lowest, required this.highest, required this.until, required this.neededBy, required this.spots}) : applied = 0;
+
+  final WorkForm? form;
+  final int lowest, highest, applied;
+  final DateTime until;
+  final DateTime? neededBy;
+
+  /// Null: it takes no more offers.
+  final int? spots;
 
   @override
   Widget build(BuildContext context) {
-    final left = job.daysLeft;
+    final left = daysTo(until);
     final paint = PagePaint.of(context);
     Widget fact(TulioIcon icon, String text, {bool bold = false}) => Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
           Ico(icon, size: 16, colour: paint),
           Flexible(child: Text(text, style: context.text(13, weight: bold ? 700 : 400, colour: context.c.ink2))),
         ]);
     return Wrap(spacing: 20, runSpacing: 6, children: [
-      fact(TIcons.wallet, job.budgetMinCents == job.budgetMaxCents ? money(job.budgetMinCents) : '${money(job.budgetMinCents)} to ${money(job.budgetMaxCents)}', bold: true),
-      fact(TIcons.calendar, !job.acceptsApplications ? 'Until ${dateText(job.deadline)}' : (left <= 0 ? 'Last day to apply' : '${count(left, 'day')} left')),
-      fact(TIcons.user, '${count(job.applicationCount, 'artist')} applied${job.acceptsApplications ? ' · ${count(job.openSpots, 'spot')} left' : ''}'),
+      fact(TIcons.wallet, lowest == highest ? money(lowest) : '${money(lowest)} to ${money(highest)}', bold: true),
+      if (form case final form?) fact(form.icon, form.label),
+      fact(TIcons.calendar, spots == null ? 'Until ${dateText(until)}' : (left <= 0 ? 'Last day to apply' : '${count(left, 'day')} left')),
+      if (neededBy != null) fact(TIcons.clock, 'Needed by ${dateText(neededBy)}'),
+      fact(TIcons.user, '${count(applied, 'artist')} applied${spots == null ? '' : ' · ${count(spots!, 'spot')} left'}'),
     ]);
   }
 }

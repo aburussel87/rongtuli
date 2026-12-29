@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Avatar, BackLink, Busy, ErrorBox, PageLoader } from '@/components/ui';
+import { DealHere } from '@/features/protect/deal-here';
 import { ReportButton } from '@/features/reports/report-button';
 import { useMe } from '@/lib/auth';
 import { CATEGORY_LABEL, date, money } from '@/lib/format';
@@ -45,6 +46,7 @@ export function JobView({ id }: { id: string }) {
             </div>
           </section>
           {job.isPoster ? <PosterTools job={job} act={act} /> : <ArtistSide job={job} act={act} loggedIn={!!me} />}
+          <DealHere className="px-1" />
           {!job.isPoster && <ReportButton targetType="JOB" targetId={job.id} label="Report this job" />}
         </aside>
       </div>

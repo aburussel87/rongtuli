@@ -158,6 +158,18 @@ export class EnvironmentVariables {
   @IsString()
   CLOUDFLARE_AI_TOKEN?: string;
 
+  /** The AI picture detector (tulio_image_detector/service.py). Unset: uploads that need it go to staff. */
+  @Transform(emptyToUndefined)
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  AI_DETECTOR_URL?: string;
+
+  /** Shared with the detector. Required with AI_DETECTOR_URL. */
+  @ValidateIf((e: EnvironmentVariables) => !!e.AI_DETECTOR_URL)
+  @IsString()
+  @MinLength(24)
+  AI_DETECTOR_TOKEN?: string;
+
   /** Database connections per API instance (Prisma pool). */
   @Transform(({ value }) => (value === undefined || value === '' ? 10 : Number(value)))
   @IsInt()

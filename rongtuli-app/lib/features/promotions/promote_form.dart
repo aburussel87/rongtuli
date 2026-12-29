@@ -47,8 +47,8 @@ class _PromoteFormState extends ConsumerState<PromoteForm> with Acting {
     final jobs = ref.watch(myJobsProvider);
     final options = switch (kind) {
       'ARTWORK' => {
-          if (older?.value case final a? when a.isOwner && a.status == 'PUBLISHED' && !a.isMature) a.id: a.title,
-          for (final a in works.value?.items ?? const []) if (!a.isMature) a.id: a.title,
+          if (older?.value case final a? when a.isOwner && a.canPromote) a.id: a.title,
+          for (final a in works.value?.items ?? const []) if (a.canPromote) a.id: a.title,
         },
       'JOB' => {for (final j in jobs.value?.posted ?? const []) if (j.acceptsApplications) j.id: j.title},
       _ => const <String, String>{},

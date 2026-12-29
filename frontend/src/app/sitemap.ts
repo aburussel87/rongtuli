@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { LEARN_SLUGS } from '@/features/learn/content';
 import { LEGAL } from '@/lib/legal';
 import { SITE_URL, apiGet } from '@/lib/seo';
 
@@ -20,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/pricing`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/about`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${SITE_URL}/help`, changeFrequency: 'monthly', priority: 0.5 },
+    ...LEARN_SLUGS.map((slug) => ({ url: `${SITE_URL}/learn/${slug}`, changeFrequency: 'monthly' as const, priority: 0.5 })),
     ...Object.keys(LEGAL).map((slug) => ({
       url: `${SITE_URL}/legal/${slug}`,
       changeFrequency: 'yearly' as const,

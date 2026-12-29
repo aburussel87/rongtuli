@@ -26,15 +26,18 @@ export const messageSelect = {
   replyTo: { select: { id: true, sender: { select: { id: true, displayName: true } }, ...previewSelect } },
   reactions: { orderBy: { createdAt: 'asc' }, select: { userId: true, emoji: true } },
   attachments: attachmentSelect,
+  ownershipRequest: { select: { id: true } },
 } satisfies Prisma.MessageSelect;
 
 type Row = Prisma.MessageGetPayload<{ select: typeof messageSelect }>;
 
 /** What the browser gets. File locations stay on the server: files are fetched by attachment id. */
-export function toMessage({ replyTo, deletedAt, ...m }: Row) {
+export function toMessage({ replyTo, deletedAt, ownershipRequest, ...m }: Row) {
   return {
     ...m,
     deleted: !!deletedAt,
+    /** "I'd like to own this": the card is loaded by itself, so it is always up to date. */
+    requestId: deletedAt ? null : (ownershipRequest?.id ?? null),
     ...(deletedAt ? { body: '', attachments: [], reactions: [] } : {}),
     replyTo: replyTo && { id: replyTo.id, sender: replyTo.sender, preview: truncate(previewText(replyTo), 140) },
   };

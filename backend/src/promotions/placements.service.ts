@@ -63,7 +63,7 @@ export class PlacementsService {
     const rules: Record<PromotionKind, Prisma.PromotionWhereInput | null> = {
       ARTWORK: {
         kind: 'ARTWORK',
-        artwork: { ...PUBLIC_ARTWORK, isMature: false, ...(category ? { category } : {}), ...(works ? { id: { in: [...works.keys()] } } : {}) },
+        artwork: { ...PUBLIC_ARTWORK, isMature: false, aiGenerated: false, ...(category ? { category } : {}), ...(works ? { id: { in: [...works.keys()] } } : {}) },
       },
       // A profile has no category of its own, so it goes with the categories the artist publishes in.
       PROFILE: {

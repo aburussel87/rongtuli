@@ -1,8 +1,10 @@
-import { Transform } from 'class-transformer';
-import { IsEnum, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
-import { IntendedUse } from '@prisma/client';
+import { Transform, Type } from 'class-transformer';
+import { IsBoolean, IsEnum, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { CommissionForm, IntendedUse } from '@prisma/client';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { lower, singleLine, trimOrUndefined } from '../../common/utils/string';
+import { ShippingAddressDto } from '../../shop/dto/shop.dto';
+import { MAX_EXTENSION_DAYS } from '../rules';
 
 export class CreateCommissionDto {
   @Transform(lower)
@@ -12,6 +14,11 @@ export class CreateCommissionDto {
 
   @IsUUID()
   packageId!: string;
+
+  /** Older app versions don't ask. */
+  @IsOptional()
+  @IsEnum(CommissionForm)
+  form?: CommissionForm;
 
   /** Short name for the piece, e.g. "Biscuit" → "Pet portrait: Biscuit". */
   @Transform(singleLine)
@@ -47,14 +54,64 @@ export class QuoteCommissionDto {
   @Max(100_000_000)
   quoteCents!: number;
 
+  /** The day the buyer has it. */
   @IsISO8601({ strict: true })
   dueDate!: string;
+
+  /** Of a hard copy: these come off the time to work. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(60)
+  deliveryDays?: number;
 
   @Transform(trimOrUndefined)
   @IsOptional()
   @IsString()
   @MaxLength(1000)
   note?: string;
+}
+
+export class PayCommissionDto {
+  /** Needed for a hard copy. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ShippingAddressDto)
+  shipping?: ShippingAddressDto;
+}
+
+/** With the photo of a finished hard copy. */
+export class SentDto {
+  @Transform(trimOrUndefined)
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  carrier?: string;
+
+  @Transform(trimOrUndefined)
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  trackingNumber?: string;
+}
+
+/** The artist asks for more time, or the buyer gives it. */
+export class MoreTimeDto {
+  @IsInt()
+  @Min(1)
+  @Max(MAX_EXTENSION_DAYS)
+  days!: number;
+
+  @Transform(trimOrUndefined)
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
+}
+
+export class AnswerDto {
+  @IsBoolean()
+  grant!: boolean;
 }
 
 export class ReasonDto {

@@ -26,6 +26,6 @@ import { SessionsService } from './sessions.service';
   ],
   controllers: [AuthController],
   providers: [AuthService, LoginAttemptsService, EmailCodeService, GoogleService, SessionsService],
-  exports: [AuthService, SessionsService],
+  exports: [AuthService, EmailCodeService, SessionsService],
 })
 export class AuthModule {}

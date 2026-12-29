@@ -33,6 +33,9 @@ export const LEGAL: Record<string, Policy> = {
             <b>Keep deals on Tulio:</b> you may not move a purchase or commission off Tulio. Deals made elsewhere are at your own risk, and trying repeatedly leads to a warning, a suspension or a ban.
           </li>
           <li>
+            <b>Your keys:</b> you look after the keys to your digital originals. We don’t have them and can’t bring them back.
+          </li>
+          <li>
             <b>Suspension:</b> we may suspend or close accounts that break these terms or the community guidelines. You can close your own account at any time in Settings.
           </li>
           <li>
@@ -51,7 +54,7 @@ export const LEGAL: Record<string, Policy> = {
     summary: 'You keep your copyright. Here is what buyers get.',
     body: (
       <>
-        <p>Artists keep the copyright in everything they upload. Posting or selling work here never transfers ownership.</p>
+        <p>Artists keep the copyright in everything they upload. Posting or selling work here never transfers the copyright.</p>
         <h2>What you give Tulio</h2>
         <p>
           A non-exclusive, worldwide, royalty-free licence to host, resize, display and promote your work inside the app. It lasts while the work is posted, plus a short period for backups.
@@ -59,9 +62,14 @@ export const LEGAL: Record<string, Policy> = {
         </p>
         <h2>Your original files</h2>
         <p>
-          When you add a picture, your browser makes a copy of at most 2000 px and sends us only that. Your original stays on your device.
-          The one file we store in full is the artwork you add for a paid digital download: it is private, and only people who buy it can download it. When you delete an artwork, its files are deleted too.
+          When you add a picture, your browser makes a copy of at most 2000 px (1200 px for digital work) and sends us only that. Your original stays on your device.
         </p>
+        <p>
+          For digital work you also add the original. It is <b>locked on your device before it is stored</b>. We keep only a fingerprint of its key, so nobody at Tulio can open it. Only its owner can, and the people the owner lets look at it. Files you added for sale before we locked originals are private, and only people who bought them can download them. When you delete an artwork, its files are deleted too.
+        </p>
+        <h2 id="owning">Owning a digital original</h2>
+        <p>Owning a digital original means that Tulio records you as its owner, and that only your key opens it here. You can keep it, use it for yourself and let others look at it. It does not give you the copyright, unless you and the artist agree so.</p>
+        <p>Keep your keys safe. If all of them are lost, nobody can open the original again, and Tulio can’t replace it. Someone who had the file earlier may have kept a copy; using or selling that copy after the ownership changed breaks these rules.</p>
         <h2>What buyers get</h2>
         <p>Unless the artist states otherwise on the listing:</p>
         <Table
@@ -69,7 +77,7 @@ export const LEGAL: Record<string, Policy> = {
           rows={[
             ['Original artwork', 'The physical piece', 'Reproduce, print or sell copies of it'],
             ['Print', 'The print, for personal display', 'Resell reproductions or use it commercially'],
-            ['Digital download', 'Personal use (wallpaper, printing for yourself)', 'Resell, redistribute or use commercially, unless the listing offers a commercial licence'],
+            ['Digital original', 'The original file, as its only owner on Tulio, for personal use (wallpaper, printing for yourself)', 'Sell copies, publish it or use it commercially, unless the listing offers a commercial licence'],
             ['Commission', 'Personal use of the finished piece', 'Use it commercially unless agreed and paid for before work starts'],
           ]}
         />
@@ -82,21 +90,24 @@ export const LEGAL: Record<string, Policy> = {
   commissions,
   refunds,
   ai: {
-    title: 'No AI-generated art',
-    summary: 'Tulio only allows art made by people.',
+    title: 'AI-generated art',
+    summary: 'AI-generated art must be labelled, and digital art is checked.',
     body: (
       <>
         <p>
-          Tulio only allows art made by people. Work made wholly or partly by generative AI (image generators and similar tools) may not be posted, listed or sold, and may not be
-          delivered as a commission.
+          Buyers must know what they are looking at. Work made wholly or partly by generative AI (image generators and similar tools) may be posted only when the artist says so. It then
+          carries an “AI-generated” label.
         </p>
         <ul>
-          <li>Every upload includes a confirmation that the work was made by the artist and is not AI-generated, and an answer to “How was it made?”: by hand, or digitally by me.</li>
-          <li>Ordinary digital tools (brushes, layers, colour and lighting adjustments) are fine. Generating, filling in or replacing any part of an image with AI is not.</li>
+          <li>Every upload starts with a question: did you make it by hand? For digital work we also ask whether it is AI-generated.</li>
+          <li>Work that the artist says is not AI-generated may be checked before it goes public, and again when new pictures are added: by an AI tool that we run ourselves, and by our team. The AI tool never turns work down by itself; a person decides. AI-generated work is labelled and needs no check.</li>
+          <li>The answers must be true. We remove work with a false answer, and we can close the account and take legal action.</li>
+          <li>Ordinary digital tools (brushes, layers, colour and lighting adjustments) are not AI. Generating, filling in or replacing any part of an image with AI is.</li>
+          <li>AI-generated work can’t be promoted.</li>
           <li>Commission artists may not use generative AI at any stage. If AI-made work is delivered, the buyer gets the full payment back and the artist's account is reviewed for closure.</li>
-          <li>We may ask for process files (sketches, layers, work-in-progress photos) to check that a piece is human-made.</li>
+          <li>We may ask for process files (sketches, layers, work-in-progress photos) to check that a piece is not AI-generated.</li>
           <li>
-            Reported work is reviewed within 48 hours. A first offence means removal and a warning, and any sale payout for that work is held. Repeated or deliberate offences mean a
+            Reported work is reviewed within 48 hours. A first false answer means removal and a warning, and any sale payout for that work is held. Repeated or deliberate offences mean a
             permanent ban.
           </li>
           <li>Nobody may scrape Tulio art to train AI models, and Tulio does not do so either.</li>
@@ -187,6 +198,7 @@ export const LEGAL: Record<string, Policy> = {
             ['Uploads, comments, likes', 'Run the social feed', 'Public, unless the post is a draft'],
             ['Messages and commission details', 'Let buyers and artists work together', 'The people in the conversation'],
             ['Activity status (active now, or when you were last active). Always on: it can’t be turned off', 'Let people know when you’re around to reply', 'Other signed-in members, in Messages'],
+            ['Locked digital originals, fingerprints of their keys, and who owned them', 'Keep originals safe and show who owns them', 'Nobody can open the file but its owner and the people they let look. Owners’ names: the artist, the owners and our staff'],
             ['Shipping address and order history', 'Deliver orders and handle returns', 'The seller and carrier for that order'],
             ['Payment details', 'Take payment and pay out sellers', 'The payment provider handles them; we keep only a reference'],
             ['Device, IP address and usage data', 'Security, fixing bugs, improving the app', 'Us and our hosting providers'],

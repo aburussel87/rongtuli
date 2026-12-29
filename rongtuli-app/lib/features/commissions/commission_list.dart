@@ -55,7 +55,7 @@ class _Row extends StatelessWidget {
     final c = context.c;
     final wide = context.isWide;
     final other = making ? job.buyer : job.artist;
-    final pill = commissionPill(job.status, making: making);
+    final pill = commissionPill(job, making: making);
     return Tap(
       label: 'Commission ${job.number}: ${job.title}',
       radius: cardRadius,

@@ -86,3 +86,8 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   CANCELLED: 'Cancelled',
   REFUNDED: 'Refunded',
 };
+
+const TRANSFER_LABEL: Record<string, string> = { WAITING: 'To hand over', OFFERED: 'Handed over', ACCEPTED: 'Accepted' };
+/** A digital original changes owner instead of being shipped. */
+export const orderStatus = (o: { status: string; transfer?: { status: string } | null }) =>
+  (['PAID', 'SHIPPED', 'DELIVERED'].includes(o.status) && TRANSFER_LABEL[o.transfer?.status ?? '']) || ORDER_STATUS_LABEL[o.status];

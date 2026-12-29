@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { startOfToday } from '../common/utils/day';
 
 export const personSelect = { select: { id: true, username: true, displayName: true, avatarUrl: true } } as const;
 
@@ -8,8 +9,6 @@ export const jobInclude = {
 } satisfies Prisma.JobPostInclude;
 
 type JobRow = Prisma.JobPostGetPayload<{ include: typeof jobInclude }>;
-
-export const startOfToday = () => new Date(new Date().toISOString().slice(0, 10));
 
 /** Jobs artists can apply to right now. */
 export const openJobs = (): Prisma.JobPostWhereInput => ({ status: 'OPEN', deadline: { gte: startOfToday() }, poster: { isActive: true } });

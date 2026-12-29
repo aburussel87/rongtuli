@@ -17,7 +17,7 @@ class PlanPage extends ConsumerWidget {
     final plan = ref.watch(planProvider).value;
     return StudioBody(
       title: 'Plan and credits',
-      note: 'What uploading and selling on Tulio costs you. Buyers never pay for an account. [See all prices](/pricing)',
+      note: 'What uploading and selling on Tulio costs you. Buyers never pay for an account. [See all prices](/pricing) · [Receipts](/receipts)',
       onRefresh: () => Future.wait([ref.refresh(planProvider.future), ref.refresh(creditsProvider.future)]),
       slivers: [
         if (plan?.canChoose ?? false) KeepWorks(plan!),

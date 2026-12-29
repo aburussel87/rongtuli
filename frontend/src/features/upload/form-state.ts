@@ -19,7 +19,7 @@ export interface UploadFields extends PictureSettings {
   year: string;
   tags: string;
   madeHow: 'BY_HAND' | 'DIGITAL_BY_ME';
-  confirmed: boolean;
+  aiGenerated: boolean;
   original: { on: boolean; id?: string; price: string; shipping: string; returnDays: string };
   prints: { on: boolean; rows: PrintRow[] };
   digital: { on: boolean; id?: string; price: string; commercial: boolean };
@@ -47,7 +47,7 @@ export function initialFields(): UploadFields {
     year: String(new Date().getFullYear()),
     tags: '',
     madeHow: 'BY_HAND',
-    confirmed: false,
+    aiGenerated: false,
     original: { on: false, price: '', shipping: '', returnDays: '' },
     prints: { on: false, rows: [emptyPrint()] },
     digital: { on: false, price: '', commercial: false },
@@ -75,7 +75,7 @@ export function fromArtwork(a: ArtworkDetail): UploadFields {
     year: a.year ? String(a.year) : '',
     tags: a.tags.join(', '),
     madeHow: a.madeHow,
-    confirmed: true,
+    aiGenerated: !!a.aiGenerated,
     original: { on: !!original, id: original?.id, price: toTaka(original?.priceCents), shipping: toTaka(original?.shippingCents), returnDays: original?.returnDays ? String(original.returnDays) : '' },
     prints: {
       on: prints.length > 0,

@@ -77,7 +77,7 @@ class _AuthShowcaseState extends State<AuthShowcase> with SingleTickerProviderSt
                 ),
                 const SizedBox(height: 24),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final word in const ['Human-made art only', 'Secure checkout', 'Fair, simple fees'])
+                  for (final word in const ['AI art is always labelled', 'Secure checkout', 'Fair, simple fees'])
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white.withValues(alpha: 0.15))),

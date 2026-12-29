@@ -4,8 +4,13 @@ import { Busy, ErrorBox, Modal, RatingPicker } from '@/components/ui';
 import type { CommissionDetail } from '@/lib/types';
 import { DisputeForm } from '@/features/disputes/dispute-form';
 import { ConfirmDialog } from '@/features/protect/confirm-dialog';
+import { OffPlatformWarning } from '@/features/protect/off-platform-warning';
 import { money } from '@/lib/format';
+import { HandInDialog } from './hand-in-dialog';
+import { MoreTimeDialog } from './more-time-dialog';
+import { PayDialog } from './pay-dialog';
 import { QuoteForm } from './quote-form';
+import { SendDialog } from './send-dialog';
 import type { CommissionState } from './use-commission';
 
 export function CommissionDialogs({ c, commission }: { c: CommissionDetail; commission: CommissionState }) {
@@ -40,6 +45,7 @@ export function CommissionDialogs({ c, commission }: { c: CommissionDetail; comm
             onChange={(e) => setText(e.target.value)}
             placeholder={modal === 'changes' ? 'e.g. Make the background warmer and the ears a bit bigger' : 'Reason (optional)'}
           />
+          <OffPlatformWarning text={text} />
           <ErrorBox error={act.error} />
           <div className="flex justify-end gap-2">
             <button type="button" className="btn btn-ghost" onClick={() => setModal(null)}>
@@ -54,6 +60,11 @@ export function CommissionDialogs({ c, commission }: { c: CommissionDetail; comm
         </form>
       </Modal>
 
+      {modal === 'pay' && <PayDialog c={c} commission={commission} />}
+      {modal === 'send' && <SendDialog c={c} commission={commission} />}
+      {modal === 'hand-in' && <HandInDialog c={c} commission={commission} />}
+      {modal === 'more-time' && <MoreTimeDialog c={c} commission={commission} />}
+
       <DisputeForm open={modal === 'dispute'} onClose={() => setModal(null)} side={c.role === 'buyer' ? 'buyer' : 'seller'} about={{ commissionId: c.id }} />
       <ConfirmDialog
         open={modal === 'confirm'}
@@ -61,7 +72,7 @@ export function CommissionDialogs({ c, commission }: { c: CommissionDetail; comm
         busy={busy}
         error={act.error}
         onConfirm={() => act.mutate({ path: 'confirm' })}
-        extra={c.owedCents > 0 ? `You also pay the remaining ${money(c.owedCents)} now.` : 'You then get the full-resolution file.'}
+        extra={c.owedCents > 0 ? `You also pay the remaining ${money(c.owedCents)} now.` : c.form === 'HARD_COPY' ? 'Only confirm when you have the piece in your hands.' : c.form ? undefined : 'You then get the full-resolution file.'}
       />
 
       <Modal open={modal === 'review'} onClose={() => setModal(null)} title="How did it go?">

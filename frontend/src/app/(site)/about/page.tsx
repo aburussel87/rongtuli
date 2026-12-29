@@ -6,12 +6,12 @@ import { getPricing } from '@/lib/seo';
 export const metadata: Metadata = {
   title: 'About',
   description:
-    'Tulio is an online marketplace and community for independent artists, based in Bangladesh. Artists share their work, sell originals, prints and digital downloads, and take commissions. Only human-made art is allowed.',
+    'Tulio is an online marketplace and community for independent artists, based in Bangladesh. Artists share their work, sell paintings, prints and digital originals, and take commissions. AI-generated art is always labelled.',
   alternates: { canonical: '/about' },
 };
 
 const points = (p: Pricing) => [
-  { t: 'Made by people', b: 'Every piece is made by the artist who posts it. No AI-generated art, ever.' },
+  { t: 'Honest about AI', b: 'AI-generated art is always labelled, and uploads can be checked before they go public.' },
   { t: 'Artists keep their rights', b: 'Posting or selling never transfers copyright, and we never train AI on your work.' },
   { t: 'Fair, simple fees', b: `Buying is free, and so are an artist’s first ${p.freeArtworks} artworks. The artist plan, for everything beyond that, is ${planPrice(p)}. ${feeSentence(p)}` },
   { t: 'Protected payments', b: 'With Tulio Protect we hold the buyer’s payment and release it to the artist when the buyer confirms the piece.' },
@@ -29,8 +29,8 @@ export default async function AboutPage() {
           everywhere.
         </p>
         <p className="mt-3 max-w-2xl text-ink-2">
-          Artists share their work with people who love it, sell originals, prints and digital downloads, and take commissions, all in one
-          place. Only human-made art is allowed.
+          Artists share their work with people who love it, sell paintings, prints and digital originals, and take commissions, all in one
+          place. AI-generated art is always labelled.
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           <Link href="/signup" className="btn btn-primary">

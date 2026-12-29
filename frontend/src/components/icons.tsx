@@ -290,6 +290,18 @@ export const Box = (p: P) => (
     <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9" />
   </svg>
 );
+export const Receipt = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6 3.5h12V21l-2.4-1.6L13.2 21 12 20.2 10.8 21l-2.4-1.6L6 21V3.5Z" />
+    <path d="M9 8h6M9 12h6M9 16h3" />
+  </svg>
+);
+export const Printer = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 9V3.5h10V9M7 17H4.5V9.5h15V17H17" />
+    <path d="M7 14h10v6.5H7V14Z" />
+  </svg>
+);
 export const Truck = (p: P) => (
   <svg {...base(p)}>
     <path d="M3 6h11v11H3V6ZM14 10h4l3 3.5V17h-7" />
@@ -324,6 +336,18 @@ export const Shield = (p: P) => (
   <svg {...base(p)}>
     <path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.4 7 9 4.1-1.6 7-4.7 7-9V6l-7-2.5Z" />
     <path d="m9 12 2.2 2.2L15.2 10" />
+  </svg>
+);
+export const Lock = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+    <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7M12 14.5v2" />
+  </svg>
+);
+export const KeyIcon = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="8" cy="15.5" r="4" />
+    <path d="m11 12.5 8-8M16 7.5l2.5 2.5M13.5 10l1.5 1.5" />
   </svg>
 );
 export const Calendar = (p: P) => (

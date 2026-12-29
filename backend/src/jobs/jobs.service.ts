@@ -2,9 +2,11 @@ import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@ne
 import { PrismaService } from '../database/prisma.service';
 import { PayoutsService } from '../payouts/payouts.service';
 import { CommissionsService } from '../commissions/commissions.service';
+import { DeadlinesService } from '../commissions/deadlines.service';
 import { OrdersService } from '../shop/orders.service';
 import { PlansService } from '../plans/plans.service';
 import { SessionsService } from '../auth/sessions.service';
+import { ArtworkReviewService } from '../artworks/artwork-review.service';
 import { SearchIndexService } from '../search/search-index.service';
 
 const EVERY_MS = 5 * 60_000;
@@ -14,7 +16,7 @@ const LOCK_KEY = 74_201_337;
 
 /**
  * Timed work: silent buyers counted as confirmed, payments released, long-shipped orders marked
- * delivered, unanswered commission requests, and artist plans falling due.
+ * delivered, unanswered commission requests, commissions whose time runs out, and artist plans falling due.
  * A Postgres advisory lock makes sure only one API instance runs a cycle at a time.
  */
 @Injectable()
@@ -26,10 +28,12 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly payouts: PayoutsService,
     private readonly commissions: CommissionsService,
+    private readonly deadlines: DeadlinesService,
     private readonly orders: OrdersService,
     private readonly sessions: SessionsService,
     private readonly plans: PlansService,
     private readonly searchIndex: SearchIndexService,
+    private readonly review: ArtworkReviewService,
   ) {}
 
   onApplicationBootstrap() {
@@ -49,12 +53,14 @@ export class JobsService implements OnApplicationBootstrap, OnModuleDestroy {
         if (!locked) return;
         const delivered = await this.autoDeliver();
         const expired = await this.commissions.expireUnanswered();
+        const timed = await this.deadlines.tick();
         const confirmed = (await this.orders.confirmSilent()) + (await this.commissions.confirmSilent());
         await this.plans.sync();
+        await this.review.rescueStuck();
         const released = await this.payouts.releaseDue();
         await this.sessions.removeExpired();
-        if (delivered + expired + confirmed + released > 0) {
-          this.logger.log(`jobs: delivered=${delivered} expiredRequests=${expired} confirmed=${confirmed} payouts=${released}`);
+        if (delivered + expired + timed + confirmed + released > 0) {
+          this.logger.log(`jobs: delivered=${delivered} expiredRequests=${expired} deadlines=${timed} confirmed=${confirmed} payouts=${released}`);
         }
       }, { timeout: 120_000 });
     } catch (err) {

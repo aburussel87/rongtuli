@@ -1,0 +1,26 @@
+/* Questions asked step by step: at the start of an upload, and when someone posts a job or asks for a commission. */
+.trail-paint { transition: stroke-dashoffset 0.8s cubic-bezier(0.6, 0, 0.2, 1); }
+.trail-dab { transition: r 0.5s cubic-bezier(0.3, 1.8, 0.5, 1), fill 0.4s 0.2s; }
+
+.step-in > * { animation: step-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.step-in > :nth-child(2), .step-in > :nth-child(3) { animation-delay: 0.07s; }
+.step-in > :nth-child(4) { animation-delay: 0.14s; }
+.step-in > :nth-child(n + 5) { animation-delay: 0.24s; }
+@keyframes step-in { from { opacity: 0; transform: translateX(40px) rotate(1deg); } }
+
+.step-underline path { stroke-dasharray: 1 1; animation: brush-on 0.8s 0.25s cubic-bezier(0.6, 0, 0.2, 1) backwards; }
+@keyframes brush-on { from { stroke-dashoffset: 1; } }
+
+/* An answer: a canvas with a painting, which floods with paint when it is picked. */
+.answer { position: relative; overflow: hidden; transition: opacity 0.3s, box-shadow 0.3s, transform 0.3s; }
+.answer::before { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at 20% 10%, color-mix(in srgb, var(--from) 20%, transparent), transparent 70%), radial-gradient(120% 90% at 90% 100%, color-mix(in srgb, var(--to) 22%, transparent), transparent 70%); }
+.answer > .flood { position: absolute; left: var(--x, 50%); top: var(--y, 40%); width: 10px; height: 10px; margin: -5px; border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%; background: linear-gradient(135deg, var(--from), var(--to)); transform: scale(0); }
+.answer[data-picked='true'] { color: #fff; }
+.answer[data-picked='true'] > .flood { transform: scale(120) rotate(50deg); transition: transform 0.55s cubic-bezier(0.5, 0, 0.7, 0.4); }
+.answer[data-picked='false'] { opacity: 0.35; transform: scale(0.97); }
+.answer[data-picked='true'] .answer-note { color: rgb(255 255 255 / 0.85); }
+
+@media (prefers-reduced-motion: reduce) {
+  .trail-paint, .trail-dab, .answer, .answer > .flood { transition: none !important; }
+  .step-in > *, .step-underline path { animation: none; }
+}

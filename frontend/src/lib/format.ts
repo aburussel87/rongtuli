@@ -62,11 +62,20 @@ export const BUYER_ORDER_STATUS: Record<string, string> = {
   REFUNDED: 'Refunded',
 };
 
+/** Where an order stands, in the words of the side that looks at it. */
+export function orderStatus(o: { status: string; transfer?: { status: string } | null }, as: 'buyer' | 'seller'): string {
+  const t = o.transfer?.status;
+  if (t === 'WAITING') return as === 'buyer' ? 'Paid · waiting for the seller' : 'Hand it over';
+  if (t === 'OFFERED') return as === 'buyer' ? 'Accept ownership' : 'Handed over';
+  if (t === 'ACCEPTED' && o.status === 'DELIVERED') return as === 'buyer' ? 'Yours · confirm' : 'Accepted';
+  return (as === 'buyer' ? BUYER_ORDER_STATUS : ORDER_STATUS_LABEL)[o.status];
+}
+
 export const listingLabel = (l: { type: string; name: string; editionSize: number | null }) =>
   l.type === 'ORIGINAL' ? 'Original' : l.type === 'DIGITAL' ? 'Digital download' : `Print${l.editionSize ? `, edition of ${l.editionSize}` : ''}`;
 
 /** Commission status wording differs by side: the buyer waits, the artist acts. */
-export const COMMISSION_STATUS: Record<string, { buyer: string; artist: string; tone: string }> = {
+const COMMISSION_STATUS: Record<string, { buyer: string; artist: string; tone: string }> = {
   REQUESTED: { buyer: 'Waiting for quote', artist: 'Reply needed', tone: 'bg-warn-soft text-warn' },
   QUOTED: { buyer: 'Quote ready', artist: 'Quote sent', tone: 'bg-primary-soft text-primary' },
   DECLINED: { buyer: 'Declined', artist: 'Declined', tone: 'bg-surface-2 text-muted' },
@@ -79,3 +88,14 @@ export const COMMISSION_STATUS: Record<string, { buyer: string; artist: string; 
   CANCELLED: { buyer: 'Cancelled', artist: 'Cancelled', tone: 'bg-surface-2 text-muted' },
   DISPUTED: { buyer: 'Case open', artist: 'Case open', tone: 'bg-bad-soft text-bad' },
 };
+
+/** Where a commission stands, in the words of the side that looks at it. */
+export function commissionStatus(c: { status: string; form: string | null; incompleteAt: string | null; arrivedAt: string | null }, as: 'buyer' | 'artist'): { label: string; tone: string } {
+  if (c.incompleteAt && (c.status === 'IN_PROGRESS' || c.status === 'COLOUR_PASS')) return { label: 'Incomplete', tone: 'bg-bad-soft text-bad' };
+  if (c.status === 'FINAL_PREVIEW' && c.form && !c.arrivedAt) {
+    if (c.form === 'HARD_COPY') return { label: 'On its way', tone: 'bg-primary-soft text-primary' };
+    return { label: as === 'buyer' ? 'Becoming yours' : 'Transfer it', tone: 'bg-warn-soft text-warn' };
+  }
+  const s = COMMISSION_STATUS[c.status];
+  return { label: s[as], tone: s.tone };
+}

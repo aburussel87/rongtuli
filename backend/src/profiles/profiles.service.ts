@@ -8,6 +8,7 @@ import { PUBLIC_MEMBER, type AuthUser } from '../common/interfaces/auth-user.int
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
 import { RealtimeService } from '../realtime/realtime.service';
+import { ExperienceService } from '../experience/experience.service';
 import { SearchService } from '../search/search.service';
 import { artworkCardInclude, toArtworkCard, NOBODY } from '../artworks/artwork.mapper';
 import type {
@@ -30,6 +31,7 @@ export class ProfilesService {
     private readonly storage: StorageService,
     private readonly realtime: RealtimeService,
     private readonly search: SearchService,
+    private readonly experience: ExperienceService,
   ) {}
 
   private async findArtist(username: string) {
@@ -40,7 +42,7 @@ export class ProfilesService {
 
   async profile(username: string, viewer?: AuthUser) {
     const user = await this.findArtist(username);
-    const [works, followers, following, sales, rating, isFollowing, packages, activeCommissions] = await Promise.all([
+    const [works, followers, following, sales, rating, isFollowing, packages, activeCommissions, experience] = await Promise.all([
       this.prisma.artwork.count({ where: { ...PUBLIC_ARTWORK, artistId: user.id } }),
       this.prisma.follow.count({ where: { followeeId: user.id } }),
       this.prisma.follow.count({ where: { followerId: user.id } }),
@@ -51,6 +53,7 @@ export class ProfilesService {
       }),
       this.packages(user.id),
       this.prisma.commission.count({ where: { artistId: user.id, status: ACTIVE_COMMISSION } }),
+      this.experience.of(user.id),
     ]);
 
     if (viewer?.id !== user.id) this.recordView(user.id);
@@ -74,6 +77,8 @@ export class ProfilesService {
         rating: rating._avg.rating ? Math.round(rating._avg.rating * 10) / 10 : null,
         reviewCount: rating._count,
       },
+      /** From finished jobs and commissions. */
+      experience,
       commissions: {
         open: user.commissionsOpen && !user.sellingPausedAt,
         slots: user.commissionSlots,
@@ -303,7 +308,7 @@ export class ProfilesService {
       throw new ConflictException('Finish or cancel your open orders and commissions before closing your account');
     }
     await this.prisma.$transaction([
-      this.prisma.artwork.updateMany({ where: { artistId: user.id, status: 'PUBLISHED' }, data: { status: 'DRAFT' } }),
+      this.prisma.artwork.updateMany({ where: { artistId: user.id, status: { in: ['PUBLISHED', 'PENDING'] } }, data: { status: 'DRAFT' } }),
       this.prisma.user.update({ where: { id: user.id }, data: { isActive: false, commissionsOpen: false } }),
       this.prisma.cartItem.deleteMany({ where: { userId: user.id } }),
       this.prisma.session.deleteMany({ where: { userId: user.id } }),

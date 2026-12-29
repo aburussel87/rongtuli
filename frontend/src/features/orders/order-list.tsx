@@ -1,11 +1,12 @@
 'use client';
+import { AllReceipts } from '@/features/receipts/receipt-link';
 import { PageHeader } from '@/components/layout/page-header';
 import { Picture } from '@/components/picture';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Empty, ErrorBox, LoadMore, PageLoader } from '@/components/ui';
 import { get, qs } from '@/lib/api';
-import { BUYER_ORDER_STATUS, date, money } from '@/lib/format';
+import { date, money, orderStatus } from '@/lib/format';
 import { nextPage } from '@/lib/pagination';
 import type { Order, Paginated } from '@/lib/types';
 import { ORDER_TONE } from './order-status';
@@ -21,9 +22,9 @@ export function OrderList() {
   if (q.isLoading) return <PageLoader />;
   return (
     <div>
-      <PageHeader title="My orders" note="Everything you bought, with tracking and downloads." />
+      <PageHeader title="My orders" note="Everything you bought, and where it is now." action={<AllReceipts />} />
       <ErrorBox error={q.error} />
-      {orders.length === 0 && <Empty title="No orders yet" body="Art you buy will show up here, with tracking and downloads." action={<Link href="/explore" className="btn btn-primary">Explore art</Link>} />}
+      {orders.length === 0 && <Empty title="No orders yet" body="Art you buy will show up here, from paying to having it." action={<Link href="/explore" className="btn btn-primary">Explore art</Link>} />}
       <ul className="space-y-3">
         {orders.map((o) => (
           <li key={o.id}>
@@ -46,7 +47,7 @@ export function OrderList() {
                 <p className="text-sm font-semibold sm:hidden">{money(o.totalCents)}</p>
               </div>
               <p className="hidden shrink-0 font-bold sm:block">{money(o.totalCents)}</p>
-              <span className={`pill shrink-0 ${ORDER_TONE[o.status]}`}>{BUYER_ORDER_STATUS[o.status]}</span>
+              <span className={`pill shrink-0 ${ORDER_TONE[o.status]}`}>{orderStatus(o, 'buyer')}</span>
             </Link>
           </li>
         ))}

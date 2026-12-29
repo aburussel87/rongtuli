@@ -16,6 +16,10 @@ export function StudioPlan() {
         What uploading and selling on Tulio costs you. Buyers never pay for an account.{' '}
         <Link href="/pricing" className="link">
           See all prices
+        </Link>{' '}
+        ·{' '}
+        <Link href="/receipts" className="link">
+          Receipts
         </Link>
       </p>
       <div className="mt-5">{plan?.canChoose && <KeepWorks plan={plan} />}</div>

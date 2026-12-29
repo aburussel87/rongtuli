@@ -1,0 +1,54 @@
+/* Steps, one after another, joined by a line of paint. */
+.paint-steps {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+}
+.paint-steps::before {
+  content: '';
+  position: absolute;
+  left: 1.4rem;
+  top: 1rem;
+  bottom: 2rem;
+  width: 4px;
+  border-radius: 4px;
+  background: linear-gradient(var(--paint-1), var(--paint-3), var(--paint-5));
+  opacity: 0.35;
+  transform-origin: top;
+  animation: paint-line 1.1s 0.2s ease-in-out both;
+}
+.paint-steps li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  animation: rise 0.45s ease-out both;
+}
+.paint-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 1.1rem;
+  color: #fff;
+  background: linear-gradient(135deg, var(--from), var(--to));
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.35s var(--spring, ease-out);
+  animation: pop 0.45s ease-out both;
+}
+.paint-steps li:hover .paint-icon {
+  transform: rotate(-8deg) scale(1.08);
+}
+@keyframes paint-line {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paint-steps::before,
+  .paint-steps li,
+  .paint-icon {
+    animation: none;
+  }
+}

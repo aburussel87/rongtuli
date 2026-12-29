@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Empty, ErrorBox, PageLoader, Pagination, Tabs } from '@/components/ui';
 import { ORDER_TONE } from '@/features/orders/order-status';
 import { get, qs } from '@/lib/api';
-import { date, money, ORDER_STATUS_LABEL } from '@/lib/format';
+import { date, money, orderStatus } from '@/lib/format';
 import type { Order, Paginated } from '@/lib/types';
 
 type Filter = '' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED';
@@ -83,7 +83,7 @@ export function StudioOrders() {
                     {money(o.payoutCents ?? o.totalCents)}
                   </td>
                   <td className="actions">
-                    <span className={`pill ${ORDER_TONE[o.status]}`}>{ORDER_STATUS_LABEL[o.status]}</span>
+                    <span className={`pill ${ORDER_TONE[o.status]}`}>{orderStatus(o, 'seller')}</span>
                   </td>
                 </tr>
               ))}

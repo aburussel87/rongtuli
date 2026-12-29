@@ -6,7 +6,7 @@ export const PERMISSIONS = {
   reports: 'Review reports and hide comments',
   members: 'View members, warn and suspend them',
   'members.ban': 'Ban members',
-  artworks: 'Remove and restore artworks',
+  artworks: 'Check, remove and restore artworks',
   commissions: 'View commissions and their files',
   disputes: 'View cases and their evidence',
   'disputes.decide': 'Decide cases (release, split or refund)',
@@ -17,7 +17,7 @@ export const PERMISSIONS = {
   pricing: 'Change prices and fees, and see artist plans',
   promotions: 'Approve and remove ads and promotions',
   jobs: 'View and remove job posts',
-  settings: 'Change site settings (announcements)',
+  settings: 'Change site settings (announcements, upload checks)',
   audit: 'Read the audit log',
 } as const;
 

@@ -52,7 +52,7 @@ class PricingPage extends ConsumerWidget {
         'Buyers',
         null,
         'An account costs nothing. You only pay for the art you buy.',
-        const ['Browse, follow, like and save', 'Buy originals, prints and downloads', 'Ask an artist for a commission', 'Post jobs for artists', 'Your payment is held until you confirm'],
+        const ['Browse, follow, like and save', 'Buy paintings, prints and digital originals', 'Ask an artist for a commission', 'Post jobs for artists', 'Your payment is held until you confirm'],
         Button('Explore art', kind: Btn.ghost, wide: true, onTap: () => context.open('/explore')),
       ),
     ];

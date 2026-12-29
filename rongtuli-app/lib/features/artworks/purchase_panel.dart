@@ -9,6 +9,8 @@ import '../../core/theme/theme.dart';
 import '../../core/toasts.dart';
 import '../../widgets/ui/ui.dart';
 import '../auth/gate.dart';
+import '../learn/learn_link.dart';
+import '../ownership/ask_to_own.dart';
 import 'models.dart';
 import 'save_button.dart';
 
@@ -44,14 +46,18 @@ class _PurchasePanelState extends ConsumerState<PurchasePanel> {
   Widget build(BuildContext context) {
     final c = context.c;
     final (art, selected) = (widget.art, widget.selected);
+    final locked = art.original != null && selected?.type == 'DIGITAL';
     final save = SaveButton(id: art.id, saved: art.saved);
     if (art.listings.isEmpty) {
-      return Container(
-        margin: const EdgeInsets.only(top: 24),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16), boxShadow: c.softShadow),
-        child: Row(children: [Expanded(child: Text("This piece isn't for sale.", style: context.text(14, colour: c.ink2))), save]),
-      );
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          margin: const EdgeInsets.only(top: 24),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(16), boxShadow: c.softShadow),
+          child: Row(children: [Expanded(child: Text("This piece isn't for sale.", style: context.text(14, colour: c.ink2))), save]),
+        ),
+        if (_canAsk) AskToOwn(art, forSale: false),
+      ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: 24),
@@ -65,10 +71,13 @@ class _PurchasePanelState extends ConsumerState<PurchasePanel> {
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text(
-              selected.type == 'DIGITAL' ? 'instant download after payment' : (selected.shippingCents > 0 ? '+ ${money(selected.shippingCents)} shipping' : 'plus shipping at checkout'),
+              locked
+                  ? 'you become its only owner'
+                  : selected.type == 'DIGITAL' ? 'instant download after payment' : (selected.shippingCents > 0 ? '+ ${money(selected.shippingCents)} shipping' : 'plus shipping at checkout'),
               style: context.text(14, colour: c.muted),
             ),
           ),
+          Padding(padding: const EdgeInsets.only(bottom: 4), child: LearnLink(selected.type == 'DIGITAL' ? 'ownership' : 'delivery')),
         ]),
         if (!art.isOwner)
           Padding(
@@ -80,12 +89,16 @@ class _PurchasePanelState extends ConsumerState<PurchasePanel> {
             ]),
           ),
       ],
+      if (_canAsk) AskToOwn(art, forSale: locked),
     ]);
   }
 
+  /// A digital original that still belongs to the artist, seen by somebody else.
+  bool get _canAsk => widget.art.original != null && !widget.art.original!.isMine && !widget.art.original!.sold && !widget.art.isOwner;
+
   Widget _format(BuildContext context, Listing l, bool on) {
     final c = context.c;
-    final note = !l.available ? 'Sold out' : '${l.details ?? ''}${l.remaining != null && l.type == 'PRINT' ? ' · ${l.remaining} left' : ''}';
+    final note = !l.available ? (widget.art.original != null && l.type == 'DIGITAL' ? 'Sold: it has a new owner' : 'Sold out') : '${l.details ?? ''}${l.remaining != null && l.type == 'PRINT' ? ' · ${l.remaining} left' : ''}';
     return Opacity(
       opacity: l.available ? 1 : 0.5,
       child: Tap(

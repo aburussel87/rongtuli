@@ -6,7 +6,7 @@ import '../../core/providers.dart';
 import '../artworks/models.dart';
 import '../orders/data.dart';
 
-typedef RecentOrder = ({String id, String status, int totalCents, DateTime createdAt, String? buyer, String title, String under});
+typedef RecentOrder = ({String id, String status, String? transfer, int totalCents, DateTime createdAt, String? buyer, String title, String under});
 typedef WaitingRequest = ({String id, String title, String status, int startingPriceCents, int? budgetCents, DateTime createdAt, Author? buyer});
 
 class StudioSummary {
@@ -36,6 +36,7 @@ class StudioSummary {
           slotsOpen: (j['commissions'] as Json)['slotsOpen'] as int,
         ),
         adultConfirmed = j['adultConfirmed'] as bool? ?? true,
+        waiting = (j['artworks'] as Json)['PENDING'] as int? ?? 0,
         published = (j['artworks'] as Json)['PUBLISHED'] as int? ?? 0,
         drafts = (j['artworks'] as Json)['DRAFT'] as int? ?? 0;
 
@@ -44,6 +45,7 @@ class StudioSummary {
     return (
       id: o['id'] as String,
       status: o['status'] as String,
+      transfer: (o['transfer'] as Json?)?['status'] as String?,
       totalCents: o['totalCents'] as int,
       createdAt: dateOf(o['createdAt'])!,
       buyer: (o['buyer'] as Json?)?['displayName'] as String?,
@@ -53,7 +55,7 @@ class StudioSummary {
   }
 
   /// `heldCents`: paid by buyers and held until they confirm.
-  final int earnedThisMonthCents, pendingPayoutCents, heldCents, ordersToShip, newRequests, profileViews, published, drafts;
+  final int earnedThisMonthCents, pendingPayoutCents, heldCents, ordersToShip, newRequests, profileViews, published, waiting, drafts;
   final List<RecentOrder> orders;
   final List<WaitingRequest> requests;
   final ({bool open, int inProgress, int slots, int slotsOpen}) commissions;
@@ -65,7 +67,7 @@ final studioSummaryProvider = FutureProvider.autoDispose<StudioSummary>((ref) as
 final salesProvider = AsyncNotifierProvider.autoDispose
     .family<PagedNotifier<Order>, Paged<Order>, ({String status, String q})>((f) => PagedNotifier('/studio/orders', {'status': f.status, 'q': f.q, 'limit': 20}, Order.fromJson, (o) => o.id, topics: const ['orders']));
 
-/// My own artworks. `status`: PUBLISHED, DRAFT, REMOVED or empty for all.
+/// My own artworks. `status`: PUBLISHED, PENDING, DRAFT, REMOVED or empty for all.
 final myArtworksProvider = AsyncNotifierProvider.autoDispose
     .family<PagedNotifier<ArtworkCard>, Paged<ArtworkCard>, String>((status) => PagedNotifier('/me/artworks', {'status': status, 'limit': 24}, ArtworkCard.fromJson, (a) => a.id, topics: const ['artworks', 'plan']));
 

@@ -41,7 +41,7 @@ Future<T?> showModal<T>(BuildContext context, {required String title, required W
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(child: Text(title, style: context.title(centre ? 22 : 18))),
-                      IconTap(label: 'Close', onTap: () => Navigator.of(context).pop(), pad: 4, child: Ico(TIcons.close, colour: c.muted)),
+                      IconTap(label: 'Close', onTap: () => Navigator.of(context).maybePop(), pad: 4, child: Ico(TIcons.close, colour: c.muted)),
                     ]),
                     const SizedBox(height: 16),
                     Builder(builder: builder),

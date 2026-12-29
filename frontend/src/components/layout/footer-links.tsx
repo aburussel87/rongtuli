@@ -6,6 +6,7 @@ export function FooterLinks({ className = '' }: { className?: string }) {
     ['/about', 'About'],
     ['/help', 'Help'],
     ['/pricing', 'Pricing'],
+    ['/learn/delivery', 'How it works'],
     ['/legal/protect', 'Tulio Protect'],
     ['/legal/licensing', 'Licensing'],
     ['/legal/terms', 'Terms'],

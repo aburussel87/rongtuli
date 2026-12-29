@@ -7,6 +7,8 @@ import { useRequireLogin } from '@/lib/auth';
 import { money } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import type { ArtworkDetail, Listing } from '@/lib/types';
+import { AskToOwn } from '@/features/ownership/ask-to-own';
+import { LearnLink } from '@/features/learn/learn-link';
 import { SaveButton } from './save-button';
 import { Busy } from '@/components/ui';
 
@@ -17,6 +19,7 @@ export function PurchasePanel({ art, selected, onSelect }: { art: ArtworkDetail;
   const qc = useQueryClient();
   const requireLogin = useRequireLogin();
   const { gate, dialog } = useAdultGate();
+  const locked = !!art.original && selected?.type === 'DIGITAL';
 
   const addToCart = useMutation({
     mutationFn: (id: string) => post('/cart', { listingId: id, quantity: 1 }),
@@ -48,7 +51,7 @@ export function PurchasePanel({ art, selected, onSelect }: { art: ArtworkDetail;
                 <span className="min-w-0">
                   <span className="block text-sm font-bold">{l.name}</span>
                   <span className="block truncate text-xs text-muted">
-                    {l.available ? (l.details ?? '') : 'Sold out'}
+                    {l.available ? (l.details ?? '') : art.original && l.type === 'DIGITAL' ? 'Sold: it has a new owner' : 'Sold out'}
                     {l.available && l.remaining !== null && l.type === 'PRINT' && ` · ${l.remaining} left`}
                   </span>
                 </span>
@@ -61,8 +64,9 @@ export function PurchasePanel({ art, selected, onSelect }: { art: ArtworkDetail;
               <p className="mt-5">
                 <span className="text-3xl font-extrabold">{money(selected.priceCents)}</span>{' '}
                 <span className="text-sm text-muted">
-                  {selected.type === 'DIGITAL' ? 'instant download after payment' : selected.shippingCents ? `+ ${money(selected.shippingCents)} shipping` : 'plus shipping at checkout'}
-                </span>
+                  {locked ? 'you become its only owner' : selected.type === 'DIGITAL' ? 'instant download after payment' : selected.shippingCents ? `+ ${money(selected.shippingCents)} shipping` : 'plus shipping at checkout'}
+                </span>{' '}
+                <LearnLink about={selected.type === 'DIGITAL' ? 'ownership' : 'delivery'} className="text-sm" />
               </p>
               {!art.isOwner && (
                 <div className="mt-3 flex gap-2">
@@ -95,6 +99,7 @@ export function PurchasePanel({ art, selected, onSelect }: { art: ArtworkDetail;
           <SaveButton id={art.id} saved={art.saved} />
         </div>
       )}
+      {art.original && !art.original.isMine && !art.original.sold && !art.isOwner && <AskToOwn art={art} forSale={locked} />}
       {dialog}
     </>
   );

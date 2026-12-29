@@ -14,6 +14,7 @@ import '../../core/toasts.dart';
 import '../../layout/nav_links.dart';
 import '../../layout/page_body.dart';
 import '../../widgets/ui/ui.dart';
+import '../protect/deal_here.dart';
 import '../reports/report_button.dart';
 import 'applicants.dart';
 import 'apply_form.dart';
@@ -56,6 +57,7 @@ class JobPage extends ConsumerWidget {
         side: Stacked(gap: 24, [
           PersonCard(name: by.displayName, username: by.username, avatarUrl: by.avatarUrl, note: job.isPoster ? 'You posted this' : 'Posted this job'),
           if (job.isPoster) _PosterTools(job) else _artist(context, ref, job),
+          const DealHere(),
           if (!job.isPoster) Align(alignment: Alignment.centerLeft, child: ReportButton(ReportTarget.job, job.id, label: 'Report this job')),
         ]),
       ),

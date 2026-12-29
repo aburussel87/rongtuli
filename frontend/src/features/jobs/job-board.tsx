@@ -10,6 +10,8 @@ import { CATEGORY_LABEL } from '@/lib/format';
 import { nextPage } from '@/lib/pagination';
 import type { Paginated } from '@/lib/types';
 import { useDebounced } from '@/lib/use-debounced';
+import { FormIcon } from '@/features/posting/form-bar';
+import { formLabel, type Form } from '@/features/posting/words';
 import { JobCard } from './job-card';
 import type { Job } from './types';
 
@@ -19,15 +21,17 @@ const SORTS = { newest: 'Newest', budget: 'Highest budget', deadline: 'Closing s
 export function JobBoard() {
   const [text, setText] = useState('');
   const [category, setCategory] = useState('');
+  const [form, setForm] = useState<Form | ''>('');
   const [sort, setSort] = useState('newest');
   const q = useDebounced(text.trim(), 300);
   const list = useInfiniteQuery({
-    queryKey: ['jobs', 'board', q, category, sort],
-    queryFn: ({ pageParam }) => get<Paginated<Job>>(`/jobs${qs({ q, category, sort, page: pageParam, limit: 20 })}`),
+    queryKey: ['jobs', 'board', q, category, form, sort],
+    queryFn: ({ pageParam }) => get<Paginated<Job>>(`/jobs${qs({ q, category, form, sort, page: pageParam, limit: 20 })}`),
     initialPageParam: 1,
     getNextPageParam: nextPage,
   });
-  const promoted = usePlacements('jobs', { q, category });
+  const placed = usePlacements('jobs', { q, category });
+  const promoted = form ? placed.filter((p) => p.job?.form === form) : placed;
   const shown = new Set(promoted.map((p) => p.job?.id));
   const jobs = (list.data?.pages.flatMap((p) => p.data) ?? []).filter((j) => !shown.has(j.id));
   return (
@@ -50,6 +54,13 @@ export function JobBoard() {
           ))}
         </select>
       </div>
+      <div className="-mt-2 mb-5 flex gap-2" role="group" aria-label="Hard copy or digital">
+        {(['', 'HARD_COPY', 'DIGITAL'] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={form === v} className={`chip gap-1.5 ${form === v ? 'chip-on' : ''}`} onClick={() => setForm(v)}>
+            {v && <FormIcon form={v} size={16} />} {v ? formLabel(v) : 'All'}
+          </button>
+        ))}
+      </div>
       <ErrorBox error={list.error} />
       {list.isLoading ? (
         <PageLoader />
@@ -63,8 +74,8 @@ export function JobBoard() {
           ))}
           {!jobs.length && !promoted.length && !list.error && (
             <Empty
-              title={q || category ? 'No jobs match' : 'No open jobs yet'}
-              body={q || category ? 'Try another word or kind of art.' : 'Need something drawn or painted? Posting is free.'}
+              title={q || category || form ? 'No jobs match' : 'No open jobs yet'}
+              body={q || category || form ? 'Try another word or kind of art.' : 'Need something drawn or painted? Posting is free.'}
               action={
                 <Link href="/jobs/new" className="btn btn-primary">
                   Post a job

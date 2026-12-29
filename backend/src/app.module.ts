@@ -30,10 +30,13 @@ import { PushModule } from './push/push.module';
 import { ConversationsModule } from './conversations/conversations.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { ArtworksModule } from './artworks/artworks.module';
+import { OwnershipModule } from './ownership/ownership.module';
 import { ShopModule } from './shop/shop.module';
 import { CommissionsModule } from './commissions/commissions.module';
 import { ReportsModule } from './reports/reports.module';
 import { DisputesModule } from './disputes/disputes.module';
+import { ExperienceModule } from './experience/experience.module';
+import { ReceiptsModule } from './receipts/receipts.module';
 import { StudioModule } from './studio/studio.module';
 import { AdminModule } from './admin/admin.module';
 import { AdminUsersModule } from './admin-users/admin-users.module';
@@ -70,6 +73,7 @@ import { SitemapController } from './sitemap.controller';
     ConversationsModule,
     ProfilesModule,
     ArtworksModule,
+    OwnershipModule,
     ShopModule,
     CommissionsModule,
     PlansModule,
@@ -78,6 +82,8 @@ import { SitemapController } from './sitemap.controller';
     PromotionsModule,
     ReportsModule,
     DisputesModule,
+    ExperienceModule,
+    ReceiptsModule,
     StudioModule,
     AdminModule,
     AdminUsersModule,

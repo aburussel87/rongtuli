@@ -20,7 +20,7 @@ const MAX_SUBMISSIONS = 10;
 const person = { select: { id: true, username: true, displayName: true } } as const;
 const include = {
   order: { include: { items: true, buyer: person, seller: person } },
-  commission: { include: { buyer: person, artist: person } },
+  commission: { include: { buyer: person, artist: person, extensions: { orderBy: { createdAt: 'asc' as const } } } },
   openedBy: person,
   decidedBy: person,
   evidence: {
@@ -239,18 +239,10 @@ export class DisputesService {
   private async settleCommission(c: Commission, id: string, outcome: DecideDisputeDto['outcome'], refund: number) {
     const message = `Tulio decided the case: ${this.outcomeText(outcome, refund)}.`;
     if (outcome === 'REFUNDED') {
-      await this.prisma.$transaction(async (tx) => {
-        await this.payouts.cancel({ commissionId: c.id }, tx);
-        await tx.commission.update({
-          where: { id: c.id },
-          data: { status: 'CANCELLED', cancelledAt: new Date(), refundCents: refund, cancelReason: 'Refunded after a case was reviewed' },
-        });
-        await this.conversations.systemMessage(c.id, message, tx);
-      });
-    } else {
-      await this.payouts.release({ commissionId: c.id });
-      await this.commissions.complete(c.id, { from: 'DISPUTED', refundCents: refund, message });
+      return this.commissions.giveBack(c, { reason: 'Refunded after a case was reviewed', message, why: `dispute ${id}` });
     }
+    await this.payouts.release({ commissionId: c.id });
+    await this.commissions.complete(c.id, { from: 'DISPUTED', refundCents: refund, message });
     await this.payments.refund(c.paymentRef, refund, `dispute ${id}`);
   }
 

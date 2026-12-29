@@ -19,10 +19,14 @@ export interface Quote {
     priceCents: number;
     shippingCents: number;
     returnDays: number | null;
+    /** One owner: the seller hands it over after payment. */
+    ownership?: boolean;
     artwork: { id: string; slug: string; title: string; imageUrl: string | null };
     artist: { username: string; displayName: string };
   }[];
   sellers: {
+    /** Tells apart two orders from the same seller. */
+    key?: string;
     sellerId: string;
     sellerName: string;
     totalCents: number;

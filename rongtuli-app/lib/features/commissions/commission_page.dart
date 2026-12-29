@@ -8,10 +8,14 @@ import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/page_body.dart';
 import '../../widgets/ui/ui.dart';
+import '../../widgets/picture/private_picture.dart';
 import '../messages/thread/thread_view.dart';
+import '../ownership/original_tools.dart';
+import '../ownership/transfer_panel.dart';
 import 'commission_sidebar.dart';
 import 'commission_work.dart';
 import 'data.dart';
+import 'time_card.dart';
 
 /// One commission, for either side: where it stands, the work, the chat and the terms.
 class CommissionPage extends ConsumerWidget {
@@ -34,7 +38,7 @@ class CommissionPage extends ConsumerWidget {
           Text('Commission #${c.number} · ${c.isBuyer ? 'by' : 'for'} ', style: context.text(14, colour: context.c.muted)),
           if (other == null) Text('a deleted account', style: context.text(14, colour: context.c.muted)) else TextLink(other.displayName, onTap: () => context.open('/@${other.username}')),
         ]),
-        state: commissionPill(c.status, making: !c.isBuyer),
+        state: commissionPill(c, making: !c.isBuyer),
       ),
       const SizedBox(height: 20),
       _Stages(c.stages),
@@ -43,6 +47,11 @@ class CommissionPage extends ConsumerWidget {
         sideWidth: 360,
         main: Stacked(gap: 24, [
           CommissionWork(c),
+          if (TimeCard.shows(c)) TimeCard(c),
+          if (c.transfer case final t? when c.isBuyer || c.isArtist) ...[
+            TransferPanel(t, selling: c.isArtist, sale: _sale(c)),
+            if (c.isBuyer == (t.status == 'ACCEPTED')) OriginalTools(c.id, title: c.title),
+          ],
           if (c.conversationId case final chat?)
             Stacked(gap: 12, [
               Text('Messages', style: context.title(20)),
@@ -59,6 +68,19 @@ class CommissionPage extends ConsumerWidget {
       ),
     ]);
   }
+}
+
+Sale _sale(CommissionDetail c) {
+  final copy = c.last('PREVIEW');
+  return (
+    title: c.title,
+    buyer: c.buyer?.username ?? '',
+    picture: copy == null ? null : PrivatePicture(c.filePath(copy), alt: '${c.title}, as shown on Tulio', fit: BoxFit.contain),
+    confirmed: c.status == 'COMPLETED',
+    blocked: c.status == 'DISPUTED',
+    opensAt: null,
+    about: {'commissionId': c.id},
+  );
 }
 
 class _Stages extends StatelessWidget {

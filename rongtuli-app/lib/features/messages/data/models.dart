@@ -81,6 +81,7 @@ class Message {
     this.replyTo,
     this.reactions = const [],
     this.attachments = const [],
+    this.requestId,
     this.sending = Sending.done,
     this.progress = 0,
   });
@@ -100,6 +101,7 @@ class Message {
         }),
         reactions: listOf(j['reactions'], (r) => (userId: r['userId'] as String, emoji: r['emoji'] as String)),
         attachments: listOf(j['attachments'], Attachment.fromJson),
+        requestId: j['requestId'] as String?,
       );
 
   final String id, body;
@@ -113,6 +115,9 @@ class Message {
   final Quote? replyTo;
   final List<Reaction> reactions;
   final List<Attachment> attachments;
+
+  /// Someone asks to own an artwork: shown as a card.
+  final String? requestId;
   final Sending sending;
 
   /// How much of its files has gone up, 0 to 1.
@@ -146,6 +151,7 @@ class Message {
         replyTo: replyTo ?? this.replyTo,
         reactions: reactions ?? this.reactions,
         attachments: attachments ?? this.attachments,
+        requestId: requestId,
         sending: sending ?? this.sending,
         progress: progress ?? this.progress,
         deleted: deleted ?? this.deleted,

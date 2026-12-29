@@ -5,10 +5,10 @@ import '../../core/data/paged.dart';
 import '../../core/providers.dart';
 import 'models.dart';
 
-typedef JobQuery = ({String q, String category, String sort});
+typedef JobQuery = ({String q, String category, String form, String sort});
 
 final jobBoardProvider = AsyncNotifierProvider.autoDispose
-    .family<PagedNotifier<Job>, Paged<Job>, JobQuery>((query) => PagedNotifier('/jobs', {'q': query.q, 'category': query.category, 'sort': query.sort, 'limit': 20}, Job.fromJson, (j) => j.id, topics: const ['jobs']));
+    .family<PagedNotifier<Job>, Paged<Job>, JobQuery>((query) => PagedNotifier('/jobs', {'q': query.q, 'category': query.category, 'form': query.form, 'sort': query.sort, 'limit': 20}, Job.fromJson, (j) => j.id, topics: const ['jobs']));
 
 final myJobsProvider = FutureProvider.autoDispose<({List<Job> posted, List<Application> applied})>((ref) async {
   final j = await ref.fetch<Json>('/jobs/mine', topics: ['jobs']);

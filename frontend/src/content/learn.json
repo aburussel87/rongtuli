@@ -1,0 +1,80 @@
+{
+  "delivery": {
+    "tab": "Hand-made work",
+    "title": "How delivery works",
+    "summary": "Paintings, drawings, prints and everything else you can hold. The artist sends it, and is paid when it has arrived.",
+    "steps": [
+      { "icon": "shield", "title": "The buyer pays Tulio", "text": "We hold the money. The artist sees that it is paid, but gets nothing yet." },
+      { "icon": "box", "title": "The artist packs and sends it", "text": "With a carrier and a tracking number, so both of you can follow it." },
+      { "icon": "truck", "title": "It travels", "text": "The order page shows where it is. The money stays with us." },
+      { "icon": "home", "title": "It arrives", "text": "The buyer unpacks it and checks that it is what was agreed." },
+      { "icon": "check", "title": "The buyer confirms, the artist is paid", "text": "Saying nothing for {days} after delivery counts as confirming." }
+    ],
+    "sides": [
+      { "title": "If you buy", "points": ["Check the piece when it arrives, **before** you confirm.", "Damaged, wrong or different? Take photos and open a case. The money stays held until it is decided.", "Import duties and taxes are yours to pay."] },
+      { "title": "If you sell", "points": ["Pack it well and use tracked shipping. For an original, insure it.", "Add the tracking number. It is your best proof if something goes wrong.", "You are paid after the buyer confirms, not when you send it."] }
+    ],
+    "faq": [
+      ["What if it never arrives?", "Message the artist first. If that doesn’t help, open a case from the order page before you confirm. We look at the tracking and your messages, and can refund you. Read the [refund policy](/legal/refunds)."],
+      ["What if it breaks on the way?", "Keep the packaging, take photos and open a case before you confirm the order."],
+      ["Who pays for shipping?", "The buyer. The artist sets the price, and you see it before you pay."],
+      ["Can we meet and hand it over in person?", "Yes, if you both agree in the chat on Tulio. Still pay here: the artist marks it as delivered, and you confirm. Money paid outside Tulio can’t be protected."],
+      ["Do I get the copyright too?", "No. You own the piece itself. The artist keeps the copyright unless you both agree otherwise. Read about [licensing](/legal/licensing)."]
+    ]
+  },
+  "ownership": {
+    "tab": "Digital work",
+    "title": "How a digital original changes owner",
+    "summary": "A digital artwork on Tulio has one owner at a time. Selling it means handing over the ownership, and we watch over the payment.",
+    "steps": [
+      { "icon": "lock", "title": "The artist locks the original", "text": "On their own device, before it is stored. Everyone else sees a small copy with a watermark." },
+      { "icon": "shield", "title": "The buyer pays Tulio", "text": "We hold the money and check that it is paid. Only then can the artwork go to that buyer, and to nobody else." },
+      { "icon": "reply", "title": "The seller transfers it", "text": "They enter the buyer’s username. Their device locks the original for the buyer and signs it. The file is not uploaded again." },
+      { "icon": "key", "title": "The buyer looks, accepts and gets a new key", "text": "From then on the seller’s key no longer works." },
+      { "icon": "check", "title": "The buyer confirms, the seller is paid", "text": "Saying nothing for {days} after accepting counts as confirming." }
+    ],
+    "sides": [
+      { "title": "If you buy", "points": ["Make your keys when we ask you to. The seller needs them to lock the original for you.", "Look at the original next to the visible picture **before** you accept it.", "Save your new key somewhere safe. We can’t send it again."] },
+      { "title": "If you sell", "points": ["Keep the artwork’s key and your recovery key until the sale is complete.", "Check the username before you transfer. We only accept someone who has paid.", "If the sale is refunded, you own it again and your key works again."] }
+    ],
+    "faq": [
+      ["Can Tulio open my original?", "No. It is locked on your device, and we never get the key: we keep only a fingerprint of it, which can’t be turned back into the key. Our staff can’t open it either."],
+      ["What is the difference between the artwork key and the recovery key?", "The artwork key belongs to one artwork and changes with every owner. The recovery key belongs to you: it brings all your originals to a new phone or computer."],
+      ["What if I lose my keys?", "A device that already has your keys goes on working. If you lost the recovery key, make a new one in [Settings](/settings). If you lose every device, the recovery key and the artwork key, **nobody can open the original any more**, not even us."],
+      ["Could the seller have kept a copy?", "Yes. Nobody can delete a file from someone else’s computer. What changes is who owns it on Tulio: the history shows every owner, every sale is signed by both sides, and the old key no longer works here."],
+      ["Can I let someone look without selling?", "Yes. Share the original with a username. They can look at it but don’t own it and can’t pass it on through Tulio. You can stop sharing at any time, but if they saved a copy, that can’t be taken back."],
+      ["Do I get the copyright too?", "No. You own the original file. The artist keeps the copyright unless you both agree otherwise. Read about [licensing](/legal/licensing)."],
+      ["Who can see that I own it?", "The artist, everyone who owned it, and our staff when they need it for an order. The public doesn’t see names."],
+      ["What if the original isn’t what I expected?", "Don’t accept it. Choose “No, something is wrong” and open a case. The money stays held until it is decided."]
+    ]
+  },
+  "jobs": {
+    "tab": "Jobs and commissions",
+    "title": "How jobs and commissions work",
+    "summary": "Have something made just for you, to hold in your hands or as a digital original. Tulio holds the money until you have it.",
+    "steps": [
+      { "icon": "pencil", "title": "Say what you need", "text": "Post a job and let artists come to you, or ask one artist for a commission. You say whether you want a hard copy or a digital original, by when, and for how much. Both are free." },
+      { "icon": "star", "title": "Choose an offer", "text": "Every offer has a price and a date. Compare the artists’ work, reviews and experience." },
+      { "icon": "shield", "title": "Pay Tulio", "text": "The artist starts once it is paid. We hold the money, so nobody has to trust a stranger." },
+      { "icon": "brush", "title": "The artist works", "text": "You see a sketch first and can ask for changes twice. The days you take to look at it don’t count against the artist." },
+      { "icon": "truck", "title": "You get it", "text": "A hard copy is sent to you. Of a digital piece you see a small copy with a watermark until its ownership is transferred to you." },
+      { "icon": "check", "title": "You confirm, the artist is paid", "text": "Saying nothing for {days} after you got it counts as confirming." }
+    ],
+    "sides": [
+      { "title": "If you order", "points": ["Describe size, style and what it is for. The clearer it is, the better the offers.", "Give enough time. For a hard copy, the days it travels come off the time to work.", "Look at the piece **before** you confirm. If something is wrong, open a case: the money stays held.", "Agree and pay everything on Tulio. We can’t protect a deal made elsewhere."] },
+      { "title": "If you make it", "points": ["Only promise a date you can keep. Count the delivery days and some room for changes.", "Running late? Ask for more time **before** the date passes.", "Finishing earns **100 experience points**, and **25 more** when you are on time. Not finishing costs 50. They are shown on your profile.", "You are paid when the buyer confirms, not when you hand it in."] }
+    ],
+    "faq": [
+      ["What is the difference between a job and a commission?", "With a job you describe what you need and artists send you offers. With a commission you ask one artist directly. From the moment you pay, both work the same."],
+      ["Hard copy or digital, what should I choose?", "Choose a hard copy for something to hold or hang: it is sent to you. Choose digital for a file, such as a book cover or a logo: you become the only owner of the original."],
+      ["When do I pay, and when does the artist get it?", "You pay the full price when you accept an offer. Tulio holds it, and the artist gets it once you confirm the finished piece. For a hard copy that is after delivery, for digital work after the ownership is yours."],
+      ["How is the time counted?", "The artist names the day you will have it. For a hard copy the delivery days come off: if you need it in 4 days and delivery takes 2, the artist has 2 days to work. While you look at a sketch, the clock stands still."],
+      ["What if the artist needs more time?", "They can ask you for it on the commission page, up to 3 times. You decide. If you agree, both dates move."],
+      ["What if it isn’t finished in time?", "It is marked as incomplete. For 3 days you can still give more time, and either of you can open a case. If nobody does, you get all your money back and the artist loses 50 experience points."],
+      ["How does a case work?", "Either side opens it on the commission page, before the payment is released. Both explain what happened and add files as proof, then our team decides: the money goes back, to the artist, or is split. [How cases work](/legal/protect)."],
+      ["Who sees the full-size original of a digital piece?", "Only its owner. The artist locks it on their own device, and we can’t open it. You see a small copy with a watermark until the ownership is transferred. [How that works](/learn/ownership)."],
+      ["What are experience points?", "They show how reliably an artist finishes jobs and commissions: 100 for finishing, 25 more for being on time, minus 50 when a paid piece isn’t finished or is refunded. Everyone sees them on the artist’s profile."],
+      ["Can I cancel?", "Before paying, yes, and it costs nothing. After paying, the artist has started: they can cancel and you get everything back, but if you want a refund you open a case. See the [commission rules](/legal/commissions)."]
+    ]
+  }
+}

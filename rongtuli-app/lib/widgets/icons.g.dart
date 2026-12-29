@@ -52,12 +52,16 @@ abstract final class TIcons {
   static const star = TulioIcon('<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8L12 3.5Z" />');
   static const user = TulioIcon('<circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />');
   static const box = TulioIcon('<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3ZM4 7.5l8 4.5 8-4.5M12 12v9" />');
+  static const receipt = TulioIcon('<path d="M6 3.5h12V21l-2.4-1.6L13.2 21 12 20.2 10.8 21l-2.4-1.6L6 21V3.5Z" /><path d="M9 8h6M9 12h6M9 16h3" />');
+  static const printer = TulioIcon('<path d="M7 9V3.5h10V9M7 17H4.5V9.5h15V17H17" /><path d="M7 14h10v6.5H7V14Z" />');
   static const truck = TulioIcon('<path d="M3 6h11v11H3V6ZM14 10h4l3 3.5V17h-7" /><circle cx="7.5" cy="17.5" r="2" /><circle cx="17.5" cy="17.5" r="2" />');
   static const wallet = TulioIcon('<rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M16.5 14.5v.01M5 6l10-3v3" />');
   static const eye = TulioIcon('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" />');
   static const briefcase = TulioIcon('<rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5c5.5 2.6 12.5 2.6 18 0M12 13v2" />');
   static const megaphone = TulioIcon('<path d="M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1ZM19 9.5a4 4 0 0 1 0 5M8 15l1.2 4.5H12" />');
   static const shield = TulioIcon('<path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.4 7 9 4.1-1.6 7-4.7 7-9V6l-7-2.5Z" /><path d="m9 12 2.2 2.2L15.2 10" />');
+  static const lock = TulioIcon('<rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7M12 14.5v2" />');
+  static const keyIcon = TulioIcon('<circle cx="8" cy="15.5" r="4" /><path d="m11 12.5 8-8M16 7.5l2.5 2.5M13.5 10l1.5 1.5" />');
   static const calendar = TulioIcon('<rect x="4" y="5.5" width="16" height="15" rx="2.5" /><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4" />');
   static const users = TulioIcon('<circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8" />');
   static const coins = TulioIcon('<ellipse cx="9" cy="7" rx="6" ry="3" /><path d="M3 7v5c0 1.7 2.7 3 6 3M15 7v2.5M3 12v5c0 1.7 2.7 3 6 3" /><ellipse cx="15.5" cy="13" rx="5.5" ry="2.8" /><path d="M10 13v5c0 1.5 2.5 2.8 5.5 2.8S21 19.5 21 18v-5" />');

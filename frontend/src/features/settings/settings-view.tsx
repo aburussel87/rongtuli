@@ -10,6 +10,7 @@ import { get } from '@/lib/api';
 import { AccountSection } from './account-section';
 import { AppearanceSection } from './appearance-section';
 import { CloseAccountSection } from './close-account-section';
+import { KeysSection } from './keys-section';
 import { SettingsSection } from './settings-section';
 import type { MyProfile } from './types';
 
@@ -29,7 +30,7 @@ export function SettingsView() {
     <div>
       <PageHeader
         title="Settings"
-        icon={Gear}
+        icon={<Gear size={22} />}
         action={
           <Link href={`/@${me.username}`} className="link text-sm">
             View or edit your profile →
@@ -45,6 +46,7 @@ export function SettingsView() {
         <div className="min-w-0 space-y-5">
           <AccountSection me={me} refresh={refresh} />
           <PushSettingsSection />
+          <KeysSection />
         </div>
         <div className="min-w-0 space-y-5">
           <SettingsSection title="Signing in" id="sign-in">

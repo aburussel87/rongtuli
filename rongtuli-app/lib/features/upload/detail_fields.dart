@@ -23,15 +23,5 @@ class DetailFields extends StatelessWidget {
           Field(label: 'Year', child: TextBox(controller: d.year, maxLength: 4, keyboard: TextInputType.number, format: [FilteringTextInputFormatter.digitsOnly])),
         ]),
         Field(label: 'Tags', hint: 'Separate with commas. Up to 12.', child: TextBox(controller: d.tags, hint: 'landscape, dusk, gouache')),
-        Field(
-          label: 'How was it made?',
-          child: Select<bool>(label: 'How was it made?', value: d.byHand, options: const {true: 'Made by hand', false: 'Made digitally, by me'}, onChanged: (v) => d.set(() => d.byHand = v)),
-        ),
-        CheckRow(
-          'I confirm I made this work myself',
-          hint: 'It is not AI-generated, and I can share process files if asked. [AI policy](/legal/ai)',
-          on: d.confirmed,
-          onTap: () => d.set(() => d.confirmed = !d.confirmed),
-        ),
       ]);
 }

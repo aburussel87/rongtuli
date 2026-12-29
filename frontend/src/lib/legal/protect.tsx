@@ -10,7 +10,7 @@ export const protect: Policy = {
       <ol>
         <li>The buyer pays the full price. The seller sees that it is paid and can start.</li>
         <li>Tulio holds the money. Neither side can take it out.</li>
-        <li>The seller delivers and marks the order as delivered.</li>
+        <li>The seller sends it and marks it as delivered. A digital original isn’t sent: the seller transfers its ownership and the buyer accepts it.</li>
         <li>The buyer confirms that it is what was agreed. The money is released to the seller.</li>
         <li>A buyer who says nothing for {count(p.autoConfirmDays, 'day')} after delivery counts as having confirmed.</li>
       </ol>

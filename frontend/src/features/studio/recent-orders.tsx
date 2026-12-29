@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ORDER_TONE } from '@/features/orders/order-status';
-import { date, money, ORDER_STATUS_LABEL } from '@/lib/format';
+import { date, money, orderStatus } from '@/lib/format';
 import type { StudioSummary } from './types';
 
 export function RecentOrders({ orders }: { orders: StudioSummary['recentOrders'] }) {
@@ -47,7 +47,7 @@ export function RecentOrders({ orders }: { orders: StudioSummary['recentOrders']
                     {money(o.totalCents)}
                   </td>
                   <td className="actions">
-                    <span className={`pill ${ORDER_TONE[o.status]}`}>{ORDER_STATUS_LABEL[o.status]}</span>
+                    <span className={`pill ${ORDER_TONE[o.status]}`}>{orderStatus(o, 'seller')}</span>
                   </td>
                 </tr>
               ))}

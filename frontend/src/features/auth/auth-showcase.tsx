@@ -84,7 +84,7 @@ export function AuthShowcase() {
           A home for independent artists. Share your work, sell originals and prints, and take commissions from people who love what you make.
         </p>
         <div className="mt-6 flex flex-wrap gap-2 text-xs font-semibold text-white/80">
-          {['Human-made art only', 'Secure checkout', 'Fair, simple fees'].map((t) => (
+          {['AI art is always labelled', 'Secure checkout', 'Fair, simple fees'].map((t) => (
             <span key={t} className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 backdrop-blur">
               {t}
             </span>

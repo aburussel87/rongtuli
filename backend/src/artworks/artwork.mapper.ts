@@ -59,6 +59,9 @@ export function toArtworkCard(a: ArtworkCardRow) {
     category: a.category,
     isMature: a.isMature,
     status: a.status,
+    aiGenerated: a.aiGenerated,
+    /** Why staff didn't approve it. Drafts are only ever in the artist's own lists. */
+    reviewNote: a.status === 'DRAFT' ? a.reviewNote : null,
     /** Only ever true in the artist's own lists. */
     hiddenByPlan: a.hiddenByPlan,
     publishedAt: a.publishedAt,

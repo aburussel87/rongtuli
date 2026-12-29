@@ -15,6 +15,7 @@ export function StudioDashboard() {
   if (!s.data) return <ErrorBox error={s.error} />;
   const d = s.data;
   const published = d.artworks.PUBLISHED ?? 0;
+  const waiting = d.artworks.PENDING ?? 0;
   const drafts = d.artworks.DRAFT ?? 0;
 
   return (
@@ -28,7 +29,7 @@ export function StudioDashboard() {
         <Stat label="Profile views (30 days)" value={compact(d.profileViews30d)} />
       </div>
 
-      {published === 0 && (
+      {published + waiting === 0 && (
         <div className="card mt-6 flex flex-wrap items-center justify-between gap-4 bg-primary-soft/60 p-5">
           <div>
             <p className="font-bold">Post your first piece</p>

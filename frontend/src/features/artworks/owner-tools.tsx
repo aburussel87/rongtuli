@@ -7,6 +7,7 @@ import { Busy, Modal } from '@/components/ui';
 import { del, post } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import type { ArtworkDetail } from '@/lib/types';
+import { artState, canPromote, publishedText } from './art-state';
 
 export function OwnerTools({ art }: { art: ArtworkDetail }) {
   const qc = useQueryClient();
@@ -14,9 +15,13 @@ export function OwnerTools({ art }: { art: ArtworkDetail }) {
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const hidden = art.status === 'PUBLISHED' && !!art.hiddenByPlan;
+  const draft = art.status === 'DRAFT';
   const toggle = useMutation({
-    mutationFn: () => post(`/artworks/${art.id}/${art.status === 'PUBLISHED' ? 'unpublish' : 'publish'}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['artwork', art.slug] }),
+    mutationFn: () => post<ArtworkDetail>(`/artworks/${art.id}/${draft ? 'publish' : 'unpublish'}`),
+    onSuccess: (now) => {
+      toast(draft ? publishedText(now.status) : 'Moved to drafts', { tone: 'good' });
+      return qc.invalidateQueries({ queryKey: ['artwork', art.slug] });
+    },
     onError: (e) => toast((e as Error).message, { tone: 'bad' }),
   });
   const remove = useMutation({
@@ -29,7 +34,8 @@ export function OwnerTools({ art }: { art: ArtworkDetail }) {
   return (
     <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-primary-soft/60 p-3">
       <span className="mr-auto text-sm font-semibold text-ink-2">
-        This is your work{art.status !== 'PUBLISHED' && ` · ${art.status === 'DRAFT' ? 'Draft (only you can see it)' : 'Removed by moderators'}`}
+        This is your work{art.status !== 'PUBLISHED' && ` · ${artState(art).who}`}
+        {art.reviewNote && <span className="block break-words font-normal text-bad">{art.reviewNote}</span>}
         {hidden && <span className="block text-bad">Hidden: free plan. Only you can see it.</span>}
       </span>
       {hidden && (
@@ -37,7 +43,7 @@ export function OwnerTools({ art }: { art: ArtworkDetail }) {
           Pay to show it
         </Link>
       )}
-      {art.status === 'PUBLISHED' && !hidden && !art.isMature && (
+      {canPromote(art) && (
         <Link href={`/studio/promote?artwork=${art.id}`} className="btn btn-primary btn-sm">
           Promote
         </Link>
@@ -48,7 +54,7 @@ export function OwnerTools({ art }: { art: ArtworkDetail }) {
       {art.status !== 'REMOVED' && (
         <button className="btn btn-soft btn-sm" onClick={() => toggle.mutate()} disabled={toggle.isPending}>
           <Busy on={toggle.isPending}>
-            {art.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
+            {draft ? 'Publish' : art.status === 'PENDING' ? 'Take back' : 'Unpublish'}
           </Busy>
         </button>
       )}

@@ -3,12 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/acting.dart';
+import '../../core/data/json.dart';
 import '../../core/format.dart';
 import '../../core/money.dart';
 import '../../core/nav.dart';
 import '../../core/providers.dart';
 import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
+import '../../core/toasts.dart';
 import '../../widgets/icons.dart';
 import '../../widgets/picture/small_picture.dart';
 import '../../widgets/ui/ui.dart';
@@ -29,7 +31,10 @@ class _MyArtworksPageState extends ConsumerState<MyArtworksPage> with Acting {
   String _status = '';
 
   void _set(ArtworkCard a, bool public) =>
-      act(what: a.id, done: public ? 'Published' : 'Moved to drafts', changes: _changes, () => ref.read(apiProvider).post<Object?>('/artworks/${a.id}/${public ? 'publish' : 'unpublish'}'));
+      act(what: a.id, changes: _changes, () async {
+        final now = await ref.read(apiProvider).post<Json>('/artworks/${a.id}/${public ? 'publish' : 'unpublish'}');
+        ref.read(toastsProvider.notifier).good(public ? publishedText(now['status'] as String) : 'Moved to drafts');
+      });
 
   void _delete(ArtworkCard a) => ask(
         context,
@@ -53,7 +58,7 @@ class _MyArtworksPageState extends ConsumerState<MyArtworksPage> with Acting {
       slivers: [
         SliverToBoxAdapter(
           child: Tabs<String>(
-            tabs: const [TabItem('', 'All', TIcons.images), TabItem('PUBLISHED', 'Published', TIcons.eye), TabItem('DRAFT', 'Drafts', TIcons.pencil), TabItem('REMOVED', 'Removed', TIcons.trash)],
+            tabs: const [TabItem('', 'All', TIcons.images), TabItem('PUBLISHED', 'Published', TIcons.eye), TabItem('PENDING', 'Being checked', TIcons.clock), TabItem('DRAFT', 'Drafts', TIcons.pencil), TabItem('REMOVED', 'Removed', TIcons.trash)],
             value: _status,
             onChanged: (v) => setState(() => _status = v),
           ),
@@ -80,11 +85,11 @@ class _MyArtworksPageState extends ConsumerState<MyArtworksPage> with Acting {
 
   Widget _work(BuildContext context, ArtworkCard a) {
     final c = context.c;
-    final public = a.status == 'PUBLISHED';
-    final hidden = public && a.hiddenByPlan;
-    final pill = hidden
-        ? const Pill('Hidden', tone: Tone.bad)
-        : switch (a.status) { 'PUBLISHED' => const Pill('Published', tone: Tone.good), 'DRAFT' => const Pill('Draft'), _ => const Pill('Removed', tone: Tone.bad) };
+    final hidden = a.public && a.hiddenByPlan;
+    final pill = Pill(
+      a.stateLabel,
+      tone: switch (a.stateLabel) { 'Published' => Tone.good, 'Being checked' => Tone.warn, 'Draft' => Tone.muted, _ => Tone.bad },
+    );
     void open() => context.open('/art/${a.slug}');
     return TulioCard(
       padding: const EdgeInsets.all(12),
@@ -98,13 +103,14 @@ class _MyArtworksPageState extends ConsumerState<MyArtworksPage> with Acting {
             ]),
             Text('${a.priceFromCents == null ? 'Not for sale' : 'From ${money(a.priceFromCents)}'} · ♥︎ ${a.likeCount}${a.publishedAt == null ? '' : ' · ${dateText(a.publishedAt)}'}',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(12, colour: c.muted)),
+            if (a.declined) Text(a.reviewNote!, style: context.text(12, colour: c.badText)),
             if (hidden) TextLink('Not in your free plan. Pay to show it.', size: 12, colour: c.badText, onTap: () => context.open('/studio/plan')),
             const SizedBox(height: 4),
             Wrap(spacing: 4, runSpacing: 4, children: [
               if (a.status != 'REMOVED') Button('Edit', small: true, kind: Btn.soft, onTap: () => context.push('/upload?edit=${a.id}')),
               if (a.status == 'DRAFT') Button('Publish', small: true, busy: doing(a.id), onTap: () => _set(a, true)),
-              if (public) Button('Unpublish', small: true, kind: Btn.ghost, busy: doing(a.id), onTap: () => _set(a, false)),
-              if (public && !hidden && !a.isMature) Button('Promote', small: true, onTap: () => context.go('/studio/promote?artwork=${a.id}')),
+              if (a.public || a.waiting) Button(a.waiting ? 'Take back' : 'Unpublish', small: true, kind: Btn.ghost, busy: doing(a.id), onTap: () => _set(a, false)),
+              if (a.canPromote) Button('Promote', small: true, onTap: () => context.go('/studio/promote?artwork=${a.id}')),
               Button('Delete', small: true, kind: Btn.ghost, colour: c.badText, onTap: () => _delete(a)),
             ]),
           ]),

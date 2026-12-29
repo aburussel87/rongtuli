@@ -22,6 +22,7 @@ class Api {
   Future<T> get<T>(String path) => send<T>('GET', path);
   Future<T> post<T>(String path, [Object? body, Map<String, String> headers = const {}]) => send<T>('POST', path, body ?? const <String, Object?>{}, headers);
   Future<T> patch<T>(String path, Object body) => send<T>('PATCH', path, body);
+  Future<T> put<T>(String path, Object body) => send<T>('PUT', path, body);
   Future<T> delete<T>(String path) => send<T>('DELETE', path);
 
   Future<T> send<T>(String method, String path, [Object? body, Map<String, String> extra = const {}]) async {
@@ -51,7 +52,15 @@ class Api {
   /// A private file, such as a photo in a chat.
   Future<Uint8List> bytes(String path) async => (await file(path)).bytes;
 
-  /// The same, with the name the server gives it.
+  /// Sends JSON and gets a file back.
+  Future<Uint8List> postBytes(String path, Object body) async {
+    final request = http.Request('POST', url(path))..headers.addAll({...headers, 'Content-Type': 'application/json'});
+    final res = await _send(request..body = jsonEncode(body), _long);
+    if (res.statusCode < 200 || res.statusCode >= 300) _answer<Object?>(res);
+    return res.bodyBytes;
+  }
+
+  /// The same as [bytes], with the name the server gives it.
   Future<({Uint8List bytes, String? name})> file(String path) async {
     final res = await _send(http.Request('GET', url(path))..headers.addAll(headers), _long);
     if (res.statusCode != 200) _answer<Object?>(res);

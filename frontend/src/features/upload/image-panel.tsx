@@ -60,7 +60,7 @@ export function ImagePanel({ upload }: { upload: UploadState }) {
           </div>
         ))}
       </div>
-      <OriginalNote file={files[0]} asIs={form.displayAsIs} selling={form.digital.on} />
+      <OriginalNote file={files[0]} asIs={form.displayAsIs} locked={upload.locked} />
     </div>
   );
 }

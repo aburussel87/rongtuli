@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Commission, CommissionAssetKind, CommissionStatus, Pricing, Prisma } from '@prisma/client';
+import type { Commission, CommissionAssetKind, CommissionForm, CommissionStatus, Pricing, Prisma, TransferStatus } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { ConversationsService } from '../conversations/conversations.service';
 import { PaymentsService } from '../payments/payments.service';
@@ -17,28 +17,31 @@ import { StorageService } from '../storage/storage.service';
 import { assertImage, EXT_FOR, MIME_FOR, processPublicImage } from '../storage/image.util';
 import { ACTIVE_COMMISSION } from '../profiles/profiles.service';
 import { PUBLIC_MEMBER, can, type AuthUser } from '../common/interfaces/auth-user.interface';
+import { addDays, startOfToday } from '../common/utils/day';
 import { formatMoney } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { plainText } from '../common/utils/sanitize';
+import { ExperienceService, POINTS } from '../experience/experience.service';
+import { transferLink, transferLinkSelect } from '../ownership/sale';
+import { TransfersService } from '../ownership/transfers.service';
+import type { ShippingAddressDto } from '../shop/dto/shop.dto';
+import { caseUntil, isLate, MAX_EXTENSIONS, moreTime, timeFrame, WORKING } from './rules';
 import type {
   ChangesDto,
   CommissionsQueryDto,
   CreateCommissionDto,
   QuoteCommissionDto,
+  SentDto,
 } from './dto/commission.dto';
 
 const DAY = 86_400_000;
 export const REPLY_DAYS = 3;
 const MAX_REFERENCES = 5;
 
-const STAGES = [
-  'Requested',
-  'Paid and held',
-  'Sketch review',
-  'Colour pass',
-  'Delivered',
-  'Confirmed',
-] as const;
+const STAGES = (form: CommissionForm | null) =>
+  form === null
+    ? ['Requested', 'Paid and held', 'Sketch review', 'Colour pass', 'Delivered', 'Confirmed']
+    : ['Requested', 'Paid and held', 'Sketch review', 'Final piece', form === 'DIGITAL' ? 'Ownership' : 'On its way', 'Confirmed'];
 
 const STAGE_INDEX: Partial<Record<CommissionStatus, number>> = {
   REQUESTED: 1,
@@ -64,6 +67,8 @@ const detailInclude = {
   assets: { orderBy: { createdAt: 'asc' as const }, select: { id: true, kind: true, width: true, height: true, createdAt: true } },
   conversation: { select: { id: true } },
   reviews: { select: { id: true, rating: true, body: true } },
+  extensions: { orderBy: { createdAt: 'asc' as const }, omit: { commissionId: true } },
+  transfer: { select: transferLinkSelect },
   disputes: { orderBy: { createdAt: 'desc' as const }, select: { id: true, status: true, createdAt: true } },
 } satisfies Prisma.CommissionInclude;
 
@@ -79,6 +84,8 @@ export class CommissionsService {
     private readonly realtime: RealtimeService,
     private readonly pricing: PricingService,
     private readonly storage: StorageService,
+    private readonly transfers: TransfersService,
+    private readonly experience: ExperienceService,
   ) {}
 
   // ───────────── Reads ─────────────
@@ -142,6 +149,9 @@ export class CommissionsService {
         title: c.title,
         packageName: c.packageName,
         status: c.status,
+        form: c.form,
+        incompleteAt: c.incompleteAt,
+        arrivedAt: c.previewDeliveredAt,
         intendedUse: c.intendedUse,
         startingPriceCents: c.startingPriceCents,
         quoteCents: c.quoteCents,
@@ -177,8 +187,10 @@ export class CommissionsService {
 
   private toDto(c: CommissionRow, prices: Pricing, viewer: AuthUser) {
     const role = viewer.id === c.buyerId ? 'buyer' : viewer.id === c.artistId ? 'artist' : 'staff';
-    const current = STAGE_INDEX[c.status];
-    const stages = STAGES.map((label, i) => ({
+    // Handed in, but the buyer doesn't have it yet.
+    const onItsWay = c.status === 'FINAL_PREVIEW' && c.form !== null && !c.previewDeliveredAt;
+    const current = onItsWay ? 4 : STAGE_INDEX[c.status];
+    const stages = STAGES(c.form).map((label, i) => ({
       label,
       state:
         c.status === 'CANCELLED' || c.status === 'DECLINED'
@@ -196,6 +208,9 @@ export class CommissionsService {
     // Before paying: today's fees. Afterwards: what was fixed at payment.
     const fees = c.quoteCents !== null && !c.paidAt ? feesFor(prices, c.quoteCents) : null;
     const owedCents = Math.max(0, (c.quoteCents ?? 0) - c.paidCents);
+    const running = !c.incompleteAt;
+    const asked = c.extensions.find((e) => e.status === 'ASKED');
+    const timed = !!c.workDueDate && WORKING.includes(c.status);
 
     return {
       id: c.id,
@@ -216,6 +231,21 @@ export class CommissionsService {
       ...(isBuyer ? {} : { artistFeeCents: fees?.sellerCents ?? c.platformFeeCents ?? 0 }),
       refundCents: c.refundCents,
       dueDate: c.dueDate,
+      form: c.form,
+      deliveryDays: c.deliveryDays,
+      /** Until when the artist hands it in or posts it. Null: there is no time frame. */
+      workDueDate: c.workDueDate,
+      /** The time ran out: refunded after `caseUntil`, unless there is a case or more time. */
+      incompleteAt: c.incompleteAt,
+      /** The buyer has it: a parcel that arrived, or the ownership. */
+      arrivedAt: c.previewDeliveredAt,
+      caseUntil: caseUntil(c),
+      extensions: c.extensions,
+      // The artist gets the address once it is paid.
+      shipTo: c.shipName && { name: c.shipName, street: c.shipStreet, city: c.shipCity, postcode: c.shipPostcode, country: c.shipCountry },
+      carrier: c.carrier,
+      trackingNumber: c.trackingNumber,
+      transfer: c.transfer && transferLink(c.transfer),
       status: c.status,
       declineReason: c.declineReason,
       cancelReason: c.cancelReason,
@@ -227,6 +257,8 @@ export class CommissionsService {
         acceptedAt: c.acceptedAt,
         paidAt: c.paidAt,
         sketchDeliveredAt: c.sketchDeliveredAt,
+        handedInAt: c.handedInAt,
+        shippedAt: c.shippedAt,
         previewDeliveredAt: c.previewDeliveredAt,
         confirmedAt: c.confirmedAt,
         cancelledAt: c.cancelledAt,
@@ -252,11 +284,15 @@ export class CommissionsService {
         decline: isArtist && (c.status === 'REQUESTED' || c.status === 'QUOTED'),
         accept: isBuyer && c.status === 'QUOTED',
         uploadReferences: isBuyer && ['REQUESTED', 'QUOTED'].includes(c.status),
-        uploadSketch: isArtist && ['IN_PROGRESS', 'SKETCH_REVIEW'].includes(c.status),
+        uploadSketch: isArtist && running && ['IN_PROGRESS', 'SKETCH_REVIEW'].includes(c.status),
         reviewSketch: isBuyer && c.status === 'SKETCH_REVIEW',
         requestChanges: isBuyer && c.status === 'SKETCH_REVIEW' && c.changeRoundsUsed < c.changeRoundsIncluded,
-        uploadPreview: isArtist && ['COLOUR_PASS', 'FINAL_PREVIEW'].includes(c.status),
-        confirm: isBuyer && c.status === 'FINAL_PREVIEW',
+        uploadPreview: isArtist && running && this.canHandIn(c, c.transfer?.status),
+        markArrived: isArtist && onItsWay && c.form === 'HARD_COPY',
+        askForTime: isArtist && running && timed && !asked && c.extensions.length < MAX_EXTENSIONS,
+        answerTime: isBuyer && !!asked && WORKING.includes(c.status),
+        giveTime: isBuyer && timed && !asked,
+        confirm: isBuyer && c.status === 'FINAL_PREVIEW' && (c.form !== 'DIGITAL' || !!c.previewDeliveredAt),
         cancel: (isArtist && !SETTLED.includes(c.status)) || (isBuyer && !SETTLED.includes(c.status) && !c.paidAt),
         review: isBuyer && c.status === 'COMPLETED' && c.reviews.length === 0,
         dispute: (isBuyer || isArtist) && HELD_COMMISSION.includes(c.status),
@@ -265,11 +301,18 @@ export class CommissionsService {
     };
   }
 
+  /** Handing in the finished piece, or changing it as long as the buyer has nothing of it. */
+  private canHandIn(c: Commission, transfer?: TransferStatus): boolean {
+    if (c.status === 'COLOUR_PASS') return true;
+    if (c.status !== 'FINAL_PREVIEW' || c.form === 'HARD_COPY') return false;
+    return c.form === null || transfer === 'WAITING';
+  }
+
   /** What cancelling now would mean for the viewer, shown before they confirm. */
   private cancelOutcome(c: Commission, role: string): string | null {
     if (!['buyer', 'artist'].includes(role)) return null;
     if (!c.paidAt) return 'Nothing has been charged, so nothing is owed.';
-    if (role === 'artist') return `The buyer gets everything back: ${formatMoney(c.paidCents + c.buyerFeeCents)}.`;
+    if (role === 'artist') return `The buyer gets everything back: ${formatMoney(c.paidCents + c.buyerFeeCents)}. It counts as not finished, so you lose ${-POINTS.INCOMPLETE} experience points.`;
     return null;
   }
 
@@ -294,6 +337,7 @@ export class CommissionsService {
           artistId: info.id,
           packageId: pkg.id,
           packageName: pkg.name,
+          form: dto.form,
           title: dto.subject ? `${pkg.name}: ${dto.subject}` : pkg.name,
           brief: plainText(dto.brief),
           intendedUse: dto.intendedUse,
@@ -325,8 +369,8 @@ export class CommissionsService {
    * any case run like every other commission. Called inside the transaction that picks the artist.
    */
   async createFromJob(
-    job: { posterId: string; title: string; description: string },
-    application: { artistId: string; priceCents: number; dueDate: Date; message: string },
+    job: { posterId: string; title: string; description: string; form: CommissionForm | null; neededBy: Date | null },
+    application: { artistId: string; priceCents: number; dueDate: Date; deliveryDays: number; message: string },
     artistName: string,
     tx: Prisma.TransactionClient,
   ): Promise<string> {
@@ -341,7 +385,9 @@ export class CommissionsService {
         startingPriceCents: application.priceCents,
         quoteCents: application.priceCents,
         quoteNote: application.message.slice(0, 1000),
-        dueDate: application.dueDate,
+        form: job.form,
+        neededBy: job.neededBy,
+        ...timeFrame(job.form, application.dueDate, application.deliveryDays),
         status: 'QUOTED',
         quotedAt: new Date(),
       },
@@ -373,13 +419,16 @@ export class CommissionsService {
     this.requireRole(user, c, 'artist');
     this.requireStatus(c, ['REQUESTED', 'QUOTED']);
     const due = new Date(dto.dueDate);
-    if (due.getTime() < Date.now() + DAY) throw new BadRequestException('The due date must be at least a day away');
+    const time = timeFrame(c.form, due, dto.deliveryDays);
+    if (time.workDueDate <= startOfToday()) {
+      throw new BadRequestException(time.deliveryDays ? `That leaves no time for the work: delivery takes ${time.deliveryDays} days of it` : 'The due date must be at least a day away');
+    }
     await this.prisma.$transaction(async (tx) => {
       await this.move(tx, c, {
         status: 'QUOTED',
         quoteCents: dto.quoteCents,
         quoteNote: dto.note ? plainText(dto.note) : null,
-        dueDate: due,
+        ...time,
         quotedAt: new Date(),
       });
       await this.conversations.systemMessage(
@@ -408,10 +457,12 @@ export class CommissionsService {
 
   /** The full price is paid now and held by Tulio until both sides confirm. */
 
-  async accept(user: AuthUser, id: string) {
+  async accept(user: AuthUser, id: string, shipping?: ShippingAddressDto) {
     const c = await this.load(id);
     this.requireRole(user, c, 'buyer');
     this.requireStatus(c, ['QUOTED']);
+    if (c.form === 'HARD_COPY' && !shipping) throw new BadRequestException('Add the address it should go to. If you don’t see where, update the Tulio app or use the website.');
+    if (isLate(c)) throw new ConflictException('The dates of this quote have passed. Ask the artist for a new one.');
     if (!user.adultConfirmed) throw new ForbiddenException('Confirm you are 18 or older to commission an artist');
     if (c.artistId) {
       const artist = await this.prisma.user.findUnique({ where: { id: c.artistId }, select: { commissionSlots: true, sellingPausedAt: true } });
@@ -439,6 +490,9 @@ export class CommissionsService {
           buyerFeeCents: fees.buyerCents,
           platformFeeCents: fees.sellerCents,
           paymentFeeCents: fees.paymentCents,
+          ...(c.form === 'HARD_COPY' && shipping
+            ? { shipName: shipping.name, shipStreet: shipping.street, shipCity: shipping.city, shipPostcode: shipping.postcode, shipCountry: shipping.country }
+            : {}),
         },
       });
       if (res.count !== 1) throw new ConflictException('This quote changed. Refresh and try again.');
@@ -470,6 +524,7 @@ export class CommissionsService {
     const c = await this.load(id);
     this.requireRole(user, c, 'artist');
     this.requireStatus(c, ['IN_PROGRESS', 'SKETCH_REVIEW']);
+    this.requireTime(c);
     await this.storeAsset(id, 'SKETCH', file, { maxSize: 2000 });
     await this.prisma.$transaction(async (tx) => {
       await this.move(tx, c, { status: 'SKETCH_REVIEW', sketchDeliveredAt: c.sketchDeliveredAt ?? new Date() });
@@ -484,7 +539,7 @@ export class CommissionsService {
     this.requireRole(user, c, 'buyer');
     this.requireStatus(c, ['SKETCH_REVIEW']);
     await this.prisma.$transaction(async (tx) => {
-      await this.move(tx, c, { status: 'COLOUR_PASS' });
+      await this.move(tx, c, { status: 'COLOUR_PASS', ...(await this.timeWaited(c)) });
       await this.conversations.systemMessage(id, `${user.displayName} approved the sketch. On to colour!`, tx);
     });
     await this.notifyOther(user, c, `${user.displayName} approved the sketch for ${c.title}`);
@@ -501,7 +556,7 @@ export class CommissionsService {
       );
     }
     await this.prisma.$transaction(async (tx) => {
-      await this.move(tx, c, { status: 'IN_PROGRESS', changeRoundsUsed: { increment: 1 } });
+      await this.move(tx, c, { status: 'IN_PROGRESS', changeRoundsUsed: { increment: 1 }, ...(await this.timeWaited(c)) });
       await this.conversations.systemMessage(
         id,
         `${user.displayName} asked for changes (round ${c.changeRoundsUsed + 1} of ${c.changeRoundsIncluded}): “${plainText(dto.note)}”`,
@@ -514,30 +569,73 @@ export class CommissionsService {
 
   // ───────────── Artist: deliver the finished piece ─────────────
 
-  async uploadPreview(user: AuthUser, id: string, file: Express.Multer.File) {
+  async uploadPreview(user: AuthUser, id: string, file: Express.Multer.File, sent: SentDto = {}) {
     const c = await this.load(id);
     this.requireRole(user, c, 'artist');
-    this.requireStatus(c, ['COLOUR_PASS', 'FINAL_PREVIEW']);
-    const kind = assertImage(file);
-    // The buyer checks a watermarked preview; the untouched file is released when they confirm.
-    const final = await this.storage.upload('commissions/finals', EXT_FOR[kind], file.buffer, MIME_FOR[kind]);
-    const oldFinals = await this.prisma.commissionAsset.findMany({ where: { commissionId: id, kind: { in: ['FINAL', 'PREVIEW'] } } });
-    await this.prisma.commissionAsset.create({ data: { commissionId: id, kind: 'FINAL', path: final.path } });
-    await this.storeAsset(id, 'PREVIEW', file, { maxSize: 1400, watermark: true });
-    await this.prisma.commissionAsset.deleteMany({ where: { id: { in: oldFinals.map((a) => a.id) } } });
-    await this.storage.remove(oldFinals.map((a) => a.path));
-
+    const transfer = await this.prisma.ownershipTransfer.findUnique({ where: { commissionId: id }, select: { status: true } });
+    if (!this.canHandIn(c, transfer?.status)) throw new ConflictException('This step is not available right now. Refresh the page.');
+    this.requireTime(c);
+    const now = new Date();
+    const handedIn = { status: 'FINAL_PREVIEW' as const, handedInAt: c.handedInAt ?? now };
     const { autoConfirmDays } = await this.pricing.get();
+    const step = {
+      // Posted: the picture shows the buyer what is on its way.
+      HARD_COPY: {
+        picture: { maxSize: 1600 },
+        data: { ...handedIn, shippedAt: now, carrier: sent.carrier ?? null, trackingNumber: sent.trackingNumber ?? null },
+        message: `${user.displayName} finished the piece and sent it${sent.carrier ? ` with ${sent.carrier}` : ''}${sent.trackingNumber ? ` (${sent.trackingNumber})` : ''}. Confirm it when you have it, or open a case if something is wrong.`,
+        notice: `${c.title} is finished and on its way to you.`,
+      },
+      // The original is locked and stays the artist's until it is transferred. We only ever get this small copy.
+      DIGITAL: {
+        picture: { maxSize: 1200, watermark: true },
+        data: handedIn,
+        message: `${user.displayName} finished the piece and locked the original. Next, its ownership goes to the buyer.`,
+        notice: `${c.title} is finished. Look at it, and get your keys ready to become its owner.`,
+      },
+      OLD: {
+        picture: { maxSize: 1400, watermark: true },
+        data: { ...handedIn, previewDeliveredAt: now },
+        message: `${user.displayName} delivered the finished piece. Confirm it to get the full-resolution file, or open a case if it isn't what you agreed. Without an answer it counts as confirmed after ${autoConfirmDays} days.`,
+        notice: `${c.title} is finished. Look at it and confirm to get the full-resolution file.`,
+      },
+    }[c.form ?? 'OLD'];
+    if (c.form === 'DIGITAL' && !(await this.prisma.original.count({ where: { commissionId: id } }))) {
+      throw new BadRequestException('Digital work is handed in with its locked original. Update the Tulio app, or use the website.');
+    }
+
+    const kind = assertImage(file);
+    const old = await this.prisma.commissionAsset.findMany({ where: { commissionId: id, kind: { in: ['FINAL', 'PREVIEW'] } } });
+    if (c.form === null) {
+      // From before there were locked originals: the untouched file is released when the buyer confirms.
+      const final = await this.storage.upload('commissions/finals', EXT_FOR[kind], file.buffer, MIME_FOR[kind]);
+      await this.prisma.commissionAsset.create({ data: { commissionId: id, kind: 'FINAL', path: final.path } });
+    }
+    await this.storeAsset(id, 'PREVIEW', file, step.picture);
+    await this.prisma.commissionAsset.deleteMany({ where: { id: { in: old.map((a) => a.id) } } });
+    await this.storage.remove(old.map((a) => a.path));
+
     await this.prisma.$transaction(async (tx) => {
-      await this.move(tx, c, { status: 'FINAL_PREVIEW', previewDeliveredAt: new Date() });
-      await this.conversations.systemMessage(
-        id,
-        `${user.displayName} delivered the finished piece. Confirm it to get the full-resolution file, or open a case if it isn't what you agreed. Without an answer it counts as confirmed after ${autoConfirmDays} days.`,
-        tx,
-      );
+      await this.move(tx, c, step.data);
+      if (c.form === 'DIGITAL') await this.transfers.openForCommission(tx, c);
+      await this.conversations.systemMessage(id, step.message, tx);
     });
-    await this.notifyOther(user, c, `${c.title} is finished. Look at it and confirm to get the full-resolution file.`);
+    await this.notifyOther(user, c, step.notice);
     return this.get(user, id);
+  }
+
+  /** Posted work arrived: the artist says so, or it was sent so long ago that it must have (`user` is null). */
+  async markArrived(user: AuthUser | null, id: string) {
+    const c = await this.load(id);
+    if (user) this.requireRole(user, c, 'artist');
+    if (user && c.form !== 'HARD_COPY') throw new ConflictException('This step is not available right now. Refresh the page.');
+    const { count } = await this.prisma.commission.updateMany({ where: { id, status: 'FINAL_PREVIEW', previewDeliveredAt: null, shippedAt: { not: null } }, data: { previewDeliveredAt: new Date() } });
+    if (!count) throw new ConflictException('This step is not available right now. Refresh the page.');
+    const { autoConfirmDays } = await this.pricing.get();
+    await this.conversations.systemMessage(id, `The piece counts as arrived. Without an answer it is confirmed after ${autoConfirmDays} days.`);
+    await this.realtime.notify(c.buyerId, { text: `Did ${c.title} arrive? Confirm it, or tell us about a problem within ${autoConfirmDays} days.`, link: `/commissions/${id}`, topic: 'commissions' }, user?.id);
+    this.realtime.usersChanged([c.buyerId, c.artistId], 'commissions');
+    return user && this.get(user, id);
   }
 
   /** The buyer is happy: both sides have confirmed, so the artist is paid and the file is released. */
@@ -545,6 +643,7 @@ export class CommissionsService {
     const c = await this.load(id);
     this.requireRole(user, c, 'buyer');
     this.requireStatus(c, ['FINAL_PREVIEW']);
+    if (c.form === 'DIGITAL' && !c.previewDeliveredAt) throw new ConflictException('Accept the ownership of the original first. If you don’t see how, update the Tulio app or use the website.');
     // Only commissions from before full payment up front still owe their second half.
     const owed = Math.max(0, (c.quoteCents ?? 0) - c.paidCents);
     const payment = owed ? await this.payments.charge({ amountCents: owed, description: `Commission #${c.number} balance`, buyerId: user.id }) : null;
@@ -572,7 +671,11 @@ export class CommissionsService {
         },
       });
       if (res.count !== 1) throw new ConflictException('This commission changed. Refresh and try again.');
-      await this.payouts.forCommission(await tx.commission.findUniqueOrThrow({ where: { id } }), refundCents, tx);
+      const c = await tx.commission.findUniqueOrThrow({ where: { id } });
+      await this.payouts.forCommission(c, refundCents, tx);
+      await this.transfers.settle(tx, { commissionId: id });
+      const onTime = c.handedInAt && c.workDueDate && c.handedInAt < addDays(c.workDueDate, 1);
+      if (!refundCents) await this.experience.record(tx, c, 'FINISHED', ...(onTime ? (['ON_TIME'] as const) : []));
       await this.conversations.systemMessage(id, message, tx);
     });
   }
@@ -590,23 +693,34 @@ export class CommissionsService {
     if (role === 'buyer' && c.paidAt) {
       throw new ConflictException('Paid commissions can only be refunded for a valid reason. Open a case and our team will decide.');
     }
-    const refund = c.paidAt ? c.paidCents + c.buyerFeeCents : 0;
-    await this.prisma.$transaction(async (tx) => {
-      const res = await tx.commission.updateMany({
-        where: { id, status: c.status, paidCents: c.paidCents },
-        data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason ?? null, refundCents: refund },
-      });
-      if (res.count !== 1) throw new ConflictException('This commission changed. Refresh and try again.');
-      await this.payouts.cancel({ commissionId: id }, tx);
-      await this.conversations.systemMessage(
-        id,
-        `${user.displayName} cancelled the commission.${reason ? ` “${reason}”` : ''}${refund ? ` ${formatMoney(refund)} goes back to the buyer.` : ''}`,
-        tx,
-      );
+    const refund = paidFor(c);
+    await this.giveBack(c, {
+      reason: reason ?? null,
+      message: `${user.displayName} cancelled the commission.${reason ? ` “${reason}”` : ''}${refund ? ` ${formatMoney(refund)} goes back to the buyer.` : ''}`,
+      why: `cancelled by ${role}`,
     });
-    await this.payments.refund(c.paymentRef, refund, `commission #${c.number} cancelled by ${role}`);
     await this.notifyOther(user, c, `${user.displayName} cancelled the commission ${c.title}`);
     return this.get(user, id);
+  }
+
+  /**
+   * It ends without the work: everything paid goes back to the buyer, a transferred original goes back to the artist,
+   * and once it was paid it counts as not finished. Only if it still stands as in `c`.
+   */
+  async giveBack(c: Commission, { reason, message, why }: { reason: string | null; message: string; why: string }) {
+    const refundCents = paidFor(c);
+    await this.prisma.$transaction(async (tx) => {
+      const res = await tx.commission.updateMany({
+        where: { id: c.id, status: c.status, paidCents: c.paidCents, incompleteAt: c.incompleteAt },
+        data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, refundCents },
+      });
+      if (res.count !== 1) throw new ConflictException('This commission changed. Refresh and try again.');
+      await this.payouts.cancel({ commissionId: c.id }, tx);
+      await this.transfers.undo(tx, { commissionId: c.id });
+      if (refundCents) await this.experience.record(tx, c, 'INCOMPLETE');
+      await this.conversations.systemMessage(c.id, message, tx);
+    });
+    await this.payments.refund(c.paymentRef, refundCents, `commission #${c.number} ${why}`);
   }
 
   // ───────────── Files ─────────────
@@ -698,6 +812,18 @@ export class CommissionsService {
     return actual;
   }
 
+  private requireTime(c: Commission) {
+    if (c.incompleteAt) throw new ConflictException('The time for this commission is over. The buyer can give you more, or either of you can open a case.');
+  }
+
+  /** The days the buyer took to look at the sketch are not the artist's: both dates move by them. */
+  private async timeWaited(c: Commission) {
+    if (!c.workDueDate) return {};
+    const sketch = await this.prisma.commissionAsset.findFirst({ where: { commissionId: c.id, kind: 'SKETCH' }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } });
+    const days = sketch ? Math.ceil((Date.now() - sketch.createdAt.getTime()) / DAY) : 0;
+    return days > 0 ? moreTime(c, days) : {};
+  }
+
   private requireStatus(c: Commission, allowed: CommissionStatus[]) {
     if (!allowed.includes(c.status)) throw new ConflictException('This step is not available right now. Refresh the page.');
   }
@@ -724,3 +850,6 @@ export class CommissionsService {
     this.realtime.usersChanged([c.buyerId, c.artistId], 'messages');
   }
 }
+
+/** Everything the buyer paid, fees included. */
+export const paidFor = (c: Pick<Commission, 'paidCents' | 'buyerFeeCents'>) => c.paidCents + c.buyerFeeCents;

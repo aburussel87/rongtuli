@@ -13,6 +13,7 @@ export const PRIVATE_FOLDERS = [
   'artworks',
   'downloads',
   'masters',
+  'originals',
   'messages',
   'evidence',
   'commissions/references',

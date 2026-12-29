@@ -29,6 +29,7 @@ import 'features/messages/messages_page.dart';
 import 'features/notifications/notifications_page.dart';
 import 'features/orders/order_page.dart';
 import 'features/orders/orders_page.dart';
+import 'features/learn/learn_page.dart';
 import 'features/legal/legal_page.dart';
 import 'features/pages/about_page.dart';
 import 'features/pages/help_page.dart';
@@ -36,12 +37,15 @@ import 'features/pages/missing_page.dart';
 import 'features/plan/plan_page.dart';
 import 'features/pricing/pricing_page.dart';
 import 'features/promotions/promote_page.dart';
+import 'features/receipts/receipt_page.dart';
+import 'features/receipts/receipts_page.dart';
 import 'features/settings/settings_page.dart';
 import 'features/studio/dashboard_page.dart';
 import 'features/studio/my_artworks_page.dart';
 import 'features/studio/payouts_page.dart';
 import 'features/studio/sales_page.dart';
 import 'features/studio/studio_commissions_page.dart';
+import 'features/upload/sent/sent_page.dart';
 import 'features/upload/upload_page.dart';
 import 'layout/site_shell.dart';
 
@@ -87,9 +91,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/jobs/new', pageBuilder: _page((_) => const MembersOnly(child: JobFormPage()))),
           GoRoute(path: '/jobs/:id', pageBuilder: _page((s) => JobPage(s.pathParameters['id']!, key: ValueKey(s.pathParameters['id'])))),
           GoRoute(path: '/upload', pageBuilder: _page(_upload)),
+          GoRoute(path: '/upload/sent/:slug', pageBuilder: _page((s) => MembersOnly(child: SentPage(s.pathParameters['slug']!, key: ValueKey(s.pathParameters['slug']))))),
           GoRoute(path: '/pricing', pageBuilder: _page((_) => const PricingPage())),
           GoRoute(path: '/about', pageBuilder: _page((_) => const AboutPage())),
           GoRoute(path: '/help', pageBuilder: _page((_) => const HelpPage())),
+          GoRoute(path: '/receipts', pageBuilder: _page((_) => const MembersOnly(child: ReceiptsPage()))),
+          GoRoute(path: '/receipts/:kind/:id', pageBuilder: _page((s) => MembersOnly(child: ReceiptPage(s.pathParameters['kind']!, s.pathParameters['id']!, key: ValueKey(s.pathParameters['id']))))),
+          GoRoute(path: '/learn/:slug', pageBuilder: _page((s) => LearnPage(s.pathParameters['slug']!, key: ValueKey(s.pathParameters['slug'])))),
           GoRoute(path: '/legal/:slug', pageBuilder: _page((s) => LegalPage(s.pathParameters['slug']!, key: ValueKey(s.pathParameters['slug'])))),
           GoRoute(path: '/:rest(.*)', pageBuilder: _page((_) => const MissingPage())),
         ],

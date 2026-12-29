@@ -17,7 +17,7 @@ export function ArtworkGallery({ art }: { art: ArtworkDetail }) {
           <Picture src={image.url} alt={art.title} width={image.width} height={image.height} style={{ maxHeight: `max(16rem, calc(100dvh - ${taken}rem))` }} className="w-full object-contain" />
         )}
       </div>
-      {image && art.freeDownload && !art.listings.some((l) => l.type === 'DIGITAL') && (
+      {image && art.freeDownload && !art.original && !art.listings.some((l) => l.type === 'DIGITAL') && (
         <a href={`/api/artworks/${art.id}/images/${image.id}/download`} download className="btn btn-soft btn-sm mt-3">
           <Download size={16} /> Free download
         </a>

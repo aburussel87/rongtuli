@@ -9,6 +9,9 @@ import '../../core/pricing.dart';
 import '../../core/theme/theme.dart';
 import '../../widgets/ui/ui.dart';
 import '../auth/gate.dart';
+import '../posting/due_fields.dart';
+import '../posting/form_bar.dart';
+import '../posting/words.dart';
 import '../protect/off_platform_warning.dart';
 import 'job_page.dart' show jobStep;
 import 'models.dart';
@@ -22,13 +25,13 @@ class ApplyForm extends ConsumerStatefulWidget {
 }
 
 class _ApplyFormState extends ConsumerState<ApplyForm> with Acting {
-  late final _why = input(), _price = input();
+  late final _why = input(), _price = input(), _delivery = input('$usualDeliveryDays');
   DateTime? _due;
 
   Future<void> _send() async {
     final price = toPaisa(_price.text);
-    if (wrong([need('Why you?', _why.text, min: 20), if (price == null || price <= 0) 'Fill in your price in taka', if (_due == null) 'Choose the day you would finish'])) return;
-    await requireAdult(context, ref, () => act(() => jobStep(ref, widget.job.id, 'apply', 'Your offer is sent', {'message': _why.text.trim(), 'priceCents': price, 'dueDate': dayOf(_due!)})));
+    if (wrong([need('Why you?', _why.text, min: 20), if (price == null || price <= 0) 'Fill in your price in taka', DueFields.problem(widget.job.form, _due, _delivery.text)])) return;
+    await requireAdult(context, ref, () => act(() => jobStep(ref, widget.job.id, 'apply', 'Your offer is sent', {'message': _why.text.trim(), 'priceCents': price, 'dueDate': dayOf(_due!), if (widget.job.form == WorkForm.hardCopy) 'deliveryDays': DueFields.daysOf(widget.job.form, _delivery.text)})));
   }
 
   @override
@@ -46,12 +49,16 @@ class _ApplyFormState extends ConsumerState<ApplyForm> with Acting {
       if (have < needed)
         Button('Get credits', wide: true, onTap: () => context.open('/studio/plan#credits'))
       else ...[
+        if (widget.job.form case final form?) FormBar(form, toMake: true),
         Field(label: 'Why you?', child: TextBox(controller: _why, lines: 5, maxLines: 10, maxLength: 2000, capitals: TextCapitalization.sentences, hint: 'How you would do it, and similar work you made')),
         ListenableBuilder(listenable: _why, builder: (_, _) => OffPlatformWarning(_why.text)),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-          Expanded(child: Field(label: 'Your price ($taka)', child: TextBox(controller: _price, keyboard: const TextInputType.numberWithOptions(decimal: true)))),
-          Expanded(child: Field(label: 'Finished by', child: DateBox(label: 'Finished by', value: _due, first: inDays(1), onChanged: (d) => setState(() => _due = d)))),
-        ]),
+        Field(
+          label: 'Your price ($taka)',
+          hint: widget.job.form == WorkForm.hardCopy ? 'Everything the buyer pays, delivery included.' : null,
+          child: TextBox(controller: _price, keyboard: const TextInputType.numberWithOptions(decimal: true)),
+        ),
+        DueFields(form: widget.job.form, due: _due, delivery: _delivery, onDue: (d) => setState(() => _due = d)),
+        Text('Only promise a day you can keep: being on time earns experience, not finishing costs it.', style: context.text(12, colour: c.muted)),
         Button(needed > 0 ? 'Apply for $credits' : 'Apply', wide: true, busy: busy, onTap: _send),
       ],
     ]);

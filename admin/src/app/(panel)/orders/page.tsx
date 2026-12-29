@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Filters, ListView, PageHeader, SearchField, StatusPill, TableCard, useDebounced, useList } from '@/components/admin';
 import { Box, Check, Close, Home, Menu, Rotate, Truck } from '@/components/icons';
 import { Tabs } from '@/components/ui';
-import { date, money, ORDER_STATUS_LABEL } from '@/lib/format';
+import { date, money, orderStatus } from '@/lib/format';
 
 interface OrderRow {
   id: string;
@@ -16,6 +16,7 @@ interface OrderRow {
   buyer: { username: string } | null;
   seller: { username: string } | null;
   items: { artworkTitle: string; listingName: string }[];
+  transfer: { status: string } | null;
 }
 
 const TABS = [
@@ -73,7 +74,7 @@ export default function OrdersPage() {
                     {money(o.totalCents)}
                   </td>
                   <td className="actions">
-                    <StatusPill status={o.status} label={ORDER_STATUS_LABEL[o.status]} />
+                    <StatusPill status={o.status} label={orderStatus(o)} />
                   </td>
                 </tr>
               ))}

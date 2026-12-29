@@ -33,7 +33,7 @@ class _CartPageState extends ConsumerState<CartPage> with Acting {
             ref.watch(cartProvider),
             retry: () => ref.invalidate(cartProvider),
             builder: (Cart cart) => cart.items.isEmpty
-                ? Empty(title: 'Your cart is empty', body: 'Originals, prints and downloads you add will wait here.', action: Button('Explore art', onTap: () => context.open('/explore')))
+                ? Empty(title: 'Your cart is empty', body: 'Paintings, prints and digital originals you add will wait here.', action: Button('Explore art', onTap: () => context.open('/explore')))
                 : TwoColumns(
                     main: Stacked(gap: 12, [for (final i in cart.items) CartItemRow(i, busy: doing(i.id), onQuantity: (n) => _set(i, n), onRemove: () => _remove(i))]),
                     side: _summary(context, cart),

@@ -5,9 +5,17 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BackLink, Empty, ErrorBox, Field, PageLoader } from '@/components/ui';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
+import { BriefField } from '@/features/posting/brief-field';
+import { daysTo, inDays } from '@/features/posting/days';
+import { FormBar } from '@/features/posting/form-bar';
+import { FormChoice } from '@/features/posting/form-choice';
+import { PostingQuestions } from '@/features/posting/posting-questions';
+import { Wizard } from '@/features/posting/wizard';
+import { FORMS, STEPS, type Form } from '@/features/posting/words';
 import { api, get, post } from '@/lib/api';
 import { useMe } from '@/lib/auth';
 import { toPaisa } from '@/lib/format';
+import { count } from '@/lib/pricing';
 import { useToast } from '@/lib/toast';
 import { PackagePicker } from './package-picker';
 import { ReferencePicker } from './reference-picker';
@@ -20,6 +28,8 @@ export function CommissionRequestForm({ username }: { username: string }) {
   const { me, loading } = useMe();
   const { gate, dialog } = useAdultGate();
   const info = useQuery({ queryKey: ['commission-info', username], queryFn: () => get<CommissionInfo>(`/artists/${username}/commission-info`) });
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState<Form>('HARD_COPY');
   const [packageId, setPackageId] = useState<string | null>(null);
   const [subject, setSubject] = useState('');
   const [brief, setBrief] = useState('');
@@ -40,6 +50,7 @@ export function CommissionRequestForm({ username }: { username: string }) {
       const c = await post<{ id: string }>('/commissions', {
         artistUsername: username,
         packageId,
+        form,
         subject: subject.trim() || undefined,
         brief,
         intendedUse,
@@ -85,72 +96,72 @@ export function CommissionRequestForm({ username }: { username: string }) {
     );
   }
 
-  const minDate = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-
+  const wizard = { steps: STEPS.commission, at: step, onStep: setStep };
+  const bar = <FormBar form={form} onChange={() => setStep(0)} />;
   return (
     <div>
       <BackLink href={`/@${a.username}`}>{a.displayName}</BackLink>
-      <h1 className="h1">Commission {a.displayName}</h1>
-      <p className="mt-1 text-sm text-muted">
-        Usually replies within {a.commissionReplyDays} day{a.commissionReplyDays === 1 ? '' : 's'} · {a.slotsLeft} of {a.commissionSlots} slots open
-      </p>
-
-      <form
-        className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          gate(() => send.mutate());
-        }}
-      >
-        <div className="min-w-0 space-y-6">
-          <section>
-            <h2 className="mb-3 text-sm font-bold">1. Choose a package</h2>
+      {step === 0 && (
+        <Wizard {...wizard} title={FORMS.title} note={`${a.displayName} usually replies within ${count(a.commissionReplyDays, 'day')}. ${a.slotsLeft} of ${a.commissionSlots} slots open.`}>
+          <FormChoice
+            onPick={(picked) => {
+              setForm(picked);
+              setStep(1);
+            }}
+          />
+        </Wizard>
+      )}
+      {step === 1 && (
+        <Wizard {...wizard} title="Choose a package" note={`What ${a.displayName} offers. The final price comes with their answer.`} next="Next" onNext={() => pkg && setStep(2)}>
+          <div className="space-y-5">
+            {bar}
             <PackagePicker packages={a.packages} packageId={packageId} onPick={setPackageId} />
-          </section>
-
-          <section className="space-y-4">
-            <h2 className="text-sm font-bold">2. Describe what you'd like</h2>
-            <Field label="Short title (optional)" htmlFor="subject" hint="e.g. your pet's name or the album title">
-              <input id="subject" className="field" maxLength={40} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Biscuit" />
-            </Field>
-            <Field label="Your brief" htmlFor="brief" hint="Subject, mood, colours, size, anything that must or must not be in it.">
-              <textarea
-                id="brief"
-                className="field"
-                rows={6}
-                required
-                minLength={10}
-                maxLength={3000}
-                value={brief}
-                onChange={(e) => setBrief(e.target.value)}
-                placeholder="A portrait of my dog Biscuit sitting in the garden in warm evening light…"
-              />
-            </Field>
-            <ReferencePicker files={files} setFiles={setFiles} />
-          </section>
-
-          <section className="space-y-4">
-            <h2 className="text-sm font-bold">3. A few details</h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Field label="How will you use it?" htmlFor="use">
-                <select id="use" className="field" value={intendedUse} onChange={(e) => setIntendedUse(e.target.value as 'PERSONAL' | 'COMMERCIAL')}>
-                  <option value="PERSONAL">Personal use</option>
-                  <option value="COMMERCIAL">Commercial use</option>
-                </select>
+          </div>
+        </Wizard>
+      )}
+      {step === 2 && (
+        <Wizard {...wizard} title="What’s your idea?" note="Tap a word below the text to add it. Pictures say even more." next="Next" onNext={() => setStep(3)}>
+          <div className="space-y-5">
+            {bar}
+            <div className="card space-y-5 p-5 sm:p-6">
+              <Field label="Short title (optional)" htmlFor="subject" hint="e.g. your pet's name or the album title">
+                <input id="subject" className="field" maxLength={40} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Biscuit" />
               </Field>
-              <Field label="Needed by (optional)" htmlFor="needed">
-                <input id="needed" type="date" min={minDate} className="field" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
-              </Field>
-              <Field label="Budget in taka (optional)" htmlFor="budget">
-                <input id="budget" inputMode="decimal" className="field" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder={pkg ? String(pkg.priceCents / 100) : ''} />
-              </Field>
+              <BriefField id="brief" label="Your brief" form={form} value={brief} onChange={setBrief} min={10} max={3000} placeholder="A portrait of my dog Biscuit sitting in the garden in warm evening light…" />
+              <ReferencePicker files={files} setFiles={setFiles} />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <Field label="How will you use it?" htmlFor="use">
+                  <select id="use" className="field" value={intendedUse} onChange={(e) => setIntendedUse(e.target.value as 'PERSONAL' | 'COMMERCIAL')}>
+                    <option value="PERSONAL">Personal use</option>
+                    <option value="COMMERCIAL">Commercial use</option>
+                  </select>
+                </Field>
+                <Field label="Needed by (optional)" htmlFor="needed">
+                  <input id="needed" type="date" min={inDays(1)} className="field" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
+                </Field>
+                <Field label="Budget in taka (optional)" htmlFor="budget">
+                  <input id="budget" inputMode="decimal" className="field" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder={pkg ? String(pkg.priceCents / 100) : ''} />
+                </Field>
+              </div>
+              {intendedUse === 'COMMERCIAL' && <p className="hint">Commercial use (merch, covers, ads) usually costs more. The artist will include it in their quote.</p>}
+              {pkg && neededBy && daysTo(neededBy) < pkg.turnaroundDays && (
+                <p className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
+                  This package usually takes about {count(pkg.turnaroundDays, 'day')}. In {count(daysTo(neededBy), 'day')} it may cost more, or not be possible.
+                </p>
+              )}
             </div>
-            {intendedUse === 'COMMERCIAL' && <p className="hint">Commercial use (merch, covers, ads) usually costs more. The artist will include it in their quote.</p>}
-          </section>
-        </div>
-
-        <RequestSummary a={a} pkg={pkg} neededBy={neededBy} error={send.error} sending={send.isPending} />
-      </form>
+          </div>
+        </Wizard>
+      )}
+      {step === 3 && (
+        <Wizard {...wizard} title="Ready to send?" note="Sending is free. You pay only when you accept the artist’s price and date." next="Send request" busy={send.isPending} onNext={() => gate(() => send.mutate())}>
+          <div className="space-y-6">
+            <RequestSummary a={a} pkg={pkg} form={form} subject={subject} brief={brief} files={files} neededBy={neededBy} budget={budget} />
+            <ErrorBox error={send.error} />
+            <PostingQuestions />
+          </div>
+        </Wizard>
+      )}
       {dialog}
     </div>
   );

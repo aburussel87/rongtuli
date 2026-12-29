@@ -12,6 +12,7 @@ class FooterLinks extends StatelessWidget {
     ('/about', 'About'),
     ('/help', 'Help'),
     ('/pricing', 'Pricing'),
+    ('/learn/delivery', 'How it works'),
     ('/legal/protect', 'Tulio Protect'),
     ('/legal/licensing', 'Licensing'),
     ('/legal/terms', 'Terms'),

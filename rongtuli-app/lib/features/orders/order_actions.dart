@@ -18,7 +18,7 @@ class OrderActions extends ConsumerStatefulWidget {
   final Order o;
   final bool selling;
 
-  static bool any(Order o) => o.canShip || o.canMarkDelivered || o.canConfirm || o.canReview || o.canDispute;
+  static bool any(Order o) => o.canShip || o.canCancel || o.canMarkDelivered || o.canConfirm || o.canReview || o.canDispute;
 
   @override
   ConsumerState<OrderActions> createState() => _OrderActionsState();
@@ -58,7 +58,7 @@ class _OrderActionsState extends ConsumerState<OrderActions> with Acting {
         if (o.canShip) Button('Mark as shipped', onTap: _ship),
         if (o.canMarkDelivered) Button('Mark as delivered', kind: o.canShip ? Btn.soft : Btn.primary, busy: busy, onTap: _delivered),
         if (o.canReview) Button('Leave a review', kind: Btn.soft, onTap: _review),
-        if (o.canShip) Button('Cancel and refund', kind: Btn.ghost, colour: context.c.badText, onTap: _cancel),
+        if (o.canCancel) Button('Cancel and refund', kind: Btn.ghost, colour: context.c.badText, onTap: _cancel),
         if (o.canDispute) Button('Problem? Open a case', kind: Btn.ghost, onTap: () => openCase(context, selling: widget.selling, about: {'orderId': o.id})),
       ]);
 }

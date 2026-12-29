@@ -6,6 +6,8 @@ import '../../../core/format.dart';
 import '../../../core/theme/theme.dart';
 import '../../../widgets/icons.dart';
 import '../../../widgets/ui/ui.dart';
+import '../../ownership/request_card.dart';
+import '../../protect/off_platform_warning.dart';
 import '../data/chat_time.dart';
 import '../data/models.dart';
 import '../widgets.dart';
@@ -164,6 +166,8 @@ class _Content extends StatelessWidget {
           )
         else
           _bubble(context, mine),
+        if (m.requestId case final id? when !m.deleted) RequestCard(id),
+        if (!mine && !m.deleted) ReceivedWarning(m.body),
         if (m.reactions.isNotEmpty && !m.deleted) _reactions(context, mine),
         if (m.sending == Sending.failed)
           Padding(

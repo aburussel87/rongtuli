@@ -2,8 +2,11 @@
 import type { ReactNode } from 'react';
 import { Avatar, Stars } from '@/components/ui';
 import { SupportCases } from '@/features/disputes/support-cases';
+import { ReceiptLink } from '@/features/receipts/receipt-link';
 import { date, money } from '@/lib/format';
 import type { CommissionDetail } from '@/lib/types';
+import { formLabel } from '@/features/posting/words';
+import { Address } from './address';
 import type { CommissionState } from './use-commission';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -35,6 +38,7 @@ export function CommissionSidebar({ c, setModal }: { c: CommissionDetail; setMod
           </div>
         )}
         <dl className="divide-y divide-line">
+          {c.form && <Row label="Kind">{formLabel(c.form)}</Row>}
           <Row label="Package">{c.packageName}</Row>
           <Row label={c.quoteCents ? 'Agreed price' : 'Starting price'}>{money(c.quoteCents ?? c.startingPriceCents)}</Row>
           {!!c.buyerFeeCents && <Row label="Fees">{money(c.buyerFeeCents)}</Row>}
@@ -44,13 +48,24 @@ export function CommissionSidebar({ c, setModal }: { c: CommissionDetail; setMod
           {c.budgetCents && <Row label="Buyer's budget">{money(c.budgetCents)}</Row>}
           <Row label="Use">{c.intendedUse === 'COMMERCIAL' ? 'Commercial' : 'Personal'}</Row>
           {c.neededBy && <Row label="Needed by">{date(c.neededBy)}</Row>}
-          {c.dueDate && <Row label="Delivery date">{date(c.dueDate)}</Row>}
+          {c.deliveryDays > 0 && c.workDueDate && <Row label="Sent by">{date(c.workDueDate)}</Row>}
+          {c.dueDate && <Row label={c.form === 'HARD_COPY' ? 'With the buyer by' : c.form ? 'Finished by' : 'Delivery date'}>{date(c.dueDate)}</Row>}
+          {c.carrier && <Row label="Sent with">{c.carrier}</Row>}
+          {c.trackingNumber && <Row label="Tracking number">{c.trackingNumber}</Row>}
           <Row label="Change rounds">
             {c.changeRoundsUsed} of {c.changeRoundsIncluded} used
           </Row>
         </dl>
+        {c.paidCents > 0 && <ReceiptLink kind="commission" id={c.id} />}
         {c.quoteNote && <p className="mt-3 rounded-2xl bg-surface-2 p-3 text-sm">“{c.quoteNote}”</p>}
       </section>
+
+      {c.shipTo && (
+        <section className="card p-5 text-sm">
+          <h2 className="font-bold">{isBuyer ? 'It goes to' : 'Send it to'}</h2>
+          <Address to={c.shipTo} />
+        </section>
+      )}
 
       <section className="card p-5">
         <h2 className="mb-2 text-sm font-bold">Brief</h2>

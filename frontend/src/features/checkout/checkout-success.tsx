@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Check } from '@/components/icons';
+import { Check, Printer } from '@/components/icons';
 
 export function CheckoutSuccess() {
   const orders = (useSearchParams().get('orders') ?? '')
@@ -14,12 +14,15 @@ export function CheckoutSuccess() {
         <Check size={28} />
       </span>
       <h1 className="h1 mt-4">Thank you!</h1>
-      <p className="mt-2 text-ink-2">Your order is placed and the artist has been told. We've emailed you a receipt.</p>
+      <p className="mt-2 text-ink-2">Your order is placed and the artist has been told.</p>
       <ul className="mt-5 space-y-2">
         {orders.map(([id, n]) => (
-          <li key={id}>
-            <Link href={`/orders/${id}`} className="btn btn-soft w-full">
+          <li key={id} className="flex gap-2">
+            <Link href={`/orders/${id}`} className="btn btn-soft min-w-0 flex-1">
               View order #{n}
+            </Link>
+            <Link href={`/receipts/order/${id}`} className="btn btn-soft">
+              <Printer size={18} /> Receipt
             </Link>
           </li>
         ))}

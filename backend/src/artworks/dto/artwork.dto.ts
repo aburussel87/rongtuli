@@ -16,6 +16,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { ArtworkCategory, ArtworkStatus, Licence, ListingType, MadeHow, MarkCorner, Watermark } from '@prisma/client';
@@ -125,10 +126,16 @@ export class CreateArtworkDto {
   @IsEnum(MadeHow)
   madeHow!: MadeHow;
 
-  /** "I confirm I made this work myself. It is not AI-generated." */
+  /** "Is it AI-generated?" Only counts for digital work. */
+  @IsOptional()
+  @IsBoolean()
+  aiGenerated?: boolean;
+
+  /** "I confirm I made this work myself. It is not AI-generated." Needed unless it is. */
+  @ValidateIf((o: { aiGenerated?: boolean; humanMadeConfirmed?: boolean }) => !o.aiGenerated)
   @IsBoolean()
   @Equals(true, { message: 'You must confirm you made this work yourself and it is not AI-generated' })
-  humanMadeConfirmed!: boolean;
+  humanMadeConfirmed?: boolean;
 
   @IsOptional()
   @IsEnum(Licence)

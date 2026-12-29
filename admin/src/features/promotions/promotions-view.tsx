@@ -40,7 +40,7 @@ export function PromotionsView() {
   const waiting = stopping?.status === 'REVIEW';
   return (
     <div>
-      <PageHeader title="Promotions" note="Company ads wait here for approval. Only human-made art may be promoted." />
+      <PageHeader title="Promotions" note="Company ads wait here for approval. AI-generated art can’t be promoted." />
       <Tabs tabs={TABS} value={status} onChange={setStatus} />
       <ListView query={q}>
         {(rows) =>

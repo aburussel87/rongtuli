@@ -6,7 +6,7 @@ import type { OrderState } from './use-order';
 /** Every button this viewer has right now. The API says which ones. */
 export function OrderActions({ o, order }: { o: Order; order: OrderState }) {
   const { act, setModal } = order;
-  if (!(o.canShip || o.canMarkDelivered || o.canConfirm || o.canReview || o.canDispute)) return null;
+  if (!(o.canShip || o.canCancel || o.canMarkDelivered || o.canConfirm || o.canReview || o.canDispute)) return null;
   return (
     <div className="flex flex-wrap gap-2">
       {o.canConfirm && (
@@ -29,7 +29,7 @@ export function OrderActions({ o, order }: { o: Order; order: OrderState }) {
           Leave a review
         </button>
       )}
-      {o.canShip && (
+      {o.canCancel && (
         <button className="btn btn-ghost text-bad" onClick={() => setModal('cancel')}>
           Cancel and refund
         </button>

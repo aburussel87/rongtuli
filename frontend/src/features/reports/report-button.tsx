@@ -8,7 +8,7 @@ import { useRequireLogin } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 
 const REASONS: [string, string][] = [
-  ['AI_GENERATED', 'AI-generated art'],
+  ['AI_GENERATED', 'AI-generated, but not labelled'],
   ['STOLEN_ART', 'Stolen art / not their work'],
   ['HARASSMENT', 'Harassment or hate'],
   ['OFF_PLATFORM', 'Asks to deal or pay outside Tulio'],

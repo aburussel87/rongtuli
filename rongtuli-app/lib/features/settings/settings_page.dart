@@ -14,6 +14,7 @@ import 'appearance_section.dart';
 import 'close_account_section.dart';
 import 'data.dart';
 import 'device_list.dart';
+import 'keys_section.dart';
 import 'settings_section.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -24,7 +25,7 @@ class SettingsPage extends ConsumerWidget {
     final account = ref.watch(accountProvider);
     return PageBody.of(
       child: Loaded(account, retry: () => ref.invalidate(accountProvider), builder: (me) {
-        final first = [AccountSection(me), const PushSection()];
+        final first = [AccountSection(me), const PushSection(), const KeysSection()];
         final second = [
           SettingsSection(
             title: 'Signing in',

@@ -1,3 +1,5 @@
+import type { Form } from '@/features/posting/words';
+
 export type Role = 'USER' | 'STAFF' | 'SUPER_ADMIN';
 export type ListingType = 'ORIGINAL' | 'PRINT' | 'DIGITAL';
 
@@ -37,7 +39,11 @@ export interface ArtworkCard {
   size: string | null;
   category: string;
   isMature: boolean;
-  status: 'DRAFT' | 'PUBLISHED' | 'REMOVED';
+  status: 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'REMOVED';
+  /** Said by the artist, and shown to everyone. */
+  aiGenerated?: boolean;
+  /** My own work: why our team didn't approve it. */
+  reviewNote?: string | null;
   /** My own work, hidden because my free plan has no room for it. */
   hiddenByPlan?: boolean;
   publishedAt: string | null;
@@ -81,12 +87,19 @@ export interface ArtworkDetail {
   year: number | null;
   tags: string[];
   madeHow: 'BY_HAND' | 'DIGITAL_BY_ME';
+  /** My own work: when it passed the check, and who has it while it waits. */
+  approvedAt?: string | null;
+  waitingFor?: 'STAFF' | 'AI' | null;
   licence: 'PERSONAL' | 'COMMERCIAL_ON_REQUEST' | 'COMMERCIAL';
   shipsFrom: string | null;
   shippingDays: string | null;
   allowComments: boolean;
   isMature: boolean;
-  status: 'DRAFT' | 'PUBLISHED' | 'REMOVED';
+  status: 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'REMOVED';
+  /** Said by the artist, and shown to everyone. */
+  aiGenerated?: boolean;
+  /** My own work: why our team didn't approve it. */
+  reviewNote?: string | null;
   publishedAt: string | null;
   /** Longest side of the public pictures, in pixels. */
   hiddenByPlan?: boolean;
@@ -98,6 +111,8 @@ export interface ArtworkDetail {
   watermark: Watermark;
   freeDownload: boolean;
   hasDownloadFile: boolean;
+  /** The full-size file, locked with a key only its owner has. */
+  original: { size: number; lockedAt: string; isMine: boolean; sold: boolean; sharedWithMe: boolean } | null;
   isOwner: boolean;
   /** `adjustable` is only there for the artist: false when the old mark can't be removed. */
   images: { id: string; url: string; width: number; height: number; adjustable?: boolean }[];
@@ -127,6 +142,12 @@ export interface CommissionPackage {
   isActive?: boolean;
 }
 
+/** What an artist earned by finishing jobs and commissions. */
+export interface Experience {
+  points: number;
+  finished: number;
+}
+
 export interface Profile {
   id: string;
   username: string;
@@ -139,6 +160,8 @@ export interface Profile {
   isMe: boolean;
   isFollowing: boolean;
   stats: { works: number; followers: number; following: number; sales: number; rating: number | null; reviewCount: number };
+  /** Missing for a moment while the site is newer than the API. */
+  experience?: Experience;
   commissions: { open: boolean; slots: number; slotsLeft: number; replyDays: number; packages: CommissionPackage[] };
 }
 
@@ -152,6 +175,8 @@ export interface Review {
 }
 
 export type OrderStatus = 'PAID' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED';
+
+export type TransferStatus = 'WAITING' | 'OFFERED' | 'ACCEPTED' | 'CANCELLED' | 'RETURNED';
 
 export interface Order {
   id: string;
@@ -197,8 +222,11 @@ export interface Order {
   }[];
   reviews: { id: string; rating: number; body: string }[];
   disputes: { id: string; status: string; createdAt: string }[];
+  /** A digital original: its owner changes instead of anything being sent. */
+  transfer: { id: string; status: TransferStatus; artworkId: string; originalId: string; offeredAt: string | null; acceptedAt: string | null; buyerHasKeys: boolean; sendAgain: boolean } | null;
   canReview: boolean;
   canShip: boolean;
+  canCancel: boolean;
   canMarkDelivered: boolean;
   canConfirm: boolean;
   canDispute: boolean;
@@ -231,6 +259,12 @@ export interface CommissionSummary {
   title: string;
   packageName: string;
   status: CommissionStatus;
+  /** Null: from before there was a difference. It ends with a plain file. */
+  form: Form | null;
+  /** The time ran out. Refunded after `caseUntil`, unless there is a case or more time. */
+  incompleteAt: string | null;
+  /** The buyer has the finished piece: the parcel arrived, or they own the original. */
+  arrivedAt: string | null;
   intendedUse: 'PERSONAL' | 'COMMERCIAL';
   startingPriceCents: number;
   quoteCents: number | null;
@@ -245,6 +279,16 @@ export interface CommissionSummary {
 export interface CommissionDetail extends CommissionSummary {
   brief: string;
   neededBy: string | null;
+  deliveryDays: number;
+  /** Until when it is handed in or sent. The due date is when the buyer has it. */
+  workDueDate: string | null;
+  caseUntil: string | null;
+  extensions: { id: string; days: number; reason: string | null; status: 'ASKED' | 'GRANTED' | 'REFUSED'; createdAt: string }[];
+  /** The artist gets it once it is paid. */
+  shipTo: { name: string; street: string; city: string; postcode: string; country: string } | null;
+  carrier: string | null;
+  trackingNumber: string | null;
+  transfer: Order['transfer'];
   quoteNote: string | null;
   paidCents: number;
   /** What the buyer still pays: the whole quote before accepting, then nothing. */
@@ -276,6 +320,10 @@ export interface CommissionDetail extends CommissionSummary {
     | 'reviewSketch'
     | 'requestChanges'
     | 'uploadPreview'
+    | 'markArrived'
+    | 'askForTime'
+    | 'answerTime'
+    | 'giveTime'
     | 'confirm'
     | 'cancel'
     | 'review'
@@ -304,6 +352,8 @@ export interface Message {
   replyTo?: { id: string; sender: { id: string; displayName: string } | null; preview: string } | null;
   reactions?: { userId: string; emoji: string }[];
   attachments?: MessageAttachment[];
+  /** Someone asks to own an artwork: shown as a card. */
+  requestId?: string | null;
 }
 export interface MessageAttachment {
   id: string;

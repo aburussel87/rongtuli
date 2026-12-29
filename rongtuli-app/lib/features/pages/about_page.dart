@@ -13,7 +13,7 @@ class AboutPage extends ConsumerWidget {
   const AboutPage({super.key});
 
   static List<(String, String)> _points(Pricing p) => [
-        ('Made by people', 'Every piece is made by the artist who posts it. No AI-generated art, ever.'),
+        ('Honest about AI', 'AI-generated art is always labelled, and uploads can be checked before they go public.'),
         ('Artists keep their rights', 'Posting or selling never transfers copyright, and we never train AI on your work.'),
         ('Fair, simple fees', 'Buying is free, and so are an artist’s first ${p.freeArtworks} artworks. The artist plan, for everything beyond that, is ${p.planPrice}. ${p.feeSentence}'),
         ('Protected payments', 'With Tulio Protect we hold the buyer’s payment and release it to the artist when the buyer confirms the piece.'),
@@ -33,7 +33,7 @@ class AboutPage extends ConsumerWidget {
           constraints: const BoxConstraints(maxWidth: 672),
           child: Stacked(gap: 12, [
             Text('Tulio is an online marketplace and community for independent artists, based in Bangladesh and open to artists and art lovers everywhere.', style: context.text(18, colour: c.ink2)),
-            Text('Artists share their work with people who love it, sell originals, prints and digital downloads, and take commissions, all in one place. Only human-made art is allowed.', style: context.text(16, colour: c.ink2)),
+            Text('Artists share their work with people who love it, sell paintings, prints and digital originals, and take commissions, all in one place. AI-generated art is always labelled.', style: context.text(16, colour: c.ink2)),
           ]),
         ),
         const SizedBox(height: 24),

@@ -6,6 +6,7 @@ class QuoteItem {
       : name = j['name'] as String,
         quantity = j['quantity'] as int,
         priceCents = j['priceCents'] as int,
+        ownership = j['ownership'] as bool? ?? false,
         title = (j['artwork'] as Json)['title'] as String,
         imageUrl = (j['artwork'] as Json)['imageUrl'] as String?,
         artist = (j['artist'] as Json)['displayName'] as String;
@@ -13,6 +14,9 @@ class QuoteItem {
   final String name, title, artist;
   final String? imageUrl;
   final int quantity, priceCents;
+
+  /// One owner: the seller hands it over after payment.
+  final bool ownership;
 }
 
 /// What an order costs, worked out by the server.

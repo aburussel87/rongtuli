@@ -21,7 +21,7 @@ export function ArtworkSpecs({ art, returnDays }: { art: ArtworkDetail; returnDa
         </>
       )}
       <dt className="text-muted">Made</dt>
-      <dd>{art.madeHow === 'BY_HAND' ? 'By hand' : 'Digitally, by the artist'} · no AI</dd>
+      <dd>{art.madeHow === 'BY_HAND' ? 'By hand · no AI' : art.aiGenerated ? 'Digitally · AI-generated' : 'Digitally, by the artist · no AI'}</dd>
       {art.shipsFrom && (
         <>
           <dt className="text-muted">Ships from</dt>

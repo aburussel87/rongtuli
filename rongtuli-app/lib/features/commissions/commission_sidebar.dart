@@ -9,8 +9,11 @@ import '../../widgets/ui/ui.dart';
 import '../disputes/dispute_form.dart';
 import '../disputes/support_cases.dart';
 import '../orders/order_page.dart' show ReviewPanel;
+import '../posting/words.dart';
 import 'commission_work.dart';
 import 'data.dart';
+import '../protect/off_platform_warning.dart';
+import '../receipts/receipt_link.dart';
 
 /// The other side, the terms, the brief and its references.
 class CommissionSidebar extends ConsumerWidget {
@@ -25,6 +28,7 @@ class CommissionSidebar extends ConsumerWidget {
     return Stacked(gap: 24, [
       Panel(gap: 12, children: [
         if (other != null) PersonRow(name: other.displayName, username: other.username, avatarUrl: other.avatarUrl, note: c.isBuyer ? 'Artist' : 'Buyer'),
+        if (c.form case final form?) Fact('Kind', form.label),
         Fact('Package', c.packageName),
         Fact(c.quoteCents == null ? 'Starting price' : 'Agreed price', money(c.priceCents)),
         if (c.buyerFeeCents > 0) Fact('Fees', money(c.buyerFeeCents)),
@@ -34,11 +38,16 @@ class CommissionSidebar extends ConsumerWidget {
         if (c.budgetCents != null) Fact("Buyer's budget", money(c.budgetCents)),
         Fact('Use', c.commercial ? 'Commercial' : 'Personal'),
         if (c.neededBy != null) Fact('Needed by', dateText(c.neededBy)),
-        if (c.dueDate != null) Fact('Delivery date', dateText(c.dueDate)),
+        if (c.deliveryDays > 0 && c.workDue != null) Fact('Sent by', dateText(c.workDue)),
+        if (c.dueDate != null) Fact(switch (c.form) { WorkForm.hardCopy => 'With the buyer by', WorkForm.digital => 'Finished by', null => 'Delivery date' }, dateText(c.dueDate)),
+        if (c.carrier != null) Fact('Sent with', c.carrier),
+        if (c.trackingNumber != null) Fact('Tracking number', c.trackingNumber),
         Fact('Change rounds', '${c.changeRoundsUsed} of ${c.changeRoundsIncluded} used'),
+        if (c.paidCents > 0) ReceiptLink('commission', c.id),
         if (c.quoteNote?.isNotEmpty ?? false)
           Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: colours.surface2, borderRadius: BorderRadius.circular(16)), child: Text('“${c.quoteNote}”', style: context.text(14))),
       ]),
+      if (c.shipTo case final to?) Panel(title: c.isBuyer ? 'It goes to' : 'Send it to', small: true, gap: 4, children: [AddressText(to)]),
       Panel(title: 'Brief', small: true, gap: 10, children: [
         Text(c.brief, style: context.text(14, colour: colours.ink2)),
         if (references.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, children: [for (final f in references) PrivateThumb(c.filePath(f), name: 'the reference picture')]),
@@ -56,9 +65,21 @@ class CommissionSidebar extends ConsumerWidget {
                     hint: 'Reason (optional)',
                     yes: 'Cancel commission',
                     kind: Btn.danger,
+                    under: OffPlatformWarning.new,
                     run: (a) => commissionStep(ref, c.id, 'cancel', 'Commission cancelled', body: {if (a.text.isNotEmpty) 'reason': a.text}))),
           if (c.can('dispute')) TextLink('Problem? Open a case', onTap: () => openCase(context, selling: !c.isBuyer, about: {'commissionId': c.id})),
         ]),
     ]);
   }
+}
+
+class AddressText extends StatelessWidget {
+  const AddressText(this.to, {super.key});
+  final ({String name, List<String> lines}) to;
+
+  @override
+  Widget build(BuildContext context) => SelectableText.rich(
+        TextSpan(children: [TextSpan(text: to.name, style: const TextStyle(fontWeight: FontWeight.w700)), TextSpan(text: '\n${to.lines.join('\n')}')]),
+        style: context.text(14),
+      );
 }

@@ -39,6 +39,7 @@ export class StudioService {
             createdAt: true,
             buyer: person,
             items: { select: { artworkTitle: true, listingName: true, type: true, quantity: true } },
+            transfer: { select: { status: true } },
           },
         }),
         this.prisma.commission.findMany({

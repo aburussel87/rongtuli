@@ -2,6 +2,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useSyncExternalStore } from 'react';
+import { forgetKeys } from '@/features/keys/device-store';
 import { ApiError, get, post } from './api';
 import { forgetPushDevice } from './push';
 import type { Me } from './types';
@@ -37,6 +38,7 @@ export function useLogout() {
   return useCallback(async () => {
     await forgetPushDevice();
     await post('/auth/logout');
+    await forgetKeys();
     // Say "signed out" first, then drop everything else. Clearing the whole cache would also drop
     // the query the header is watching, leaving it blank (no avatar, no "Log in") until a reload.
     qc.setQueryData(['me'], null);

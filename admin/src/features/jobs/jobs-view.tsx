@@ -6,6 +6,7 @@ import { Briefcase, Check, Close, Menu, Trash } from '@/components/icons';
 import { Tabs } from '@/components/ui';
 import { post } from '@/lib/api';
 import { date, money, SITE_URL } from '@/lib/format';
+import { formLabel, type WorkForm } from '@/features/commissions/words';
 import { useToast } from '@/lib/toast';
 import type { Person } from '@/lib/types';
 
@@ -13,6 +14,7 @@ interface JobRow {
   id: string;
   title: string;
   status: 'OPEN' | 'CLOSED' | 'FILLED' | 'REMOVED';
+  form: WorkForm;
   budgetMinCents: number;
   budgetMaxCents: number;
   deadline: string;
@@ -59,6 +61,7 @@ export function JobsView() {
             <thead>
               <tr>
                 <th>Job</th>
+                <th>Kind</th>
                 <th>By</th>
                 <th>Budget</th>
                 <th>Applied</th>
@@ -76,6 +79,7 @@ export function JobsView() {
                     </a>
                     {j.removedNote && <span className="block text-xs font-normal text-muted">{j.removedNote}</span>}
                   </td>
+                  <td data-label="Kind">{formLabel(j.form)}</td>
                   <td data-label="By">
                     <PersonLink person={j.poster} />
                   </td>

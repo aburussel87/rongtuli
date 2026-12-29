@@ -28,6 +28,7 @@ export function CheckoutSummary({ q, checkout }: { q: Quote; checkout: CheckoutS
                   {i.quantity > 1 ? ` × ${i.quantity}` : ''}
                 </p>
                 <p className="truncate text-xs text-muted">by {i.artist.displayName}</p>
+                {i.ownership && <p className="mt-0.5 text-xs font-semibold text-primary">You become its only owner</p>}
               </div>
               <p className="shrink-0 text-sm font-bold">{money(i.priceCents * i.quantity)}</p>
             </li>
@@ -81,8 +82,8 @@ export function CheckoutSummary({ q, checkout }: { q: Quote; checkout: CheckoutS
             <dd className="font-extrabold">{money(q.totalCents)}</dd>
           </div>
         </dl>
-        {q.sellers.length > 1 && <p className="hint">You're buying from {q.sellers.length} artists, so you'll get one order from each.</p>}
-        <ProtectNote className="mt-4">We hold your payment until you confirm that everything arrived as agreed.</ProtectNote>
+        {q.sellers.length > 1 && <p className="hint">You'll get {q.sellers.length} orders: one for each artist, and one for each digital original.</p>}
+        <ProtectNote className="mt-4">{q.items.every((i) => i.ownership) ? 'We hold your payment until the ownership is yours and you confirm it.' : 'We hold your payment until you confirm that everything arrived as agreed.'}</ProtectNote>
         <div className="mt-3 empty:hidden">
           <ErrorBox error={pay.error} />
         </div>

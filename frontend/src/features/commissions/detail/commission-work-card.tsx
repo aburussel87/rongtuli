@@ -1,5 +1,5 @@
 'use client';
-import { Check, Download } from '@/components/icons';
+import { Box, Check, Download, KeyIcon } from '@/components/icons';
 import { date, money } from '@/lib/format';
 import type { CommissionDetail } from '@/lib/types';
 import { ProtectNote } from '@/features/protect/protect-note';
@@ -7,6 +7,8 @@ import { FilePicker } from './file-picker';
 import { nextStepMessage } from './next-step';
 import type { CommissionState } from './use-commission';
 import { Busy } from '@/components/ui';
+
+const HELD_UNTIL = { HARD_COPY: 'the piece has arrived', DIGITAL: 'the original belongs to its new owner', OLD: 'the piece is finished' };
 
 /** What happens next, the latest sketch or final, and the buttons for this step. */
 export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; commission: CommissionState }) {
@@ -27,7 +29,9 @@ export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; com
 
       {(A.accept || c.status === 'FINAL_PREVIEW') && (
         <ProtectNote className="mt-3">
-          {isBuyer ? 'We hold your payment and only release it to the artist when you confirm the finished piece.' : 'We hold the buyer’s payment for you and release it when they confirm the finished piece.'}
+          {isBuyer
+            ? `We hold your payment and only release it to the artist when ${HELD_UNTIL[c.form ?? 'OLD']} and you confirm it.`
+            : `We hold the buyer’s payment for you and release it when ${HELD_UNTIL[c.form ?? 'OLD']} and they confirm it.`}
         </ProtectNote>
       )}
 
@@ -36,14 +40,14 @@ export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; com
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={showcase.url} alt={`${showcase.kind.toLowerCase()} for ${c.title}`} className="mx-auto max-h-[520px] w-auto rounded-2xl bg-surface-2 object-contain" />
           <figcaption className="mt-2 text-center text-xs text-muted">
-            {showcase.kind === 'SKETCH' ? 'Latest sketch' : showcase.kind === 'PREVIEW' ? 'Watermarked preview' : 'Final file'} · {date(showcase.createdAt)}
+            {showcase.kind === 'SKETCH' ? 'Latest sketch' : showcase.kind === 'PREVIEW' ? (c.form === 'HARD_COPY' ? 'The finished piece' : 'Watermarked small copy') : 'Final file'} · {date(showcase.createdAt)}
           </figcaption>
         </figure>
       )}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {A.accept && (
-          <button className="btn btn-primary" disabled={busy} onClick={() => act.mutate({ path: 'accept' })}>
+          <button className="btn btn-primary" disabled={busy} onClick={() => (c.form === 'HARD_COPY' ? setModal('pay') : act.mutate({ path: 'accept' }))}>
             <Busy on={doing('accept')}>
               Accept and pay {money(c.owedCents + (c.buyerFeeCents ?? 0))}
             </Busy>
@@ -67,10 +71,22 @@ export function CommissionWorkCard({ c, commission }: { c: CommissionDetail; com
             Ask for changes
           </button>
         )}
-        {A.uploadPreview && <FilePicker label="Upload final" busy={doing('preview')} disabled={busy} onPick={(file) => act.mutate({ path: 'preview', file })} />}
+        {A.uploadPreview && c.form && (
+          <button className="btn btn-primary" onClick={() => setModal(c.form === 'HARD_COPY' ? 'send' : 'hand-in')}>
+            {c.form === 'HARD_COPY' ? <Box size={16} /> : <KeyIcon size={16} />} {c.form === 'HARD_COPY' ? 'I finished and sent it' : preview ? 'Replace the file' : 'Hand in the original'}
+          </button>
+        )}
+        {A.markArrived && (
+          <button className="btn btn-primary" disabled={busy} onClick={() => act.mutate({ path: 'arrived' })}>
+            <Busy on={doing('arrived')}>
+              <Check size={16} /> It arrived
+            </Busy>
+          </button>
+        )}
+        {A.uploadPreview && !c.form && <FilePicker label="Upload final" busy={doing('preview')} disabled={busy} onPick={(file) => act.mutate({ path: 'preview', file })} />}
         {A.confirm && (
           <button className="btn btn-good" onClick={() => setModal('confirm')}>
-            <Check size={16} /> {c.owedCents > 0 ? `Confirm and pay ${money(c.owedCents)}` : 'Confirm and get the file'}
+            <Check size={16} /> {c.owedCents > 0 ? `Confirm and pay ${money(c.owedCents)}` : c.form === 'HARD_COPY' ? 'I have it, confirm' : c.form ? 'Confirm' : 'Confirm and get the file'}
           </button>
         )}
         {final && (isBuyer || c.role === 'artist') && c.status === 'COMPLETED' && (

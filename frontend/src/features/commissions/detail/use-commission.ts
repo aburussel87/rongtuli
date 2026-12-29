@@ -5,7 +5,7 @@ import { api, get, post } from '@/lib/api';
 import { useToast } from '@/lib/toast';
 import type { CommissionDetail } from '@/lib/types';
 
-type CommissionModal = null | 'quote' | 'decline' | 'changes' | 'cancel' | 'review' | 'dispute' | 'confirm';
+type CommissionModal = null | 'quote' | 'decline' | 'changes' | 'cancel' | 'review' | 'dispute' | 'confirm' | 'pay' | 'send' | 'hand-in' | 'more-time';
 
 /** One commission plus every step either side can take. `text` is the note typed in the open dialog. */
 export function useCommission(id: string) {
@@ -16,9 +16,10 @@ export function useCommission(id: string) {
 
   const query = useQuery({ queryKey: ['commission', id], queryFn: () => get<CommissionDetail>(`/commissions/${id}`) });
   const act = useMutation({
-    mutationFn: async ({ path, body, file }: { path: string; body?: unknown; file?: File }) => {
+    mutationFn: async ({ path, body, file, fields }: { path: string; body?: unknown; file?: Blob; fields?: Record<string, string>; done?: string; stay?: boolean }) => {
       if (file) {
         const fd = new FormData();
+        for (const [name, value] of Object.entries(fields ?? {})) if (value.trim()) fd.append(name, value.trim());
         fd.append('file', file);
         return api(`/commissions/${id}/${path}`, { method: 'POST', body: fd });
       }
@@ -33,12 +34,13 @@ export function useCommission(id: string) {
         'approve-sketch': 'Sketch approved',
         'request-changes': 'Changes requested',
         preview: 'Delivered. The buyer can now confirm it.',
-        confirm: 'Confirmed. Your final file is ready to download.',
+        arrived: 'Marked as arrived. The buyer can confirm it now.',
+        confirm: 'Confirmed. The artist gets the payment.',
         cancel: 'Commission cancelled',
         review: 'Thanks for your review!',
       };
-      toast(msgs[v.path] ?? 'Done', { tone: 'good' });
-      setModal(null);
+      toast(v.done ?? msgs[v.path] ?? 'Done', { tone: 'good' });
+      if (!v.stay) setModal(null);
       setText('');
       void qc.invalidateQueries({ queryKey: ['commission', id] });
       void qc.invalidateQueries({ queryKey: ['commissions'] });

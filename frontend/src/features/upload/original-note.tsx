@@ -3,22 +3,24 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Check, Shield } from '@/components/icons';
 import { fileSize } from '@/lib/file-size';
-import { pictureToSend, type SentPicture } from './shrink-picture';
+import { LOCKED_SIZE, pictureToSend, type SentPicture } from './shrink-picture';
 
 /** Tells artists what happens to their picture, with the real numbers of the one they chose. */
-export function OriginalNote({ file, asIs, selling }: { file: File | undefined; asIs: boolean; selling: boolean }) {
+export function OriginalNote({ file, asIs, locked }: { file: File | undefined; asIs: boolean; locked: boolean }) {
   const [sent, setSent] = useState<SentPicture | null>(null);
   useEffect(() => {
     let current = true;
     setSent(null);
-    if (file) pictureToSend(file, asIs).then((s) => current && setSent(s), () => {});
+    if (file) pictureToSend(file, asIs, locked ? LOCKED_SIZE : undefined).then((s) => current && setSent(s), () => {});
     return () => {
       current = false;
     };
-  }, [file, asIs]);
+  }, [file, asIs, locked]);
+  const most = locked ? LOCKED_SIZE : 2000;
   const untouched = sent?.blob === file;
   const facts = [
-    asIs ? 'We get only the picture you prepared. Anything larger than 2000 px is made smaller on your device first.' : 'Your browser makes a smaller copy, at most 2000 px. Only that copy is sent to us.',
+    ...(locked ? ['The full-size original is locked on your device before it is stored. Only its owner’s key opens it, not even we can.'] : []),
+    asIs ? `We get only the picture you prepared. Anything larger than ${most} px is made smaller on your device first.` : `Your browser makes a smaller copy, at most ${most} px. Only that copy can be seen by us and by visitors.`,
     'Hidden data, such as where the photo was taken, is removed.',
     'We never use your art to train AI, and you keep the copyright.',
     'Delete the artwork and its files are deleted too.',
@@ -34,7 +36,7 @@ export function OriginalNote({ file, asIs, selling }: { file: File | undefined; 
             <>Sent as it is: {fileSize(file.size)}</>
           ) : (
             <>
-              Your file: <b>{fileSize(file.size)}</b>, stays on your device. Sent to us: <b>{sent.width} × {sent.height} px, {fileSize(sent.blob.size)}</b>
+              Your file: <b>{fileSize(file.size)}</b>, stays on your device. {locked ? 'Visible copy' : 'Sent to us'}: <b>{sent.width} × {sent.height} px, {fileSize(sent.blob.size)}</b>
             </>
           )}
         </p>
@@ -46,7 +48,6 @@ export function OriginalNote({ file, asIs, selling }: { file: File | undefined; 
           </li>
         ))}
       </ul>
-      {selling && <p className="mt-2 text-ink-2">Only the artwork file you add under “Digital download” is stored in full. It stays private, and only people who buy it can download it.</p>}
       <Link href="/legal/licensing" className="link mt-2 inline-block text-xs">
         How we treat your art
       </Link>

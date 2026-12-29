@@ -134,7 +134,7 @@ export class PushService {
   }
 
   /**
-   * A new report, case or ad to review, for the staff who handle it: super admins and staff with that permission.
+   * A new report, case, ad or digital artwork to review, for the staff who handle it: super admins and staff with that permission.
    * Several within a few minutes become one notification ("4 new reports"). Opens the admin panel.
    */
   staff(kind: StaffAlert, notice: { text: string; link?: string }, actorId?: string) {

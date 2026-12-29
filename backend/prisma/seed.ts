@@ -427,6 +427,7 @@ async function upsertArtworks(ids: Record<string, string>) {
         tags: a.tags,
         madeHow: a.madeHow,
         humanMadeConfirmedAt: publishedAt,
+        approvedAt: publishedAt,
         licence: a.licence ?? 'PERSONAL',
         shipsFrom: a.shipsFrom,
         shippingDays: a.shippingDays,

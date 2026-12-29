@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { StatusPill } from '@/components/admin';
-import { money, ORDER_STATUS_LABEL, REASON_LABEL, timeAgo } from '@/lib/format';
+import { money, orderStatus, REASON_LABEL, timeAgo } from '@/lib/format';
 import type { Dashboard } from '@/lib/use-dashboard';
 
 function Latest({ title, href, all, empty, children }: { title: string; href: string; all: string; empty: string; children: ReactNode[] }) {
@@ -50,7 +50,7 @@ export const LatestOrders = ({ orders }: { orders: Dashboard['recentOrders'] }) 
             </span>
           </span>
           <span className="shrink-0 text-sm font-semibold">{money(o.totalCents)}</span>
-          <StatusPill status={o.status} label={ORDER_STATUS_LABEL[o.status]} />
+          <StatusPill status={o.status} label={orderStatus(o)} />
         </Link>
       </li>
     ))}

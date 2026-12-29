@@ -22,12 +22,16 @@ import { Public } from '../common/decorators/public.decorator';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { ReviewDto } from '../shop/dto/shop.dto';
 import { CommissionsService } from './commissions.service';
-import { ChangesDto, CommissionsQueryDto, CreateCommissionDto, QuoteCommissionDto, ReasonDto } from './dto/commission.dto';
+import { DeadlinesService } from './deadlines.service';
+import { AnswerDto, ChangesDto, CommissionsQueryDto, CreateCommissionDto, MoreTimeDto, PayCommissionDto, QuoteCommissionDto, ReasonDto, SentDto } from './dto/commission.dto';
 
 @ApiTags('commissions')
 @Controller()
 export class CommissionsController {
-  constructor(private readonly commissions: CommissionsService) {}
+  constructor(
+    private readonly commissions: CommissionsService,
+    private readonly deadlines: DeadlinesService,
+  ) {}
 
   @Public()
   @Get('artists/:username/commission-info')
@@ -74,12 +78,12 @@ export class CommissionsController {
     return this.commissions.decline(user, id, dto.reason);
   }
 
-  /** Accepts the quote and pays the 50% deposit. */
+  /** Accepts the quote and pays it. */
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('commissions/:id/accept')
   @HttpCode(200)
-  accept(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
-    return this.commissions.accept(user, id);
+  accept(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: PayCommissionDto) {
+    return this.commissions.accept(user, id, dto.shipping);
   }
 
   @ApiConsumes('multipart/form-data')
@@ -104,8 +108,26 @@ export class CommissionsController {
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file'))
   @Post('commissions/:id/preview')
-  preview(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @UploadedFile() file: Express.Multer.File) {
-    return this.commissions.uploadPreview(user, id, file);
+  preview(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @UploadedFile() file: Express.Multer.File, @Body() dto: SentDto) {
+    return this.commissions.uploadPreview(user, id, file, dto);
+  }
+
+  @Post('commissions/:id/arrived')
+  @HttpCode(200)
+  arrived(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.commissions.markArrived(user, id);
+  }
+
+  @Post('commissions/:id/more-time')
+  @HttpCode(200)
+  moreTime(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: MoreTimeDto) {
+    return this.deadlines.more(user, id, dto);
+  }
+
+  @Post('commissions/:id/more-time/answer')
+  @HttpCode(200)
+  answerTime(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AnswerDto) {
+    return this.deadlines.answer(user, id, dto.grant);
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })

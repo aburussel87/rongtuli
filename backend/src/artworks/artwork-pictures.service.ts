@@ -11,6 +11,8 @@ import { displayOf, imageOptions, MAX_SIDE, renditionOf, type Display, type Disp
 import { pictureUrl } from './picture-url';
 
 const MAX_IMAGES = 8;
+/** Of work with a locked original we only ever get a small copy. */
+const LOCKED_MAX_SIDE = 1200;
 /** Prepared pictures above this are compressed after all, so pages stay quick. */
 const AS_IS_MAX_BYTES = 3 * 1024 * 1024;
 /** Copies made before the full photo was kept can only be changed when they have no mark in them. */
@@ -33,6 +35,7 @@ export class ArtworkPicturesService {
     if (!files?.length) throw new BadRequestException('Choose at least one image');
     const kinds = files.map((f) => assertImage(f));
     const { artwork, display, open } = await this.load(artworkId);
+    const maxSide = artwork.original ? LOCKED_MAX_SIDE : MAX_SIDE;
     const count = artwork.images.length;
     if (count + files.length > MAX_IMAGES) throw new BadRequestException(`An artwork can have at most ${MAX_IMAGES} images`);
     const position = Math.max(-1, ...artwork.images.map((i) => i.position)) + 1;
@@ -41,7 +44,7 @@ export class ArtworkPicturesService {
       const id = randomUUID();
       const stored: string[] = [];
       try {
-        const { buffer: full, kind } = await this.keepable(file.buffer, kinds[i]);
+        const { buffer: full, kind } = await this.keepable(file.buffer, kinds[i], maxSide);
         const copy = await this.publicCopy(full, display);
         stored.push(copy.path);
         const { path: masterPath } = await this.storage.upload('masters', EXT_FOR[kind], full, MIME_FOR[kind]);
@@ -144,6 +147,21 @@ export class ArtworkPicturesService {
     });
   }
 
+  /** Once it is checked, nothing without a watermark is kept of work whose original is locked. */
+  async dropClean(artworkId: string): Promise<void> {
+    const images = await this.prisma.artworkImage.findMany({ where: { artworkId, masterPath: { not: null }, artwork: { original: { isNot: null } } }, select: { id: true, masterPath: true } });
+    for (const { id, masterPath } of images) {
+      const { count } = await this.prisma.artworkImage.updateMany({ where: { id, masterPath }, data: { masterPath: null } });
+      if (count) await this.storage.remove([masterPath]);
+    }
+  }
+
+  /** The pictures before our watermark, for the AI check: the mark hides what it looks for. */
+  async readersWithoutMark(artworkId: string): Promise<(() => Promise<Buffer>)[]> {
+    const images = await this.prisma.artworkImage.findMany({ where: { artworkId }, orderBy: { position: 'asc' }, select: { masterPath: true, path: true } });
+    return images.map((i) => () => this.storage.read(i.masterPath ?? i.path));
+  }
+
   /** Bytes of the picture as shown. `open`: as a normal image file, only when the artist allows downloads. */
   async show(imageId: string, open: boolean, viewer?: AuthUser): Promise<Buffer> {
     const image = await this.prisma.artworkImage.findUnique({
@@ -156,13 +174,14 @@ export class ArtworkPicturesService {
             status: true, freeDownload: true, artistId: true,
             artist: { select: { isActive: true } },
             listings: { where: { type: 'DIGITAL', isActive: true }, select: { id: true } },
+            original: { select: { id: true } },
           },
         },
       },
     });
     if (!image) throw new NotFoundException('Picture not found');
     const art = image.artwork;
-    if (open && (art.status !== 'PUBLISHED' || !art.freeDownload || art.listings.length)) throw new NotFoundException('Picture not found');
+    if (open && (art.status !== 'PUBLISHED' || !art.freeDownload || art.listings.length || art.original)) throw new NotFoundException('Picture not found');
     const visible =
       (art.status === 'PUBLISHED' && art.artist.isActive) ||
       (!!viewer &&
@@ -185,6 +204,7 @@ export class ArtworkPicturesService {
             slug: true, status: true, isMature: true, freeDownload: true, artistId: true,
             artist: { select: { isActive: true } },
             listings: { where: { type: 'DIGITAL', isActive: true }, select: { id: true } },
+            original: { select: { id: true } },
           },
         },
       },
@@ -192,7 +212,7 @@ export class ArtworkPicturesService {
     const art = image?.artwork;
     const open = art?.status === 'PUBLISHED' && art.artist.isActive && (!art.isMature || !!viewer);
     const mine = !!viewer && (art?.artistId === viewer.id || can(viewer, 'artworks'));
-    if (!image || !art || !art.freeDownload || art.listings.length || (!open && !mine)) throw new NotFoundException('No download is available for this artwork');
+    if (!image || !art || !art.freeDownload || art.listings.length || art.original || (!open && !mine)) throw new NotFoundException('No download is available for this artwork');
     const buffer = await sharp(await this.storage.read(image.path)).flatten({ background: '#ffffff' }).jpeg({ quality: 92 }).toBuffer();
     return { buffer, filename: `${art.slug}.jpg` };
   }
@@ -204,11 +224,11 @@ export class ArtworkPicturesService {
     return kind ? removePrivateData(file, kind) : file;
   }
 
-  /** What is kept to make copies from. The site sends at most MAX_SIDE; anything larger is made smaller before it is stored. */
-  private async keepable(file: Buffer, kind: ImageKind): Promise<{ buffer: Buffer; kind: ImageKind }> {
+  /** What is kept to make copies from. The site sends at most `maxSide`; anything larger is made smaller before it is stored. */
+  private async keepable(file: Buffer, kind: ImageKind, maxSide: number): Promise<{ buffer: Buffer; kind: ImageKind }> {
     const { width, height } = await imageSize(file);
-    if (Math.max(width, height) <= MAX_SIDE) return { buffer: await removePrivateData(file, kind), kind };
-    return { buffer: (await processPublicImage(file, { maxSize: MAX_SIDE, quality: 95 })).buffer, kind: 'webp' };
+    if (Math.max(width, height) <= maxSide) return { buffer: await removePrivateData(file, kind), kind };
+    return { buffer: (await processPublicImage(file, { maxSize: maxSide, quality: 95 })).buffer, kind: 'webp' };
   }
 
   private async make(full: Buffer, d: Display): Promise<ProcessedImage> {
@@ -233,9 +253,10 @@ export class ArtworkPicturesService {
         images: { orderBy: { position: 'asc' } },
         artist: { select: { username: true } },
         listings: { where: { type: 'DIGITAL', isActive: true }, select: { id: true } },
+        original: { select: { id: true } },
       },
     });
-    const paid = artwork.listings.length > 0;
+    const paid = artwork.listings.length > 0 || !!artwork.original;
     const display = displayOf(artwork, artwork.artist.username, paid);
     return { artwork, display, open: artwork.freeDownload && !paid && artwork.status === 'PUBLISHED' };
   }

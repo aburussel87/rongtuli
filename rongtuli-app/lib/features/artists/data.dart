@@ -5,6 +5,7 @@ import '../../core/data/json.dart';
 import '../../core/data/paged.dart';
 import '../../core/providers.dart';
 import '../artworks/models.dart';
+import 'experience_badge.dart';
 
 class CommissionPackage {
   CommissionPackage.fromJson(Json j)
@@ -37,6 +38,7 @@ class Profile {
         sales = (j['stats'] as Json)['sales'] as int,
         rating = (j['stats'] as Json)['rating'] as num?,
         reviewCount = (j['stats'] as Json)['reviewCount'] as int,
+        experience = maybe(j['experience'], experienceOf),
         commissionsOpen = (j['commissions'] as Json)['open'] as bool,
         slotsLeft = (j['commissions'] as Json)['slotsLeft'] as int,
         replyDays = (j['commissions'] as Json)['replyDays'] as int,
@@ -48,6 +50,7 @@ class Profile {
   final bool isMe, isFollowing, commissionsOpen;
   final int works, followers, following, sales, reviewCount, slotsLeft, replyDays;
   final num? rating;
+  final Experience? experience;
   final List<CommissionPackage> packages;
 }
 

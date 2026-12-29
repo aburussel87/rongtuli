@@ -4,13 +4,16 @@ import { CommissionsService } from '../commissions/commissions.service';
 import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { formatMoney } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
+import { startOfToday } from '../common/utils/day';
 import { plainText } from '../common/utils/sanitize';
+import { timeFrame } from '../commissions/rules';
 import { CreditsService } from '../credits/credits.service';
+import { ExperienceService } from '../experience/experience.service';
 import { PrismaService } from '../database/prisma.service';
 import { PricingService } from '../pricing/pricing.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import type { ApplyDto, CreateJobDto, JobsQueryDto } from './job-board.dto';
-import { jobInclude, openJobs, personSelect, startOfToday, toJob } from './job-view';
+import { jobInclude, openJobs, personSelect, toJob } from './job-view';
 
 const MAX_OPEN_JOBS = 10;
 
@@ -22,6 +25,7 @@ export class JobBoardService {
     private readonly credits: CreditsService,
     private readonly pricing: PricingService,
     private readonly commissions: CommissionsService,
+    private readonly experience: ExperienceService,
     private readonly realtime: RealtimeService,
   ) {}
 
@@ -31,6 +35,7 @@ export class JobBoardService {
     const where: Prisma.JobPostWhereInput = {
       ...openJobs(),
       ...(q.category ? { category: q.category } : {}),
+      ...(q.form ? { form: q.form } : {}),
       ...(q.q ? { OR: [{ title: { contains: q.q, mode: 'insensitive' } }, { description: { contains: q.q, mode: 'insensitive' } }] } : {}),
     };
     const orderBy: Prisma.JobPostOrderByWithRelationInput[] =
@@ -83,9 +88,10 @@ export class JobBoardService {
       _avg: { rating: true },
       _count: true,
     });
+    const experience = await this.experience.ofMany(rows.map((r) => r.artistId));
     return rows.map(({ creditsUsed: _credits, ...a }) => {
       const r = ratings.find((x) => x.artistId === a.artistId);
-      return { ...a, rating: r?._avg.rating ? Math.round(r._avg.rating * 10) / 10 : null, reviewCount: r?._count ?? 0 };
+      return { ...a, rating: r?._avg.rating ? Math.round(r._avg.rating * 10) / 10 : null, reviewCount: r?._count ?? 0, experience: experience.get(a.artistId)! };
     });
   }
 
@@ -96,11 +102,13 @@ export class JobBoardService {
     if (dto.budgetMaxCents < dto.budgetMinCents) throw new BadRequestException('The highest budget must be at least the lowest');
     const deadline = new Date(dto.deadline);
     if (deadline < startOfToday()) throw new BadRequestException('The last day to apply must be today or later');
+    const neededBy = dto.neededBy ? new Date(dto.neededBy) : null;
+    if (neededBy && neededBy <= deadline) throw new BadRequestException('The day you need it must be after the last day to apply');
     if ((await this.prisma.jobPost.count({ where: { posterId: user.id, status: 'OPEN' } })) >= MAX_OPEN_JOBS) {
       throw new ConflictException(`You can have ${MAX_OPEN_JOBS} open jobs at once. Close one first.`);
     }
     const job = await this.prisma.jobPost.create({
-      data: { ...dto, description: plainText(dto.description), deadline, posterId: user.id },
+      data: { ...dto, description: plainText(dto.description), deadline, neededBy, posterId: user.id },
       select: { id: true },
     });
     this.realtime.staffChanged('jobs');
@@ -178,9 +186,11 @@ export class JobBoardService {
       if (await tx.jobApplication.count({ where: { jobId: id, artistId: user.id } })) throw new ConflictException('You already applied to this job');
       const view = toJob(row);
       if (!view.acceptsApplications) throw new ConflictException(view.openSpots === 0 ? 'All application spots are taken' : 'This job is closed for applications');
+      const time = timeFrame(row.form, dueDate, dto.deliveryDays);
+      if (time.workDueDate <= startOfToday()) throw new BadRequestException(`That leaves no time for the work: delivery takes ${time.deliveryDays} days of it`);
       await this.credits.spend(tx, user.id, creditsPerApplication, id);
       await tx.jobApplication.create({
-        data: { jobId: id, artistId: user.id, message: plainText(dto.message), priceCents: dto.priceCents, dueDate, creditsUsed: creditsPerApplication },
+        data: { jobId: id, artistId: user.id, message: plainText(dto.message), priceCents: dto.priceCents, dueDate, deliveryDays: time.deliveryDays, creditsUsed: creditsPerApplication },
       });
       return row;
     });

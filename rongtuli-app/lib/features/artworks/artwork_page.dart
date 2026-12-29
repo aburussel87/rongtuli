@@ -8,7 +8,13 @@ import '../../core/theme/screen.dart';
 import '../../core/theme/theme.dart';
 import '../../layout/nav_links.dart';
 import '../../layout/page_body.dart';
+import '../../widgets/icons.dart';
 import '../../widgets/ui/ui.dart';
+import '../ownership/hand_over.dart';
+import '../ownership/original_tools.dart';
+import '../ownership/share_original.dart';
+import '../ownership/ownership_history.dart';
+import '../ownership/shared_original.dart';
 import '../reports/report_button.dart';
 import 'artist_line.dart';
 import 'commission_callout.dart';
@@ -42,6 +48,15 @@ class ArtworkPage extends ConsumerWidget {
           SliverToBoxAdapter(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (a.isOwner) OwnerTools(a),
+              if (a.original?.isMine ?? false)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: OriginalTools(a.id, title: a.title, more: [
+                    Button('Share', small: true, kind: Btn.ghost, icon: const Ico(TIcons.eye, size: 16), onTap: () => shareOriginal(context, a.id)),
+                    if (a.isOwner) Button('Transfer', small: true, kind: Btn.ghost, onTap: () => handOverTo(context, artworkId: a.id, title: a.title)),
+                  ]),
+                ),
+              if (a.original?.sharedWithMe ?? false) SharedOriginal(a),
               if (context.isLaptop)
                 Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 32, children: [Expanded(flex: 11, child: Gallery(a)), Expanded(flex: 10, child: _About(a))])
               else ...[
@@ -113,6 +128,7 @@ class _AboutState extends State<_About> {
             for (final tag in art.tags) Tap(radius: 99, onTap: () => context.open('/explore?q=${Uri.encodeQueryComponent(tag)}'), child: Pill('#$tag', colour: c.ink2)),
           ]),
         ),
+      if (art.original != null && (art.isOwner || art.original!.isMine)) OwnershipHistory(art.id),
       if (art.artist.commissionsOpen && !art.isOwner) CommissionCallout(art.artist),
     ]);
   }

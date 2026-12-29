@@ -1,17 +1,23 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
-import { api, get, post } from '@/lib/api';
+import { useKeyGate } from '@/features/keys/use-key-gate';
+import { api, get, post, upload } from '@/lib/api';
 import type { Plan } from '@/features/plan/types';
 import { useMe } from '@/lib/auth';
 import { IMAGE_TYPES, MAX_IMAGE_MB } from '@/lib/images';
 import { useToast } from '@/lib/toast';
 import type { ArtworkDetail } from '@/lib/types';
+import { useArtworkCheck } from '@/lib/site-settings';
+import type { AccountKeys } from '@/lib/vault/account-keys';
+import type { Bytes } from '@/lib/vault/bytes';
+import { sendOriginal } from '@/features/keys/send-original';
+import type { Origin } from './steps/how-made';
 import { fromArtwork, initialFields, type UploadFields } from './form-state';
 import { lastSettings, rememberSettings, SIZE, validSize } from './picture-settings';
-import { pictureToSend } from './shrink-picture';
+import { LOCKED_SIZE, pictureToSend } from './shrink-picture';
 import { buildListings, toRequestBody } from './request-body';
 
 /** All state and saving for the upload page, both for new work and for editing (`?edit=<id>`). */
@@ -23,11 +29,29 @@ export function useUploadForm() {
   const toast = useToast();
   const { me, loading } = useMe();
   const { gate, dialog } = useAdultGate();
+  const keyGate = useKeyGate();
   const [form, setForm] = useState<UploadFields>(initialFields);
   const [files, setFiles] = useState<File[]>([]);
-  /** What buyers of the digital download get. */
+  /** The full-size file of digital work. It is locked on this device before it is sent. */
   const [artworkFile, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  /** New work starts with the questions about how it was made. */
+  const [asking, setAsking] = useState(!editId);
+  const [answered, setAnswered] = useState(!!editId);
+  /** How ownership of digital work goes: shown once its artist said it is digital. */
+  const [explaining, setExplaining] = useState(false);
+  const answer = (origin: Origin) => {
+    setAnswered(true);
+    const digital = origin.madeHow === 'DIGITAL_BY_ME';
+    // Hard copies are delivered and digital work changes owner: each has its own ways to sell.
+    setForm((f) => ({ ...f, ...origin, ...(digital ? { original: { ...f.original, on: false } } : { digital: { ...f.digital, on: false } }) }));
+    setAsking(false);
+    if (digital && !editId) setExplaining(true);
+  };
+  /** Stored already: trying again after a failed picture must not make a second artwork. */
+  const saved = useRef(editId);
+  /** The key of the original that was just locked, until its artist has written it down. */
+  const [artworkKey, setArtworkKey] = useState<{ written: string; next?: string } | null>(null);
 
   // Editing is always possible; new work needs room on the free plan, or a paid plan.
   const plan = useQuery({ queryKey: ['plan'], queryFn: () => get<Plan>('/plan'), enabled: !!me && !editId });
@@ -67,13 +91,14 @@ export function useUploadForm() {
   const setArtworkFile = (f: File) => {
     if (accept(f)) setFile(f);
   };
-  const sendArtworkFile = async (id: string) => {
-    if (!artworkFile || !form.digital.on) return;
-    setBusy('Uploading the artwork file…');
-    const fd = new FormData();
-    fd.append('file', artworkFile);
-    await api(`/artworks/${id}/download-file`, { method: 'POST', body: fd });
+  /** Digital work has a locked original. What was published before there were any stays as it was. */
+  const digital = form.madeHow === 'DIGITAL_BY_ME';
+  const locked = !!existing.data?.original || !!artworkFile || (digital && !existing.data?.publishedAt);
+  const lockAndSend = async (id: string, keys: AccountKeys): Promise<string | null> => {
+    if (!artworkFile) return null;
+    const written = await sendOriginal(id, keys, artworkFile, setBusy);
     setFile(null);
+    return written;
   };
 
   // The form is long: errors pop up, so they are seen wherever the page is scrolled.
@@ -84,41 +109,59 @@ export function useUploadForm() {
 
   async function save(publish: boolean) {
     try {
-      if (!form.confirmed) throw new Error('Please confirm you made this work yourself and it is not AI-generated.');
       if (publish && files.length === 0 && existingImages.length === 0) throw new Error('Add at least one image before publishing.');
       if (!validSize(form.displaySize)) throw new Error(`The picture size must be between ${SIZE.min} and ${SIZE.max} pixels.`);
-      if (publish && form.digital.on && !artworkFile && !existing.data?.hasDownloadFile) throw new Error('Add the actual artwork file under “Digital download”. Buyers get it after paying.');
+      if (publish && (locked || form.digital.on) && !artworkFile && !existing.data?.original && !existing.data?.hasDownloadFile) throw new Error('Add the original file under “Your original, locked”.');
       const listings = buildListings(form);
       const body = toRequestBody(form, listings);
-      const run = async () => {
-        // Before the change is saved: a published work can't be for download without its file.
-        if (editId) await sendArtworkFile(editId);
+      const send = async (keys: AccountKeys | null) => {
+        let written: string | null = null;
+        const lock = async (id: string) => {
+          if (!keys) return;
+          written = await lockAndSend(id, keys);
+          // Also when something goes wrong after this: the original is stored with this key.
+          if (written) setArtworkKey({ written });
+        };
+        // Before the change is saved: a published work can't be for sale without its file.
+        const known = saved.current;
+        if (known) await lock(known);
         setBusy('Saving…');
-        const art = editId
-          ? await api<ArtworkDetail>(`/artworks/${editId}`, { method: 'PATCH', body })
+        let art = known
+          ? await api<ArtworkDetail>(`/artworks/${known}`, { method: 'PATCH', body })
           : await post<ArtworkDetail>('/artworks', body);
+        saved.current = art.id;
+        // Before the pictures: those of locked work are kept smaller.
+        if (!known) await lock(art.id);
         if (files.length) {
           setBusy(`Uploading ${files.length} image${files.length > 1 ? 's' : ''}…`);
           const fd = new FormData();
-          for (const f of files) fd.append('images', (await pictureToSend(f, form.displayAsIs)).blob, 'picture');
-          await api(`/artworks/${art.id}/images`, { method: 'POST', body: fd });
+          for (const f of files) fd.append('images', (await pictureToSend(f, form.displayAsIs, locked ? LOCKED_SIZE : undefined)).blob, 'picture');
+          art = await api<ArtworkDetail>(`/artworks/${art.id}/images`, { method: 'POST', body: fd });
           setFiles([]);
         }
-        if (!editId) await sendArtworkFile(art.id);
-        if (publish && art.status !== 'PUBLISHED') {
+        if (publish && art.status === 'DRAFT') {
           setBusy('Publishing…');
-          await post(`/artworks/${art.id}/publish`);
+          art = await post<ArtworkDetail>(`/artworks/${art.id}/publish`);
         }
-        if (!editId && !form.digital.on && !form.displayAsIs) rememberSettings(form);
+        if (!editId && !locked && !form.displayAsIs) rememberSettings(form);
         await qc.invalidateQueries({ queryKey: ['artwork', art.slug] });
         qc.removeQueries({ queryKey: ['artwork-edit', art.id] });
         void qc.invalidateQueries({ queryKey: ['feed'] });
+        void qc.invalidateQueries({ queryKey: ['my-artworks'] });
         void qc.invalidateQueries({ queryKey: ['plan'] });
-        toast(publish ? 'Published! Your followers can see it now.' : 'Saved', { tone: 'good' });
-        router.push(`/art/${art.slug}`);
+        // Published now, or sent for a check: a page of its own shows how it goes.
+        const sent = publish && art.status !== existing.data?.status;
+        const next = sent ? `/upload/sent/${art.slug}` : `/art/${art.slug}`;
+        if (!sent) toast('Saved', { tone: 'good' });
+        if (written) setArtworkKey({ written, next });
+        else router.push(next);
       };
-      if (listings.length > 0) gate(() => void run().catch(fail));
-      else await run();
+      const run = () => {
+        if (artworkFile) void keyGate.withKeys((keys) => void send(keys).catch(fail));
+        else void send(null).catch(fail);
+      };
+      if (listings.length > 0) gate(run);
+      else run();
     } catch (e) {
       fail(e);
     }
@@ -132,7 +175,18 @@ export function useUploadForm() {
       toast((e as Error).message, { tone: 'bad' });
     }
   };
-  return { editId, loading, plan, existing, existingImages, form, set, setForm, files, setFiles, previews, addFiles, busy, save, removeExisting, artworkFile, setArtworkFile, dialog };
+  /** Public, or on its way there. */
+  const sent = existing.data?.status === 'PUBLISHED' || existing.data?.status === 'PENDING';
+  const checked = !!existing.data?.approvedAt;
+  const mode = useArtworkCheck();
+  /** Who looks at it before it is public. Whoever was turned down before is checked by our team. */
+  const check = form.aiGenerated || (checked && files.length === 0) ? 'AUTO' : existing.data?.reviewNote ? 'STAFF' : mode;
+  const keySaved = () => {
+    const next = artworkKey?.next;
+    setArtworkKey(null);
+    if (next) router.push(next);
+  };
+  return { digital, locked, explaining, setExplaining, artworkKey, keySaved, keyGate, asking, setAsking, answer, answered, sent, checked, check, editId, loading, plan, existing, existingImages, form, set, setForm, files, setFiles, previews, addFiles, busy, save, removeExisting, artworkFile, setArtworkFile, dialog };
 }
 
 export type UploadState = ReturnType<typeof useUploadForm>;

@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { Avatar } from '@/components/ui';
 import { date, money } from '@/lib/format';
+import { ReceiptLink } from '@/features/receipts/receipt-link';
 import type { Order } from '@/lib/types';
 import type { OrderSide } from './use-order';
 
@@ -70,6 +71,7 @@ export function OrderSidebar({ o, as }: { o: Order; as: OrderSide }) {
             </div>
           ) : null}
         </dl>
+        <ReceiptLink kind="order" id={o.id} />
       </section>
       {o.shipName && (
         <section className="card p-5 text-sm">

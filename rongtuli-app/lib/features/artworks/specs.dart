@@ -17,7 +17,7 @@ class Specs extends StatelessWidget {
       'Medium': art.medium,
       'Size': ?art.size,
       if (art.year != null) 'Year': '${art.year}',
-      'Made': '${art.byHand ? 'By hand' : 'Digitally, by the artist'} · no AI',
+      'Made': art.byHand ? 'By hand · no AI' : (art.aiGenerated ? 'Digitally · AI-generated' : 'Digitally, by the artist · no AI'),
       if (art.shipsFrom != null) 'Ships from': '${art.shipsFrom}${art.shippingDays == null ? '' : ' · ${art.shippingDays}'}',
       'Licence': licenceLabel[art.licence]!,
       if (returnDays != null) 'Returns': 'Change-of-mind returns within $returnDays days',

@@ -1,6 +1,8 @@
 import { PartialType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsIn,
@@ -8,6 +10,7 @@ import {
   IsISO8601,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -57,6 +60,14 @@ export class AdminArtworksQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(ArtworkStatus)
   status?: ArtworkStatus;
+}
+
+export class ApproveArtworkDto {
+  /** The pictures the staff member looked at. */
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsUUID(undefined, { each: true })
+  pictures!: string[];
 }
 
 export class NoteDto {

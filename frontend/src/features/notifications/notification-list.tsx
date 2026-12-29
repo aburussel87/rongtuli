@@ -35,7 +35,7 @@ export function NotificationList() {
     <div>
       <PageHeader
         title="Notifications"
-        icon={Bell}
+        icon={<Bell size={22} />}
         action={
           items.some((n) => !n.readAt) && (
             <button className="btn btn-soft btn-sm" disabled={readAll.isPending} onClick={() => readAll.mutate()}>

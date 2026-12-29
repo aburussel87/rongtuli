@@ -87,10 +87,10 @@ void main() {
   });
 
   test('warns about paying elsewhere, in English and Bangla', () {
-    for (final text in ['send to bKash', '01711 223344', '০১৭১১২২৩৩৪৪', 'a@b.com', 'pay me directly', 'বিকাশ করুন', 'on WhatsApp?']) {
+    for (final text in ['send to bKash', '01711 223344', '০১৭১১২২৩৩৪৪', 'a@b.com', 'pay me directly', 'বিকাশ করুন', 'on WhatsApp?', 'see https://example.com/me', 'www.my-shop.com', 'fb.com/tomas', 'wa.me/88017', 'https://tulio.bd.evil.com/pay']) {
       expect(looksOffPlatform(text), isTrue, reason: text);
     }
-    for (final text in ['I love this painting', 'order 1200 for 3 prints', 'ছবিটা সুন্দর']) {
+    for (final text in ['I love this painting', 'order 1200 for 3 prints', 'ছবিটা সুন্দর', 'like https://tulio.bd/art/red-boat', 'It is on https://www.tulio.bd.']) {
       expect(looksOffPlatform(text), isFalse, reason: text);
     }
   });

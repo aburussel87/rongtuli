@@ -28,7 +28,7 @@ export function OrderItems({ o, as }: { o: Order; as: OrderSide }) {
                 {i.quantity > 1 ? ` × ${i.quantity}` : ''}
               </p>
               <p className="text-sm font-semibold">{money(i.unitPriceCents * i.quantity)}</p>
-              {as === 'buyer' && i.type === 'DIGITAL' && i.artworkId && !['CANCELLED', 'REFUNDED'].includes(o.status) && (
+              {as === 'buyer' && i.type === 'DIGITAL' && !o.transfer && i.artworkId && !['CANCELLED', 'REFUNDED'].includes(o.status) && (
                 <a href={`/api/artworks/${i.artworkId}/download`} className="btn btn-primary btn-sm mt-2 max-w-full max-[359px]:px-3">
                   <Download size={15} /> Download full-size file
                 </a>

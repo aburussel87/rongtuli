@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { Empty, Field, PageLoader } from '@/components/ui';
 import { useAdultGate } from '@/features/auth/use-adult-gate';
+import { OwnershipSteps } from '@/features/ownership/ownership-steps';
 import { CheckoutSummary } from './checkout-summary';
 import { ShippingFields } from './shipping-fields';
 import { useCheckout } from './use-checkout';
@@ -17,6 +18,7 @@ export function CheckoutForm() {
   }
   const q = quote.data;
   if (!q) return <PageLoader />;
+  const owned = q.items.some((i) => i.ownership);
 
   return (
     <form
@@ -30,12 +32,14 @@ export function CheckoutForm() {
         <h1 className="h1">Checkout</h1>
         <section className="card space-y-4 p-5">
           <h2 className="h2">Contact</h2>
-          <Field label="Email for receipts and updates" htmlFor="email">
+          <Field label="Email for updates" htmlFor="email">
             <input id="email" type="email" required className="field" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
           </Field>
         </section>
 
         {q.needsShipping && <ShippingFields ship={ship} setShip={setShip} />}
+
+        {owned && <OwnershipSteps />}
 
         <section className="card space-y-3 p-5">
           <h2 className="h2">Payment</h2>

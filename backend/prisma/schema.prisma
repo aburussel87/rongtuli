@@ -26,8 +26,16 @@ enum Role {
 
 enum ArtworkStatus {
   DRAFT
+  PENDING // waiting for a check, see waitingFor
   PUBLISHED
   REMOVED // taken down by moderation
+}
+
+/// Who lets uploads through.
+enum ArtworkCheck {
+  AUTO // public at once
+  STAFF
+  AI // the detector, and staff when it is unsure or doesn't answer
 }
 
 enum ArtworkCategory {
@@ -282,6 +290,17 @@ model User {
   pushDevices         PushDevice[]
   messageReactions    MessageReaction[]
   sessions            Session[]
+  keys                MemberKey[]
+  keyEnvelopes        KeyEnvelope[]
+  originalsOwned      Original[]
+  ownershipGiven      OwnershipRecord[]    @relation("ownershipFrom")
+  ownershipReceived   OwnershipRecord[]    @relation("ownershipTo")
+  transfersGiven      OwnershipTransfer[]  @relation("transferFrom")
+  transfersReceived   OwnershipTransfer[]  @relation("transferTo")
+  originalsShared     OriginalViewer[]
+  ownershipAsked      OwnershipRequest[]   @relation("requestBuyer")
+  ownershipAskedOf    OwnershipRequest[]   @relation("requestOwner")
+  reservedListings    Listing[]
   plan                ArtistPlan?
   planPayments        PlanPayment[]
   creditEntries       CreditEntry[]
@@ -289,6 +308,7 @@ model User {
   jobPosts            JobPost[]
   jobApplications     JobApplication[]
   disputeEvidence     DisputeEvidence[]
+  experience          ExperienceEntry[]
 
   @@unique([email, role])
   @@unique([username, role])
@@ -391,8 +411,10 @@ model Artwork {
   year        Int?
   tags        String[]        @default([])
   madeHow     MadeHow         @map("made_how")
-  // The "I made this myself, it is not AI-generated" confirmation (AI policy).
-  humanMadeConfirmedAt DateTime @map("human_made_confirmed_at") @db.Timestamptz(3)
+  /// Only for digital work: the artist says so, and it is labelled.
+  aiGenerated Boolean         @default(false) @map("ai_generated")
+  // The "I made this myself, it is not AI-generated" confirmation (AI policy). Null for AI-generated work.
+  humanMadeConfirmedAt DateTime? @map("human_made_confirmed_at") @db.Timestamptz(3)
   licence       Licence       @default(PERSONAL)
   shipsFrom     String?       @map("ships_from") @db.VarChar(80)
   shippingDays  String?       @map("shipping_days") @db.VarChar(40)
@@ -414,6 +436,15 @@ model Artwork {
   /// Visitors may download the public picture (never the full photo).
   freeDownload  Boolean       @default(false) @map("free_download")
   status        ArtworkStatus @default(DRAFT)
+  /// When its pictures were let through (by staff, the AI or automatically), when it was sent for a check, and why staff turned it down.
+  approvedAt    DateTime?     @map("approved_at") @db.Timestamptz(3)
+  submittedAt   DateTime?     @map("submitted_at") @db.Timestamptz(3)
+  reviewNote    String?       @map("review_note") @db.VarChar(1000)
+  /// While PENDING: who has it now. STAFF or AI.
+  waitingFor    ArtworkCheck? @map("waiting_for")
+  /// How likely the detector finds it AI-generated, 0 to 100. Only staff see it.
+  aiPercent     Int?          @map("ai_percent")
+  aiCheckedAt   DateTime?     @map("ai_checked_at") @db.Timestamptz(3)
   // Private path of the full-size file for digital downloads; never exposed publicly.
   downloadPath  String?       @map("download_path") @db.VarChar(300)
   // Lowest price among listings still available; null when nothing is for sale. Kept in sync by
@@ -430,6 +461,8 @@ model Artwork {
   likes    Like[]
   saves    Save[]
   embedding ArtworkEmbedding?
+  original  Original?
+  ownershipRequests OwnershipRequest[]
   promotions Promotion[]
 
   @@index([artistId, status])
@@ -480,7 +513,7 @@ model Listing {
   details       String?     @db.VarChar(160)
   priceCents    Int         @map("price_cents")
   shippingCents Int         @default(0) @map("shipping_cents")
-  // Originals: 1. Prints: edition size. Digital: null (unlimited).
+  // Originals: 1. Prints: edition size. Digital: 1 when its original is locked, null (unlimited) for older downloads.
   editionSize   Int?        @map("edition_size")
   soldCount     Int         @default(0) @map("sold_count")
   commercialLicence Boolean @default(false) @map("commercial_licence")
@@ -488,14 +521,19 @@ model Listing {
   returnDays    Int?        @map("return_days")
   isActive      Boolean     @default(true) @map("is_active")
   position      Int         @default(0)
+  /// A price for this buyer only. Such a listing is never active.
+  reservedForId String?     @map("reserved_for_id") @db.Uuid
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  artwork    Artwork     @relation(fields: [artworkId], references: [id], onDelete: Cascade)
-  cartItems  CartItem[]
-  orderItems OrderItem[]
+  artwork     Artwork     @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  reservedFor User?       @relation(fields: [reservedForId], references: [id], onDelete: Cascade)
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  requests    OwnershipRequest[]
 
   @@index([artworkId])
+  @@index([reservedForId])
   @@index([type, isActive, priceCents])
   @@map("listings")
 }
@@ -625,6 +663,8 @@ model Order {
   reviews      Review[]
   disputes     Dispute[]
   payouts      Payout[]
+  transfer     OwnershipTransfer?
+  requests     OwnershipRequest[]
 
   @@index([buyerId, createdAt(sort: Desc)])
   @@index([sellerId, status, createdAt(sort: Desc)])
@@ -702,6 +742,57 @@ model CommissionPackage {
   @@map("commission_packages")
 }
 
+/// What the buyer ends up with.
+enum CommissionForm {
+  HARD_COPY // sent by post
+  DIGITAL // the ownership of a locked original is transferred
+}
+
+enum ExtensionStatus {
+  ASKED
+  GRANTED
+  REFUSED
+}
+
+enum ExperienceKind {
+  FINISHED
+  ON_TIME
+  INCOMPLETE
+}
+
+/// More time for a commission: asked for by the artist, or given by the buyer without being asked.
+model CommissionExtension {
+  id           String          @id @default(uuid()) @db.Uuid
+  commissionId String          @map("commission_id") @db.Uuid
+  days         Int
+  reason       String?         @db.VarChar(500)
+  status       ExtensionStatus @default(ASKED)
+  answeredAt   DateTime?       @map("answered_at") @db.Timestamptz(3)
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  commission Commission @relation(fields: [commissionId], references: [id], onDelete: Cascade)
+
+  @@index([commissionId, createdAt])
+  @@map("commission_extensions")
+}
+
+/// What an artist gained and lost with commissions. The sum is on their profile.
+model ExperienceEntry {
+  id           String         @id @default(uuid()) @db.Uuid
+  userId       String         @map("user_id") @db.Uuid
+  commissionId String         @map("commission_id") @db.Uuid
+  kind         ExperienceKind
+  points       Int
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  commission Commission @relation(fields: [commissionId], references: [id], onDelete: Cascade)
+
+  @@unique([commissionId, kind])
+  @@index([userId])
+  @@map("experience_entries")
+}
+
 model Commission {
   id          String           @id @default(uuid()) @db.Uuid
   number      Int              @unique @default(autoincrement())
@@ -717,7 +808,13 @@ model Commission {
   startingPriceCents Int       @map("starting_price_cents")
   quoteCents  Int?             @map("quote_cents")
   quoteNote   String?          @map("quote_note") @db.VarChar(1000)
+  /// The day the buyer has it.
   dueDate     DateTime?        @map("due_date") @db.Date
+  /// Null: from before there was a difference. Those end with a plain file.
+  form         CommissionForm?
+  deliveryDays Int             @default(0) @map("delivery_days")
+  /// dueDate without the delivery days: the time to work in. Null: from before there was a time frame.
+  workDueDate  DateTime?       @map("work_due_date") @db.Date
   status      CommissionStatus @default(REQUESTED)
   changeRoundsIncluded Int     @default(2) @map("change_rounds_included")
   changeRoundsUsed     Int     @default(0) @map("change_rounds_used")
@@ -736,6 +833,21 @@ model Commission {
   /// Fees taken out of the artist's payment. Fixed when the buyer pays.
   platformFeeCents Int?      @map("platform_fee_cents")
   paymentFeeCents  Int       @default(0) @map("payment_fee_cents")
+  shipName       String? @map("ship_name") @db.VarChar(100)
+  shipStreet     String? @map("ship_street") @db.VarChar(200)
+  shipCity       String? @map("ship_city") @db.VarChar(100)
+  shipPostcode   String? @map("ship_postcode") @db.VarChar(20)
+  shipCountry    String? @map("ship_country") @db.VarChar(60)
+  carrier        String? @db.VarChar(60)
+  trackingNumber String? @map("tracking_number") @db.VarChar(100)
+  /// The artist was done: sent by post, or the original stored. Then it is on its way until previewDeliveredAt.
+  handedInAt     DateTime? @map("handed_in_at") @db.Timestamptz(3)
+  /// Posted, or the ownership handed over.
+  shippedAt      DateTime? @map("shipped_at") @db.Timestamptz(3)
+  /// The artist was told that the time is nearly over.
+  remindedAt     DateTime? @map("reminded_at") @db.Timestamptz(3)
+  /// The time ran out. Refunded some days later, unless there is a case or more time.
+  incompleteAt   DateTime? @map("incomplete_at") @db.Timestamptz(3)
   confirmedAt      DateTime? @map("confirmed_at") @db.Timestamptz(3)
 
   // From before full payment up front (50% deposit, 50% balance). Not written any more.
@@ -760,11 +872,16 @@ model Commission {
   disputes     Dispute[]
   payouts      Payout[]
   jobApplication JobApplication?
+  extensions   CommissionExtension[]
+  experience   ExperienceEntry[]
+  original     Original?
+  transfer     OwnershipTransfer?
 
   @@index([buyerId, createdAt(sort: Desc)])
   @@index([artistId, status, createdAt(sort: Desc)])
   @@index([packageId])
   @@index([status])
+  @@index([status, workDueDate])
   @@map("commissions")
 }
 
@@ -837,6 +954,7 @@ model Message {
   replies      Message[]           @relation("MessageReplies")
   reactions    MessageReaction[]
   attachments  MessageAttachment[]
+  ownershipRequest OwnershipRequest?
 
   @@unique([senderId, clientId])
   @@index([conversationId, createdAt])
@@ -1042,6 +1160,9 @@ model SiteSettings {
   commissionFeePercent     Int      @default(8) @map("commission_fee_percent")
   payoutDelayDays          Int      @default(3) @map("payout_delay_days")
   announcement             String?  @db.VarChar(300)
+  artworkCheck             ArtworkCheck @default(AUTO) @map("artwork_check")
+  /// From this many percent on, the AI's answer goes to staff.
+  aiLimitPercent           Int      @default(50) @map("ai_limit_percent")
   updatedAt                DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("site_settings")
@@ -1200,7 +1321,11 @@ model JobPost {
   category        ArtworkCategory
   budgetMinCents  Int             @map("budget_min_cents")
   budgetMaxCents  Int             @map("budget_max_cents")
+  /// Last day to apply.
   deadline        DateTime        @db.Date
+  /// Null: posted before there was a difference.
+  form            CommissionForm?
+  neededBy        DateTime?       @map("needed_by") @db.Date
   maxApplications Int             @default(20) @map("max_applications")
   status          JobStatus       @default(OPEN)
   removedNote     String?         @map("removed_note") @db.VarChar(1000)
@@ -1224,8 +1349,9 @@ model JobApplication {
   artistId     String            @map("artist_id") @db.Uuid
   message      String            @db.VarChar(2000)
   priceCents   Int               @map("price_cents")
-  /// When the artist can finish it.
+  /// When the poster would have it.
   dueDate      DateTime          @map("due_date") @db.Date
+  deliveryDays Int               @default(0) @map("delivery_days")
   creditsUsed  Int               @default(0) @map("credits_used")
   status       ApplicationStatus @default(SENT)
   /// Being chosen turns the job into a commission.
@@ -1281,4 +1407,231 @@ model Promotion {
   @@index([artworkId])
   @@index([jobId])
   @@map("promotions")
+}
+
+// ───────────────────────────── Locked originals (crypto/PROTOCOL.md) ─────────────────────────────
+
+/// A member's public keys. Replaced keys stay: old signatures are checked with them.
+/// A partial unique index (in the migration) allows one that is not retired per member.
+model MemberKey {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  publicX   String    @unique @map("public_x") @db.Char(43)
+  publicEd  String    @unique @map("public_ed") @db.Char(43)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(3)
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  backup    KeyBackup?
+  envelopes KeyEnvelope[]
+  signed    OwnershipRecord[] @relation("recordSigner")
+  accepted  OwnershipRecord[] @relation("recordAccepted")
+  viewers   OriginalViewer[]
+  transfersTo     OwnershipTransfer[] @relation("transferToKey")
+  transfersSigned OwnershipTransfer[] @relation("transferSigner")
+
+  @@index([userId])
+  @@map("member_keys")
+}
+
+/// The private keys, locked with a recovery key only the member has.
+model KeyBackup {
+  keyId     String   @id @map("key_id") @db.Uuid
+  sealed    String   @db.VarChar(400)
+  /// Goes up with every new recovery key, so an old backup can't be put back.
+  number    Int      @default(1)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  key MemberKey @relation(fields: [keyId], references: [id], onDelete: Cascade)
+
+  @@map("key_backups")
+}
+
+/// The full-size file of a digital artwork, locked on the owner's device.
+model Original {
+  /// Chosen by the device: it is part of what is locked and signed.
+  id        String   @id @db.Uuid
+  /// It belongs to an artwork or to a commission, never both.
+  artworkId    String? @unique @map("artwork_id") @db.Uuid
+  commissionId String? @unique @map("commission_id") @db.Uuid
+  ownerId   String   @map("owner_id") @db.Uuid
+  format    Int      @default(1)
+  path      String   @db.VarChar(300)
+  size      Int
+  fileHash  String   @map("file_hash") @db.Char(64)
+  lock      String   @db.VarChar(200)
+  about     String   @db.VarChar(2000)
+  /// Of the proof of the artwork key. The key itself is never sent.
+  proofHash String   @map("proof_hash") @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  artwork   Artwork?          @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  commission Commission?      @relation(fields: [commissionId], references: [id], onDelete: Cascade)
+  owner     User              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  envelopes KeyEnvelope[]
+  records   OwnershipRecord[]
+  transfers OwnershipTransfer[]
+  viewers   OriginalViewer[]
+
+  @@index([ownerId])
+  @@map("originals")
+}
+
+/// A secret sealed for one member's account keys.
+model KeyEnvelope {
+  originalId String   @map("original_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  keyId      String   @map("key_id") @db.Uuid
+  sealed     String   @db.VarChar(400)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  original Original  @relation(fields: [originalId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key      MemberKey @relation(fields: [keyId], references: [id], onDelete: Cascade)
+
+  @@id([originalId, userId])
+  @@index([userId])
+  @@index([keyId])
+  @@map("key_envelopes")
+}
+
+enum OwnershipEvent {
+  CREATED
+  TRANSFERRED
+  RETURNED // refunded: the old owner has it back
+}
+
+/// Who owned it, one signed line after another.
+model OwnershipRecord {
+  id          String         @id @default(uuid()) @db.Uuid
+  originalId  String         @map("original_id") @db.Uuid
+  number      Int
+  event       OwnershipEvent
+  fromId      String?        @map("from_id") @db.Uuid
+  toId        String?        @map("to_id") @db.Uuid
+  signerKeyId String?        @map("signer_key_id") @db.Uuid
+  statement   String         @db.VarChar(1000)
+  /// Null only for RETURNED, which nobody signs.
+  signature   String?        @db.Char(86)
+  /// The new owner's own signature under it.
+  acceptKeyId     String? @map("accept_key_id") @db.Uuid
+  acceptStatement String? @map("accept_statement") @db.VarChar(1000)
+  acceptSignature String? @map("accept_signature") @db.Char(86)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  original  Original   @relation(fields: [originalId], references: [id], onDelete: Cascade)
+  from      User?      @relation("ownershipFrom", fields: [fromId], references: [id], onDelete: SetNull)
+  to        User?      @relation("ownershipTo", fields: [toId], references: [id], onDelete: SetNull)
+  signerKey MemberKey? @relation("recordSigner", fields: [signerKeyId], references: [id], onDelete: SetNull)
+  acceptKey MemberKey? @relation("recordAccepted", fields: [acceptKeyId], references: [id], onDelete: SetNull)
+
+  @@unique([originalId, number])
+  @@index([fromId])
+  @@index([toId])
+  @@map("ownership_records")
+}
+
+enum TransferStatus {
+  WAITING // paid, the seller has to hand it over
+  OFFERED // sealed and signed by the seller, the buyer has to accept
+  ACCEPTED // the buyer owns it
+  CANCELLED
+  RETURNED // refunded after it was accepted
+}
+
+/// A paid order's locked original on its way from the seller to the buyer. One open at a time (partial unique index).
+model OwnershipTransfer {
+  id          String         @id @default(uuid()) @db.Uuid
+  originalId  String         @map("original_id") @db.Uuid
+  /// What it was paid with: an order or a commission.
+  orderId     String?        @unique @map("order_id") @db.Uuid
+  commissionId String?       @unique @map("commission_id") @db.Uuid
+  fromId      String?        @map("from_id") @db.Uuid
+  toId        String?        @map("to_id") @db.Uuid
+  status      TransferStatus @default(WAITING)
+  /// The file key, sealed on the seller's device for `toKey`.
+  sealed      String?        @db.VarChar(400)
+  toKeyId     String?        @map("to_key_id") @db.Uuid
+  signerKeyId String?        @map("signer_key_id") @db.Uuid
+  statement   String?        @db.VarChar(1000)
+  signature   String?        @db.Char(86)
+  offeredAt   DateTime?      @map("offered_at") @db.Timestamptz(3)
+  acceptedAt  DateTime?      @map("accepted_at") @db.Timestamptz(3)
+  /// The seller's own lock, kept until the payment is released: a refund puts it back.
+  oldLock      String?       @map("old_lock") @db.VarChar(200)
+  oldProofHash String?       @map("old_proof_hash") @db.Char(64)
+  oldSealed    String?       @map("old_sealed") @db.VarChar(400)
+  oldKeyId     String?       @map("old_key_id") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  original  Original   @relation(fields: [originalId], references: [id], onDelete: Cascade)
+  order     Order?     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  commission Commission? @relation(fields: [commissionId], references: [id], onDelete: Cascade)
+  from      User?      @relation("transferFrom", fields: [fromId], references: [id], onDelete: SetNull)
+  to        User?      @relation("transferTo", fields: [toId], references: [id], onDelete: SetNull)
+  toKey     MemberKey? @relation("transferToKey", fields: [toKeyId], references: [id], onDelete: SetNull)
+  signerKey MemberKey? @relation("transferSigner", fields: [signerKeyId], references: [id], onDelete: SetNull)
+
+  @@index([originalId])
+  @@index([fromId])
+  @@index([toId])
+  @@map("ownership_transfers")
+}
+
+/// Someone the owner lets look at an original. Taking it back removes the row.
+model OriginalViewer {
+  originalId String   @map("original_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  keyId      String   @map("key_id") @db.Uuid
+  /// The file key, sealed for the viewer.
+  sealed     String   @db.VarChar(400)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  original Original  @relation(fields: [originalId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key      MemberKey @relation(fields: [keyId], references: [id], onDelete: Cascade)
+
+  @@id([originalId, userId])
+  @@index([userId])
+  @@index([keyId])
+  @@map("original_viewers")
+}
+
+enum RequestStatus {
+  OPEN
+  PRICED // the owner named a price for this buyer
+  DECLINED
+  WITHDRAWN
+  PAID
+}
+
+/// "I'd like to own this", asked in a chat.
+model OwnershipRequest {
+  id        String        @id @default(uuid()) @db.Uuid
+  artworkId String        @map("artwork_id") @db.Uuid
+  buyerId   String        @map("buyer_id") @db.Uuid
+  ownerId   String        @map("owner_id") @db.Uuid
+  messageId String        @unique @map("message_id") @db.Uuid
+  status    RequestStatus @default(OPEN)
+  /// The price for this buyer.
+  listingId String?       @map("listing_id") @db.Uuid
+  orderId   String?       @map("order_id") @db.Uuid
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  artwork Artwork  @relation(fields: [artworkId], references: [id], onDelete: Cascade)
+  buyer   User     @relation("requestBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  owner   User     @relation("requestOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  message Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  listing Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  order   Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([artworkId])
+  @@index([buyerId])
+  @@index([ownerId])
+  @@index([listingId])
+  @@index([orderId])
+  @@map("ownership_requests")
 }

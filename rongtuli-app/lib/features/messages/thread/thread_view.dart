@@ -16,7 +16,7 @@ import '../data/models.dart';
 import '../data/outbox.dart';
 import '../data/presence.dart';
 import '../data/thread.dart';
-import '../../protect/protect_note.dart';
+import '../../protect/deal_here.dart';
 import '../widgets.dart';
 import 'chat_library.dart';
 import 'message_list.dart';
@@ -177,10 +177,7 @@ class _ThreadViewState extends ConsumerState<ThreadView> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 4, children: [
-            Text('Deal and pay on Tulio only.', style: context.text(11.5, colour: c.muted)),
-            TextLink('Why', size: 11.5, onTap: () => openProtectPage(context)),
-          ]),
+          child: const DealHere(centred: true),
         ),
         Expanded(
           child: ColoredBox(

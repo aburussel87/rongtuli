@@ -15,7 +15,7 @@ import 'rating_picker.dart';
 typedef Answer = ({String text, int rating});
 
 /// Asks once more before doing something, with room for a few words (`hint`) or stars when wanted. It stays
-/// open until `run` worked. True: it did.
+/// open until `run` worked. `under` is shown below the words, and follows them. True: it did.
 Future<bool> ask(
   BuildContext context, {
   required String title,
@@ -27,12 +27,13 @@ Future<bool> ask(
   String? hint,
   int min = 0,
   bool stars = false,
+  Widget Function(String text)? under,
   required Future<void> Function(Answer) run,
 }) async =>
-    await showModal<bool>(context, title: title, builder: (_) => _Ask(body: body, warning: warning, yes: yes, no: no, kind: kind, hint: hint, min: min, stars: stars, run: run)) ?? false;
+    await showModal<bool>(context, title: title, builder: (_) => _Ask(body: body, warning: warning, yes: yes, no: no, kind: kind, hint: hint, min: min, stars: stars, under: under, run: run)) ?? false;
 
 class _Ask extends ConsumerStatefulWidget {
-  const _Ask({required this.body, required this.warning, required this.yes, required this.no, required this.kind, required this.hint, required this.min, required this.stars, required this.run});
+  const _Ask({required this.body, required this.warning, required this.yes, required this.no, required this.kind, required this.hint, required this.min, required this.stars, required this.under, required this.run});
   final String? body, warning, hint;
   final String yes, no;
   final Btn kind;
@@ -40,6 +41,7 @@ class _Ask extends ConsumerStatefulWidget {
   /// The shortest text it takes. 0: it may stay empty.
   final int min;
   final bool stars;
+  final Widget Function(String text)? under;
   final Future<void> Function(Answer) run;
 
   @override
@@ -62,6 +64,7 @@ class _AskState extends ConsumerState<_Ask> with Acting {
         if (widget.warning != null) Note(widget.warning!, tone: Tone.warn),
         if (widget.stars) Align(alignment: Alignment.centerLeft, child: RatingPicker(value: _rating, onChanged: (n) => setState(() => _rating = n))),
         if (widget.hint != null) TextBox(controller: _text, hint: widget.hint, label: widget.hint, lines: 4, maxLines: 8, maxLength: 2000, capitals: TextCapitalization.sentences),
+        if (widget.under case final under?) ListenableBuilder(listenable: _text, builder: (_, _) => under(_text.text)),
         Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
           Button(widget.no, kind: Btn.ghost, onTap: () => Navigator.of(context).pop(false)),
           Button(widget.yes, kind: widget.kind, busy: busy, onTap: _go),

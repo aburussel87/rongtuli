@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
         '/studio',
         '/cart',
         '/checkout',
+        '/receipts',
         '/orders',
         '/commissions',
         '/messages',

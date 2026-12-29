@@ -13,7 +13,10 @@ import { ArtworkGallery } from './artwork-gallery';
 import { ArtworkSpecs } from './artwork-specs';
 import { CommissionCallout } from './commission-callout';
 import { LikeButton } from './like-button';
+import { OwnershipHistory } from '@/features/ownership/ownership-history';
+import { SharedOriginal } from '@/features/ownership/shared-original';
 import { MoreFromArtist } from './more-from-artist';
+import { OwnedOriginal } from './owned-original';
 import { OwnerTools } from './owner-tools';
 import { PurchasePanel } from './purchase-panel';
 
@@ -46,6 +49,8 @@ export function ArtworkView({ slug }: { slug: string }) {
   return (
     <div>
       {art.isOwner && <OwnerTools art={art} />}
+      {art.original?.isMine && <OwnedOriginal art={art} />}
+      {art.original?.sharedWithMe && <SharedOriginal art={art} />}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <ArtworkGallery art={art} />
 
@@ -87,6 +92,7 @@ export function ArtworkView({ slug }: { slug: string }) {
             </div>
           )}
 
+          {art.original && (art.isOwner || art.original.isMine) && <OwnershipHistory artworkId={art.id} />}
           {art.artist.commissionsOpen && !art.isOwner && <CommissionCallout artist={art.artist} />}
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Audit } from '../audit/audit.decorator';
+import { ArtworkReviewService } from '../artworks/artwork-review.service';
 import { CommissionsService } from '../commissions/commissions.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission, Staff } from '../common/decorators/roles.decorator';
@@ -9,6 +10,7 @@ import { PayoutsService } from '../payouts/payouts.service';
 import { OrdersQueryDto } from '../shop/dto/shop.dto';
 import { OrdersService } from '../shop/orders.service';
 import {
+  ApproveArtworkDto,
   AdminArtworksQueryDto,
   AdminCommissionsQueryDto,
   AdminPayoutsQueryDto,
@@ -31,6 +33,7 @@ import { AdminService } from './admin.service';
 export class AdminController {
   constructor(
     private readonly admin: AdminService,
+    private readonly review: ArtworkReviewService,
     private readonly orders: OrdersService,
     private readonly commissions: CommissionsService,
     private readonly payouts: PayoutsService,
@@ -65,6 +68,32 @@ export class AdminController {
   @Get('artworks')
   artworks(@Query() q: AdminArtworksQueryDto) {
     return this.admin.artworks(q);
+  }
+
+  /** Work waiting for a check: it goes public. */
+  @RequirePermission('artworks')
+  @Audit('Artwork', 'APPROVE')
+  @Post('artworks/:id/approve')
+  @HttpCode(200)
+  approveArtwork(@CurrentUser() actor: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ApproveArtworkDto) {
+    return this.review.approve(actor, id, dto.pictures);
+  }
+
+  /** How likely the AI detector finds it AI-generated, in percent. Decides nothing. */
+  @RequirePermission('artworks')
+  @Post('artworks/:id/ai-check')
+  @HttpCode(200)
+  aiCheckArtwork(@Param('id', ParseUUIDPipe) id: string) {
+    return this.review.askAi(id);
+  }
+
+  /** It goes back to the artist's drafts with the note. */
+  @RequirePermission('artworks')
+  @Audit('Artwork', 'DECLINE')
+  @Post('artworks/:id/decline')
+  @HttpCode(200)
+  declineArtwork(@CurrentUser() actor: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: NoteDto) {
+    return this.review.decline(actor, id, dto.note);
   }
 
   @RequirePermission('artworks')

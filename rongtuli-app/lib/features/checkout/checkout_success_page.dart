@@ -28,9 +28,13 @@ class CheckoutSuccessPage extends StatelessWidget {
               Container(width: 56, height: 56, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: c.goodSoft), child: Ico(TIcons.check, size: 28, colour: c.goodText)),
               const SizedBox(),
               Text('Thank you!', style: context.title(30)),
-              Text("Your order is placed and the artist has been told. We've emailed you a receipt.", textAlign: TextAlign.center, style: context.text(16, colour: c.ink2)),
+              Text("Your order is placed and the artist has been told.", textAlign: TextAlign.center, style: context.text(16, colour: c.ink2)),
               const SizedBox(),
-              for (final m in orders.split(',').map(_order.firstMatch).nonNulls) Button('View order #${m[2]}', kind: Btn.soft, wide: true, onTap: () => context.open('/orders/${m[1]}')),
+              for (final m in orders.split(',').map(_order.firstMatch).nonNulls) 
+                Row(spacing: 8, children: [
+                  Expanded(child: Button('View order #${m[2]}', kind: Btn.soft, wide: true, onTap: () => context.open('/orders/${m[1]}'))),
+                  Button('Receipt', kind: Btn.soft, icon: const Ico(TIcons.printer, size: 18), onTap: () => context.open('/receipts/order/${m[1]}')),
+                ]),
               const SizedBox(),
               Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
                 Button('All my orders', onTap: () => context.open('/orders')),

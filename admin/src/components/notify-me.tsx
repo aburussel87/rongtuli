@@ -135,8 +135,8 @@ export function ThisDevice({ why }: { why: string }) {
   );
 }
 
-/** Alerts are about new reports, cases and ads, so only for staff who handle them. */
-const getsAlerts = (me: Staff) => isSuperAdmin(me) || can(me, 'reports') || can(me, 'disputes') || can(me, 'promotions');
+/** Alerts are about new reports, cases, ads and art to check, so only for staff who handle them. */
+const getsAlerts = (me: Staff) => isSuperAdmin(me) || can(me, 'reports') || can(me, 'disputes') || can(me, 'promotions') || can(me, 'artworks');
 
 /** The header's "Notify me", until this device has alerts on. */
 export function NotifyMe({ me }: { me: Staff }) {
@@ -149,7 +149,7 @@ export function NotifyMe({ me }: { me: Staff }) {
         type="button"
         disabled={busy}
         onClick={turnOn}
-        title="Alerts for new reports, cases and ads on this device"
+        title="Alerts for new reports, cases, ads and art to check on this device"
         className="relative inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-xs font-bold text-primary transition hover:brightness-95 disabled:opacity-60 sm:text-[13px]"
       >
         <Busy on={busy}>
@@ -172,7 +172,7 @@ export function NotifySettings({ me }: { me: Staff }) {
   return (
     <section className="card p-5 sm:p-6">
       <h2 className="h2 mb-4">Notifications</h2>
-      <ThisDevice why="Get alerts for new reports, cases and ads, even with the panel closed." />
+      <ThisDevice why="Get alerts for new reports, cases, ads and art to check, even with the panel closed." />
     </section>
   );
 }

@@ -5,12 +5,12 @@ import { mayOpen, NAV_LINKS } from '@/components/layout/nav-links';
 import type { Staff } from '@/lib/auth';
 import type { Dashboard } from '@/lib/use-dashboard';
 
-const WORDS = { openReports: 'open reports', openDisputes: 'open cases', adsToReview: 'ads to review' };
+const WORDS = { openReports: 'open reports', openDisputes: 'open cases', adsToReview: 'ads to review', artToCheck: 'artworks to check' };
 
 /** The queues staff work through, each leading to its page. */
 export function Attention({ me, numbers }: { me: Staff; numbers: Dashboard }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {NAV_LINKS.map((l) => {
         if (!l.count || !mayOpen(l, me)) return null;
         const n = numbers[l.count];

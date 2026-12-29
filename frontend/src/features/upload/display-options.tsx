@@ -7,11 +7,12 @@ import type { UploadState } from './use-upload-form';
 
 /** Size, compression, watermark and free download of the pictures visitors see. The artist's original is never sent. */
 export function DisplayOptions({ upload }: { upload: UploadState }) {
-  const { form, set, setForm, existingImages, files } = upload;
+  const { form, set, setForm, existingImages, files, locked } = upload;
+  const paid = locked || form.digital.on;
   const [byHand, setByHand] = useState(false);
   const preset = presetOf(form);
   const custom = byHand || !preset;
-  const fixed = existingImages.some((i) => i.adjustable === false);
+  const fixed = !locked && existingImages.some((i) => i.adjustable === false);
   const first = existingImages[0];
   const source = first ? (first.adjustable === false ? null : { imageId: first.id }) : (files[0] ?? null);
   const change = (to: Partial<PictureSettings & { displayAsIs: boolean }>) => setForm((f) => ({ ...f, ...to }));
@@ -28,7 +29,7 @@ export function DisplayOptions({ upload }: { upload: UploadState }) {
       <legend className="sr-only">How visitors see it</legend>
       <div>
         <h2 className="text-sm font-bold">How visitors see it</h2>
-        <p className="text-xs text-muted">Visitors get a copy made with these settings. You can change them any time.</p>
+        <p className="text-xs text-muted">{locked ? 'Visitors get a small copy. The original stays locked.' : 'Visitors get a copy made with these settings. You can change them any time.'}</p>
       </div>
       <label className={`flex cursor-pointer items-start gap-3 rounded-2xl p-3 transition ${form.displayAsIs ? 'bg-primary-soft ring-2 ring-primary' : 'ring-1 ring-line hover:bg-surface-2'}`}>
         <input type="checkbox" role="switch" className="mt-0.5 h-4 w-4 accent-primary" checked={form.displayAsIs} onChange={(e) => change({ displayAsIs: e.target.checked, ...(validSize(form.displaySize) ? {} : PRESETS[1].settings) })} />
@@ -38,10 +39,10 @@ export function DisplayOptions({ upload }: { upload: UploadState }) {
         </span>
       </label>
       {form.displayAsIs ? (
-        form.digital.on && <p className="rounded-xl bg-primary-soft px-3 py-2 text-sm text-ink-2">Because you sell the download, visitors see your picture at no more than 1200 px. We add no watermark, so put your own on it if you want one.</p>
-      ) : form.digital.on ? (
+        paid && <p className="rounded-xl bg-primary-soft px-3 py-2 text-sm text-ink-2">Because the original is locked, visitors see your picture at no more than 1200 px. We add no watermark, so put your own on it if you want one.</p>
+      ) : paid ? (
         <p className="rounded-xl bg-primary-soft px-3 py-2 text-sm text-ink-2">
-          With a paid download, visitors see a preview of at most 1200 px with a repeated watermark, and there is no free download. If you prepared a smaller or marked picture yourself, turn on “Already compressed”.
+          The original is locked, so visitors see a preview of at most 1200 px with a repeated watermark, and there is no free download. If you prepared a smaller or marked picture yourself, turn on “Already compressed”.
         </p>
       ) : (
         <>
@@ -56,8 +57,8 @@ export function DisplayOptions({ upload }: { upload: UploadState }) {
           {custom && <CustomPicture settings={form} change={change} />}
         </>
       )}
-      {(source || !first) && <PicturePreview source={source} settings={form} paid={form.digital.on} />}
-      {!form.digital.on && (
+      {(source || !first) && <PicturePreview source={source} settings={form} paid={paid} />}
+      {!paid && (
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={form.freeDownload} onChange={(e) => set('freeDownload', e.target.checked)} />
           <span>

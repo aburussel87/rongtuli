@@ -5,7 +5,7 @@ import type { AuthUser } from '../common/interfaces/auth-user.interface';
 import { formatMoney } from '../common/utils/money';
 import { paginate, skipTake } from '../common/utils/pagination';
 import { PrismaService } from '../database/prisma.service';
-import { startOfToday } from '../job-board/job-view';
+import { startOfToday } from '../common/utils/day';
 import { PaymentsService } from '../payments/payments.service';
 import { PricingService } from '../pricing/pricing.service';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -99,10 +99,11 @@ export class PromotionsService {
     if (dto.kind === 'ARTWORK') {
       const a = await this.prisma.artwork.findFirst({
         where: { id: dto.targetId, artistId: user.id },
-        select: { id: true, status: true, isMature: true, hiddenByPlan: true, artist: { select: { isActive: true } } },
+        select: { id: true, status: true, isMature: true, aiGenerated: true, hiddenByPlan: true, artist: { select: { isActive: true } } },
       });
       if (!a) throw new NotFoundException('Artwork not found');
       if (!isPublicArtwork(a)) throw new BadRequestException('Only published artworks can be promoted');
+      if (a.aiGenerated) throw new BadRequestException('AI-generated work can’t be promoted');
       if (a.isMature) throw new BadRequestException('Work marked mature can’t be promoted');
       return { artworkId: a.id };
     }

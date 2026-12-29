@@ -9,7 +9,7 @@ List<Block> _text(Pricing p) => [
       Points([
         'The buyer pays the full price. The seller sees that it is paid and can start.',
         'Tulio holds the money. Neither side can take it out.',
-        'The seller delivers and marks the order as delivered.',
+        'The seller sends it and marks it as delivered. A digital original isn’t sent: the seller transfers its ownership and the buyer accepts it.',
         'The buyer confirms that it is what was agreed. The money is released to the seller.',
         'A buyer who says nothing for ${count(p.autoConfirmDays, 'day')} after delivery counts as having confirmed.',
       ], numbered: true),

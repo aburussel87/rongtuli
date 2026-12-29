@@ -5,7 +5,7 @@ import '../../core/data/paged.dart';
 import '../../core/providers.dart';
 import 'models.dart';
 
-final artworkProvider = FutureProvider.autoDispose.family<ArtworkDetail, String>((ref, slug) async => ArtworkDetail.fromJson(await ref.fetch('/artworks/$slug')));
+final artworkProvider = FutureProvider.autoDispose.family<ArtworkDetail, String>((ref, slug) async => ArtworkDetail.fromJson(await ref.fetch('/artworks/$slug', topics: ['artworks'])));
 
 final trendingProvider = FutureProvider.autoDispose<List<ArtworkCard>>((ref) async => listOf(await ref.fetch<List>('/artworks/trending'), ArtworkCard.fromJson));
 

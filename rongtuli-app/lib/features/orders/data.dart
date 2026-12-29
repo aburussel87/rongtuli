@@ -27,6 +27,20 @@ class OrderItem {
 typedef GivenReview = ({num rating, String body});
 GivenReview givenReview(Json j) => (rating: j['rating'] as num, body: j['body'] as String);
 
+/// A digital original in an order: its owner changes instead of anything being sent.
+class TransferLink {
+  TransferLink.fromJson(Json j)
+      : id = j['id'] as String,
+        status = j['status'] as String,
+        artworkId = j['artworkId'] as String,
+        buyerHasKeys = j['buyerHasKeys'] as bool,
+        sendAgain = j['sendAgain'] as bool;
+
+  /// WAITING, OFFERED, ACCEPTED, CANCELLED or RETURNED.
+  final String id, status, artworkId;
+  final bool buyerHasKeys, sendAgain;
+}
+
 class Order {
   Order.fromJson(Json j)
       : id = j['id'] as String,
@@ -53,6 +67,8 @@ class Order {
         items = listOf(j['items'], OrderItem.fromJson),
         review = listOf(j['reviews'], givenReview).firstOrNull,
         cases = listOf(j['disputes'], CaseLink.fromJson),
+        transfer = maybe(j['transfer'], TransferLink.fromJson),
+        canCancel = j['canCancel'] as bool? ?? j['canShip'] as bool? ?? false,
         canReview = j['canReview'] as bool? ?? false,
         canShip = j['canShip'] as bool? ?? false,
         canMarkDelivered = j['canMarkDelivered'] as bool? ?? false,
@@ -77,7 +93,8 @@ class Order {
   final List<OrderItem> items;
   final GivenReview? review;
   final List<CaseLink> cases;
-  final bool canReview, canShip, canMarkDelivered, canConfirm, canDispute;
+  final TransferLink? transfer;
+  final bool canCancel, canReview, canShip, canMarkDelivered, canConfirm, canDispute;
 
   bool get isPhysical => items.any((i) => i.type != 'DIGITAL');
   bool get isUndone => status == 'CANCELLED' || status == 'REFUNDED';
@@ -91,9 +108,19 @@ const _sellerStatus = {'PAID': 'To ship', 'SHIPPED': 'Shipped', 'DELIVERED': 'De
 const _buyerStatus = {'PAID': 'Paid · preparing', 'SHIPPED': 'On its way', 'DELIVERED': 'Confirm delivery', 'COMPLETED': 'Confirmed', 'CANCELLED': 'Cancelled', 'REFUNDED': 'Refunded'};
 
 /// The buyer waits, the seller acts, so each reads it differently.
-Pill orderPill(Order o, {required bool selling}) => selling ? salePill(o.status) : Pill(_buyerStatus[o.status] ?? o.status, tone: _tones[o.status] ?? Tone.muted);
-Pill salePill(String status) => Pill(_sellerStatus[status] ?? status, tone: _tones[status] ?? Tone.muted);
+Pill orderPill(Order o, {required bool selling}) => statusPill(o.status, o.transfer?.status, selling: selling);
+
+/// `transfer`: where the ownership of a digital original is.
+Pill statusPill(String status, String? transfer, {required bool selling}) {
+  final words = switch ((transfer, status)) {
+    ('WAITING', _) => selling ? 'Hand it over' : 'Paid · waiting for the seller',
+    ('OFFERED', _) => selling ? 'Handed over' : 'Accept ownership',
+    ('ACCEPTED', 'DELIVERED') => selling ? 'Accepted' : 'Yours · confirm',
+    _ => null,
+  };
+  return Pill(words ?? (selling ? _sellerStatus : _buyerStatus)[status] ?? status, tone: _tones[status] ?? Tone.muted);
+}
 
 final ordersProvider = AsyncNotifierProvider.autoDispose<PagedNotifier<Order>, Paged<Order>>(() => PagedNotifier('/orders', {'limit': 20}, Order.fromJson, (o) => o.id, topics: const ['orders']));
 
-final orderProvider = FutureProvider.autoDispose.family<Order, String>((ref, id) async => Order.fromJson(await ref.fetch('/orders/$id', topics: ['orders', 'disputes'])));
+final orderProvider = FutureProvider.autoDispose.family<Order, String>((ref, id) async => Order.fromJson(await ref.fetch('/orders/$id', topics: ['orders', 'disputes', 'ownership'])));

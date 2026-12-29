@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Avatar, Busy, ErrorBox, Modal, Stars } from '@/components/ui';
 import { post } from '@/lib/api';
+import { ExperienceBadge } from '@/features/artists/experience-badge';
 import { date, money } from '@/lib/format';
+import { count } from '@/lib/pricing';
 import type { JobDetail } from './types';
 
 /** The offers on my job. Choosing one turns the job into a commission, which is then paid. */
@@ -35,11 +37,12 @@ export function Applicants({ job }: { job: JobDetail }) {
                   <span className="flex items-center gap-1.5 text-xs text-muted">
                     {a.rating === null ? 'No reviews yet' : <><Stars rating={a.rating} /> {a.rating} ({a.reviewCount})</>}
                   </span>
+                  <ExperienceBadge of={a.experience} />
                 </span>
               </Link>
               <div className="text-right">
                 <p className="text-lg font-extrabold">{money(a.priceCents)}</p>
-                <p className="text-xs text-muted">by {date(a.dueDate)}</p>
+                <p className="text-xs text-muted">by {date(a.dueDate)}{a.deliveryDays > 0 && `, ${count(a.deliveryDays, 'day')} of it delivery`}</p>
               </div>
             </div>
             <p className="mt-3 whitespace-pre-wrap break-words text-sm text-ink-2">{a.message}</p>
@@ -64,7 +67,7 @@ export function Applicants({ job }: { job: JobDetail }) {
       </ul>
       <Modal open={!!picked} onClose={() => setPicked(null)} title={`Choose ${picked?.artist.displayName}?`}>
         <p className="text-sm text-ink-2">
-          The job closes and becomes a commission for {money(picked?.priceCents)}, finished by {date(picked?.dueDate)}. You pay on the next page, and Tulio holds the payment until you confirm the finished piece.
+          The job closes and becomes a commission for {money(picked?.priceCents)}, {job.form === 'HARD_COPY' ? 'with you' : 'finished'} by {date(picked?.dueDate)}. You pay on the next page, and Tulio holds the payment until you confirm the finished piece.
         </p>
         <div className="mt-4 empty:hidden">
           <ErrorBox error={choose.error} />

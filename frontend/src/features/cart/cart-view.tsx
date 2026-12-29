@@ -39,7 +39,7 @@ export function CartView() {
       <div>
         <PageHeader title="Your cart" />
         <ErrorBox error={cart.error} />
-        <Empty title="Your cart is empty" body="Originals, prints and downloads you add will wait here." action={<Link href="/explore" className="btn btn-primary">Explore art</Link>} />
+        <Empty title="Your cart is empty" body="Paintings, prints and digital originals you add will wait here." action={<Link href="/explore" className="btn btn-primary">Explore art</Link>} />
       </div>
     );
   }

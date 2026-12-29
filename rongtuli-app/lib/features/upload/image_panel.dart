@@ -70,7 +70,7 @@ class ImagePanel extends ConsumerWidget {
           for (final (i, file) in d.files.indexed)
             _small(context, Image.memory(file.bytes, cacheWidth: 240, fit: BoxFit.cover), cover: d.images.isEmpty && i == 0, isNew: true, remove: () => d.set(() => d.files = [...d.files]..removeAt(i))),
         ]),
-      OriginalNote(file: d.files.firstOrNull, asIs: d.look.asIs, selling: d.sellsDigital),
+      OriginalNote(file: d.files.firstOrNull, asIs: d.look.asIs, locked: d.locked),
     ]);
   }
 

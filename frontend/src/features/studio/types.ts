@@ -16,6 +16,7 @@ export interface StudioSummary {
     createdAt: string;
     buyer: Person | null;
     items: { artworkTitle: string; listingName: string; type: string; quantity: number }[];
+    transfer: { status: string } | null;
   }[];
   commissionRequests: {
     id: string;

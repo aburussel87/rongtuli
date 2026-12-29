@@ -64,7 +64,7 @@ typedef CaseReason = ({String kind, String label, String hint});
 const buyerReasons = <CaseReason>[
   (kind: 'NOT_AS_AGREED', label: 'Not what we agreed', hint: 'Different from the listing or the brief, damaged, or the wrong item'),
   (kind: 'NOT_DELIVERED', label: 'Not delivered', hint: 'The date passed and the artist doesn’t answer'),
-  (kind: 'BREAKS_RULES', label: 'Breaks Tulio’s rules', hint: 'AI-generated or copied from someone else'),
+  (kind: 'BREAKS_RULES', label: 'Breaks Tulio’s rules', hint: 'AI-generated without saying so, or copied from someone else'),
   (kind: 'OTHER', label: 'Something else', hint: 'Explain it below'),
 ];
 const sellerReasons = <CaseReason>[

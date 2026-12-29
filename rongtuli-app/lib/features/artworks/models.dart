@@ -36,7 +36,33 @@ class ArtImage {
   final int width, height;
 }
 
-class ArtworkCard {
+/// The state of an artwork, as its artist sees it.
+mixin ArtState {
+  String get status;
+  String? get reviewNote;
+  bool get hiddenByPlan;
+  bool get isMature;
+  bool get aiGenerated;
+
+  bool get public => status == 'PUBLISHED';
+  bool get waiting => status == 'PENDING';
+  bool get declined => status == 'DRAFT' && reviewNote != null;
+
+  /// AI-generated work and work marked mature can't be promoted.
+  bool get canPromote => public && !hiddenByPlan && !isMature && !aiGenerated;
+
+  String get stateLabel => switch (status) {
+        'PUBLISHED' => hiddenByPlan ? 'Hidden' : 'Published',
+        'PENDING' => 'Being checked',
+        'DRAFT' => declined ? 'Not approved' : 'Draft',
+        _ => 'Removed',
+      };
+}
+
+/// After asking to publish: it is public, or it is checked first.
+String publishedText(String status) => status == 'PENDING' ? 'Sent for a check. We’ll tell you when it’s public.' : 'Published! Your followers can see it now.';
+
+class ArtworkCard with ArtState {
   ArtworkCard.fromJson(Json j)
       : id = j['id'] as String,
         slug = j['slug'] as String,
@@ -45,6 +71,8 @@ class ArtworkCard {
         medium = j['medium'] as String,
         status = j['status'] as String,
         hiddenByPlan = j['hiddenByPlan'] as bool? ?? false,
+        aiGenerated = j['aiGenerated'] as bool? ?? false,
+        reviewNote = j['reviewNote'] as String?,
         isMature = j['isMature'] as bool? ?? false,
         publishedAt = dateOf(j['publishedAt']),
         artist = ArtistSummary.fromJson(j['artist'] as Json),
@@ -58,9 +86,15 @@ class ArtworkCard {
         saved = j['saved'] as bool? ?? false,
         suggested = j['suggested'] as bool? ?? false;
 
-  final String id, slug, title, medium, status, badge;
+  final String id, slug, title, medium, badge;
+  @override
+  final String status;
+  @override
+  final String? reviewNote;
   final String? description;
-  final bool hiddenByPlan, isMature, liked, saved;
+  @override
+  final bool hiddenByPlan, aiGenerated, isMature;
+  final bool liked, saved;
 
   /// Only in the feed: from an artist the member doesn't follow.
   final bool suggested;
@@ -102,7 +136,7 @@ class Listing {
   final bool available, commercialLicence;
 }
 
-class ArtworkDetail {
+class ArtworkDetail with ArtState {
   ArtworkDetail.fromJson(Json j)
       : id = j['id'] as String,
         slug = j['slug'] as String,
@@ -121,9 +155,15 @@ class ArtworkDetail {
         isMature = j['isMature'] as bool,
         status = j['status'] as String,
         hiddenByPlan = j['hiddenByPlan'] as bool? ?? false,
+        aiGenerated = j['aiGenerated'] as bool? ?? false,
+        checked = j['approvedAt'] != null,
+        withAi = j['waitingFor'] == 'AI',
+        reviewNote = j['reviewNote'] as String?,
         freeDownload = j['freeDownload'] as bool? ?? false,
         isOwner = j['isOwner'] as bool? ?? false,
         hasDownloadFile = j['hasDownloadFile'] as bool? ?? false,
+        original = maybe(j['original'], (o) => (size: o['size'] as int, isMine: o['isMine'] as bool, sold: o['sold'] as bool? ?? false, sharedWithMe: o['sharedWithMe'] as bool? ?? false)),
+        published = j['publishedAt'] != null,
         look = maybe(j['displaySize'] == null ? null : j, PictureLook.fromJson),
         images = listOf(j['images'], ArtImage.fromJson),
         artist = ArtistSummary.fromJson(j['artist'] as Json),
@@ -134,11 +174,22 @@ class ArtworkDetail {
         saved = j['saved'] as bool? ?? false,
         moreFromArtist = listOf(j['moreFromArtist'], ArtworkCard.fromJson);
 
-  final String id, slug, title, category, medium, licence, status;
+  final String id, slug, title, category, medium, licence;
+  @override
+  final String status;
   final String? description, size, shipsFrom, shippingDays;
   final int? year;
   final List<String> tags;
-  final bool byHand, allowComments, isMature, hiddenByPlan, freeDownload, isOwner, hasDownloadFile, liked, saved;
+  @override
+  final String? reviewNote;
+  @override
+  final bool isMature, hiddenByPlan, aiGenerated;
+
+  /// `checked`: my own work passed its check. `withAi`: the AI is looking at it now. `published`: it was public before.
+  final bool byHand, checked, withAi, allowComments, freeDownload, isOwner, hasDownloadFile, liked, saved, published;
+
+  /// The full-size file, locked with a key only its owner has.
+  final ({int size, bool isMine, bool sold, bool sharedWithMe})? original;
 
   /// How its pictures are shown.
   final PictureLook? look;

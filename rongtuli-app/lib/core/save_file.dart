@@ -12,6 +12,16 @@ import 'toasts.dart';
 Future<void> download(WidgetRef ref, String path, {required String fallback}) =>
     kIsWeb ? launchHere(Config.requestBase.resolve('api$path').toString()) : saveFile(ref, path, fallback: fallback);
 
+/// Saves something that is already on this device, where the person chooses.
+Future<void> keepBytes(WidgetRef ref, Uint8List bytes, String name) async {
+  final toasts = ref.read(toastsProvider.notifier);
+  try {
+    if (await FilePicker.saveFile(fileName: name, bytes: bytes) != null && !kIsWeb) toasts.good('Saved');
+  } catch (_) {
+    toasts.bad('This file couldn’t be saved');
+  }
+}
+
 /// Saves a private file where the person chooses (browsers: with the other downloads). Without a `name` it
 /// keeps the server's.
 Future<void> saveFile(WidgetRef ref, String path, {String? name, String fallback = 'file', bool large = true}) async {

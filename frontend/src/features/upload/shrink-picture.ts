@@ -6,29 +6,34 @@ export interface SentPicture {
   height: number;
 }
 
-const made = new Map<boolean, WeakMap<File, Promise<SentPicture>>>([[true, new WeakMap()], [false, new WeakMap()]]);
+/** Of work whose original is locked, visitors see at most this many pixels, and we get no more. */
+export const LOCKED_SIZE = 1200;
+
+const made = new WeakMap<File, Map<string, Promise<SentPicture>>>();
 
 /**
- * What is sent instead of the artist's file: a copy of at most 2000 px, made in the browser, so the
+ * What is sent instead of the artist's file: a copy of at most 2000 px (or `side`), made in the browser, so the
  * original never leaves their device. A picture they already prepared goes as it is when it fits.
  */
-export function pictureToSend(file: File, asIs: boolean): Promise<SentPicture> {
-  const cache = made.get(asIs)!;
-  let copy = cache.get(file);
+export function pictureToSend(file: File, asIs: boolean, side = SIZE.max): Promise<SentPicture> {
+  const copies = made.get(file) ?? new Map<string, Promise<SentPicture>>();
+  made.set(file, copies);
+  const name = `${asIs}:${side}`;
+  let copy = copies.get(name);
   if (!copy) {
-    copy = shrink(file, asIs);
-    copy.catch(() => cache.delete(file));
-    cache.set(file, copy);
+    copy = shrink(file, asIs, side);
+    copy.catch(() => copies.delete(name));
+    copies.set(name, copy);
   }
   return copy;
 }
 
-async function shrink(file: File, asIs: boolean): Promise<SentPicture> {
+async function shrink(file: File, asIs: boolean, side: number): Promise<SentPicture> {
   const failed = () => new Error(`${file.name} could not be read. Try saving it again as JPG or PNG.`);
   const img = await createImageBitmap(file).catch(() => {
     throw failed();
   });
-  const scale = Math.min(1, SIZE.max / Math.max(img.width, img.height));
+  const scale = Math.min(1, side / Math.max(img.width, img.height));
   const [width, height] = [Math.round(img.width * scale), Math.round(img.height * scale)];
   if (asIs && scale === 1) {
     img.close();

@@ -15,6 +15,8 @@ export interface Dashboard {
   heldCents: number;
   openJobs: number;
   adsToReview: number;
+  /** Uploads waiting for a check by us. */
+  artToCheck: number;
   openReports: number;
   openDisputes: number;
   activeCommissions: number;
@@ -29,6 +31,7 @@ export interface Dashboard {
     buyer: { username: string } | null;
     seller: { username: string } | null;
     items: { artworkTitle: string; listingName: string }[];
+    transfer: { status: string } | null;
   }[];
 }
 
@@ -40,7 +43,7 @@ export interface Revenue {
   creditsCents: number;
 }
 
-/** The dashboard's numbers. Three of them also show in the navbar. */
+/** The dashboard's numbers. Four of them also show in the navbar. */
 export function useDashboard() {
   const live = useLive();
   return useQuery({ queryKey: ['dashboard'], queryFn: () => get<Dashboard>('/admin/dashboard'), refetchInterval: live ? false : 60_000 });

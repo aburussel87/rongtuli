@@ -8,6 +8,7 @@ import { post } from '@/lib/api';
 import { useRequireLogin } from '@/lib/auth';
 import { compact } from '@/lib/format';
 import type { Profile } from '@/lib/types';
+import { ExperienceBadge } from './experience-badge';
 import { EditProfileButton } from './edit-profile';
 import { FollowButton } from './follow-button';
 
@@ -87,6 +88,7 @@ export function ArtistHeader({ p }: { p: Profile }) {
             <b className="text-base text-ink">{p.stats.rating}</b> from {p.stats.reviewCount} reviews
           </span>
         )}
+        {p.experience && <ExperienceBadge of={p.experience} detailed />}
       </div>
     </>
   );

@@ -81,7 +81,7 @@ export class FreePlanService {
 
   private async newest(tx: Db, artistId: string, take: number): Promise<string[]> {
     const published = await tx.artwork.findMany({ where: { artistId, status: 'PUBLISHED' }, orderBy: { publishedAt: 'desc' }, take, select: { id: true } });
-    const drafts = await tx.artwork.findMany({ where: { artistId, status: 'DRAFT' }, orderBy: { createdAt: 'desc' }, take: take - published.length, select: { id: true } });
+    const drafts = await tx.artwork.findMany({ where: { artistId, status: { in: ['DRAFT', 'PENDING'] } }, orderBy: { createdAt: 'desc' }, take: take - published.length, select: { id: true } });
     return [...published, ...drafts].map((a) => a.id);
   }
 }

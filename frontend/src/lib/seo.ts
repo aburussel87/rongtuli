@@ -4,7 +4,7 @@ import { withDefaults, type Pricing } from './pricing';
 export const SITE_NAME = 'Tulio';
 export const SITE_TAGLINE = 'A home for independent artists';
 export const SITE_DESCRIPTION =
-  'Tulio is a marketplace for independent artists, based in Bangladesh. Share your work, sell originals, prints and downloads, and take commissions. Human-made art only.';
+  'Tulio is a marketplace for independent artists, based in Bangladesh. Share your work, sell paintings, prints and digital originals, and take commissions. AI-generated art is always labelled.';
 
 /** Picture for link previews of pages without one of their own. */
 export const DEFAULT_PREVIEW = { url: '/tulio-og.jpg?v=2', width: 1200, height: 630, alt: 'Tulio: a real artist painting on a canvas in a modern studio' };
