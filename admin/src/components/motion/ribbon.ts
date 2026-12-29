@@ -13,13 +13,6 @@ export interface Bristle {
 /** One broad bristle for each paint. */
 const BROAD: Bristle[] = [58, 42, 29, 17, 8].map((width, i) => ({ pull: [0.045, 0.055, 0.066, 0.078, 0.09][i], drag: 0.86 - i * 0.01, width, side: (i - 2) * 14, paint: i }));
 
-/** Many fine hairs across a band this wide, their paints melting into each other. */
-export const silk = (hairs: number, band: number): Bristle[] =>
-  Array.from({ length: hairs }, (_, i) => {
-    const at = i / (hairs - 1);
-    return { pull: 0.075 + at * 0.02, drag: 0.84, width: (band / hairs) * 1.9, side: (at - 0.5) * band, paint: at * 4 };
-  });
-
 const STEP = 16; // Milliseconds.
 
 interface Options {

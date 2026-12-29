@@ -44,7 +44,7 @@ class TransferLink {
 class Order {
   Order.fromJson(Json j)
       : id = j['id'] as String,
-        number = j['number'] as int,
+        code = j['code'] as String,
         status = j['status'] as String,
         subtotalCents = j['subtotalCents'] as int,
         discountCents = j['discountCents'] as int,
@@ -76,7 +76,9 @@ class Order {
         canDispute = j['canDispute'] as bool? ?? false;
 
   final String id, status, contactEmail;
-  final int number, subtotalCents, discountCents, shippingCents, totalCents, refundCents;
+  /// T2612290001: T, the day, that day's serial number.
+  final String code;
+  final int subtotalCents, discountCents, shippingCents, totalCents, refundCents;
 
   /// Fees charged on top of the price; part of the total.
   final int buyerFeeCents;

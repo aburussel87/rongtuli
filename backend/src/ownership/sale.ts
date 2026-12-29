@@ -12,7 +12,7 @@ const PAID_FOR: (OrderStatus | CommissionStatus)[] = ['PAID', 'SHIPPED', 'DELIVE
 
 const openCases = { where: { status: 'OPEN' as const }, select: { id: true } };
 export const saleInclude = {
-  order: { select: { id: true, number: true, status: true, disputes: openCases } },
+  order: { select: { id: true, number: true, code: true, status: true, disputes: openCases } },
   commission: { select: { id: true, number: true, title: true, status: true, disputes: openCases } },
   original: { include: { artwork: { select: { id: true, slug: true, title: true } } } },
 } satisfies Prisma.OwnershipTransferInclude;
@@ -28,10 +28,10 @@ const problemWith = (status: OrderStatus | CommissionStatus, cases: number): str
 export function saleOf(t: Row) {
   if (t.commission) {
     const { id, number, title, status, disputes } = t.commission;
-    return { ref: { commissionId: id }, id, number, work: { id, slug: null, title }, sellerLink: `/commissions/${id}`, buyerLink: `/commissions/${id}`, problem: problemWith(status, disputes.length) };
+    return { ref: { commissionId: id }, id, number, code: `#${number}`, work: { id, slug: null, title }, sellerLink: `/commissions/${id}`, buyerLink: `/commissions/${id}`, problem: problemWith(status, disputes.length) };
   }
-  const { id, number, status, disputes } = t.order!;
-  return { ref: { orderId: id }, id, number, work: t.original.artwork!, sellerLink: `/studio/orders/${id}`, buyerLink: `/orders/${id}`, problem: problemWith(status, disputes.length) };
+  const { id, number, code, status, disputes } = t.order!;
+  return { ref: { orderId: id }, id, number, code, work: t.original.artwork!, sellerLink: `/studio/orders/${id}`, buyerLink: `/orders/${id}`, problem: problemWith(status, disputes.length) };
 }
 
 /** Holds the sale still, as releases and cases do, and looks at it once more. */

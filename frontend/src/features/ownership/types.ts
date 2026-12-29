@@ -6,7 +6,8 @@ export interface Transfer {
   status: TransferStatus;
   originalId: string;
   artwork: { id: string; slug: string | null; title: string };
-  order: { id: string; number: number };
+  /** `code`: "T2612290001", or "#18" for a commission. */
+  order: { id: string; code: string };
   from: { id: string; username: string; displayName: string } | null;
   to: Person | null;
   /** The buyer's public keys. Null until they made them. */
@@ -31,5 +32,5 @@ export interface OwnershipRequest {
   priceCents: number | null;
   /** What the buyer pays for; null when it can't be bought. */
   listingId: string | null;
-  order: { id: string; number: number } | null;
+  order: { id: string; code: string } | null;
 }

@@ -8,7 +8,7 @@ export interface StaffCase extends Omit<Dispute, 'order' | 'commission'> {
   conversationId: string | null;
   order: {
     id: string;
-    number: number;
+    code: string;
     status: string;
     trackingNumber: string | null;
     carrier: string | null;

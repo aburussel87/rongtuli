@@ -9,10 +9,10 @@ import 'checkout_shell.dart';
 class CheckoutSuccessPage extends StatelessWidget {
   const CheckoutSuccessPage(this.orders, {super.key});
 
-  /// "id:number,id:number"
+  /// "id:code,id:code"
   final String orders;
 
-  static final _order = RegExp(r'^([0-9a-f-]{36}):(\d+)$', caseSensitive: false);
+  static final _order = RegExp(r'^([0-9a-f-]{36}):(T?\d+)$', caseSensitive: false);
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +32,7 @@ class CheckoutSuccessPage extends StatelessWidget {
               const SizedBox(),
               for (final m in orders.split(',').map(_order.firstMatch).nonNulls) 
                 Row(spacing: 8, children: [
-                  Expanded(child: Button('View order #${m[2]}', kind: Btn.soft, wide: true, onTap: () => context.open('/orders/${m[1]}'))),
+                  Expanded(child: Button('View order ${m[2]}', kind: Btn.soft, wide: true, onTap: () => context.open('/orders/${m[1]}'))),
                   Button('Receipt', kind: Btn.soft, icon: const Ico(TIcons.printer, size: 18), onTap: () => context.open('/receipts/order/${m[1]}')),
                 ]),
               const SizedBox(),

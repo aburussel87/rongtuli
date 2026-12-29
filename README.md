@@ -22,6 +22,7 @@ Tulio holds the buyer's payment until the work has arrived (hard copy) or change
 - **Digital works** have one owner. The original is encrypted on the artist's device before it is uploaded, so neither the server nor staff can open it; everyone else sees a smaller, watermarked copy. After payment the artist hands the ownership over and the buyer gets a new key. If the sale is refunded, the ownership goes back.
 - **Keys:** the artwork key is shown once and only its hash is stored. Each member also has one recovery key. If both are lost, nobody can open the file, including Tulio.
 - **Upload checks** are chosen in the admin panel under Artworks: automatic approval (the default), by an admin, or by AI with an admin as fallback. The AI check needs a detector server: set `AI_DETECTOR_URL` and `AI_DETECTOR_TOKEN` in `backend/.env`.
+- **Order numbers** are `T`, the day in Bangladesh (YYMMDD) and that day's serial number: `T2612290001` is the first order of December 29, 2026. The database counts them (`orders.code`).
 - **Receipts** are made as PDFs when someone asks for one and are never stored.
 - **Problems:** either side can open a case while the payment is held. Both add evidence and staff decide.
 - **Dealing outside Tulio:** chat, jobs and commissions warn when a text contains a phone number, email, payment word or outside link. Nothing is blocked. The rules are in `frontend/src/lib/off-platform.ts` and `rongtuli-app/lib/core/off_platform.dart`; change both.

@@ -100,7 +100,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> with Acting {
           {'Idempotency-Key': _payKey},
         );
       });
-      if (done && mounted) context.go('/checkout/success?orders=${[for (final o in paid!['orders'] as List) '${(o as Json)['id']}:${o['number']}'].join(',')}');
+      if (done && mounted) context.go('/checkout/success?orders=${[for (final o in paid!['orders'] as List) '${(o as Json)['id']}:${o['code']}'].join(',')}');
     });
   }
 

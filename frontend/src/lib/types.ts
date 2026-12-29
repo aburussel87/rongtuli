@@ -180,7 +180,8 @@ export type TransferStatus = 'WAITING' | 'OFFERED' | 'ACCEPTED' | 'CANCELLED' | 
 
 export interface Order {
   id: string;
-  number: number;
+  /** T2612290001: T, the day, that day's serial number. */
+  code: string;
   status: OrderStatus;
   subtotalCents: number;
   discountCents: number;

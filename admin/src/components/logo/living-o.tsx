@@ -9,7 +9,7 @@ function paint(at: number) {
 }
 
 /**
- * The loader's silk ribbon, closed into the letter o. Each hair is an oval, tilted a little more than the last:
+ * A ribbon of silk, closed into the letter o. Each hair is an oval, tilted a little more than the last:
  * together they weave over each other like a twisted ribbon, and stay centred while it turns.
  * Only turned by CSS, which costs next to nothing. As big as an o of the text around it.
  */

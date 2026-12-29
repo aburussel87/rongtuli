@@ -70,7 +70,7 @@ export function StudioOrders() {
                 <tr key={o.id} className="cursor-pointer hover:bg-surface-2/50" onClick={() => router.push(`/studio/orders/${o.id}`)}>
                   <td className="main">
                     <Link href={`/studio/orders/${o.id}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>
-                      #{o.number} · {o.items[0]?.artworkTitle}
+                      {o.code} · {o.items[0]?.artworkTitle}
                     </Link>
                     <span className="block text-xs font-normal text-muted">
                       {o.items[0]?.listingName}

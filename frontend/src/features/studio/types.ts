@@ -10,7 +10,7 @@ export interface StudioSummary {
   profileViews30d: number;
   recentOrders: {
     id: string;
-    number: number;
+    code: string;
     status: OrderStatus;
     totalCents: number;
     createdAt: string;

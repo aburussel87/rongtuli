@@ -13,7 +13,7 @@ interface Row {
   reason: string;
   createdAt: string;
   openedBy: { username: string } | null;
-  order: { number: number; totalCents: number } | null;
+  order: { code: string; totalCents: number } | null;
   commission: { number: number; title: string; quoteCents: number | null } | null;
 }
 
@@ -50,7 +50,7 @@ export default function DisputesPage() {
                 <tr key={d.id} className="cursor-pointer hover:bg-surface-2/50" onClick={() => router.push(`/disputes/${d.id}`)}>
                   <td className="main">
                     <Link href={`/disputes/${d.id}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>
-                      {d.order ? `Order #${d.order.number}` : d.commission ? `Commission #${d.commission.number}: ${d.commission.title}` : 'Case'}
+                      {d.order ? `Order ${d.order.code}` : d.commission ? `Commission #${d.commission.number}: ${d.commission.title}` : 'Case'}
                     </Link>
                     <span className="block truncate text-xs font-normal text-muted">{d.reason}</span>
                   </td>

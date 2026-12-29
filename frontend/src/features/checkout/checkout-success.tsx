@@ -7,7 +7,7 @@ export function CheckoutSuccess() {
   const orders = (useSearchParams().get('orders') ?? '')
     .split(',')
     .map((s) => s.split(':'))
-    .filter(([id, n]) => /^[0-9a-f-]{36}$/i.test(id ?? '') && /^\d+$/.test(n ?? ''));
+    .filter(([id, n]) => /^[0-9a-f-]{36}$/i.test(id ?? '') && /^T?\d+$/.test(n ?? ''));
   return (
     <div className="card mx-auto mt-6 max-w-lg p-8 text-center">
       <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-good-soft text-good">
@@ -19,7 +19,7 @@ export function CheckoutSuccess() {
         {orders.map(([id, n]) => (
           <li key={id} className="flex gap-2">
             <Link href={`/orders/${id}`} className="btn btn-soft min-w-0 flex-1">
-              View order #{n}
+              View order {n}
             </Link>
             <Link href={`/receipts/order/${id}`} className="btn btn-soft">
               <Printer size={18} /> Receipt

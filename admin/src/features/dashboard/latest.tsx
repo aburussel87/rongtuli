@@ -43,7 +43,7 @@ export const LatestOrders = ({ orders }: { orders: Dashboard['recentOrders'] }) 
         <Link href={`/orders/${o.id}`} className={row}>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">
-              #{o.number} · {o.items[0]?.artworkTitle}
+              {o.code} · {o.items[0]?.artworkTitle}
             </span>
             <span className="block truncate text-xs text-muted">
               @{o.buyer?.username ?? '—'} → @{o.seller?.username ?? '—'} · {timeAgo(o.createdAt)}

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Download, Printer } from '@/components/icons';
 import { BackLink, ErrorBox, PageLoader } from '@/components/ui';
 import { get } from '@/lib/api';
+import { Invoice, printInvoice } from './invoice';
 import { ReceiptPaper } from './receipt-paper';
 import { ReceiptPrinter } from './receipt-printer';
 import type { Receipt, ReceiptKind } from './types';
@@ -25,10 +26,11 @@ export function ReceiptView({ kind, id }: { kind: ReceiptKind; id: string }) {
         <a href={`/api${path}/pdf`} className="btn btn-primary">
           <Download size={18} /> Save as PDF
         </a>
-        <button className="btn btn-soft" onClick={() => window.print()}>
+        <button className="btn btn-soft" onClick={() => void printInvoice()}>
           <Printer size={18} /> Print
         </button>
       </div>
+      <Invoice r={q.data} />
     </div>
   );
 }

@@ -74,13 +74,16 @@ export class OrdersService {
   }
 
   private filters(q: OrdersQueryDto): Prisma.OrderWhereInput {
-    const n = q.q ? Number(q.q.replace(/^#/, '')) : NaN;
+    const code = q.q?.replace(/^#/, '').toUpperCase() ?? '';
+    // The short numbers from before, which are still in older notices and emails.
+    const n = /^\d{1,9}$/.test(code) ? Number(code) : null;
     return {
       ...(q.status ? { status: q.status } : {}),
       ...(q.q
         ? {
             OR: [
-              ...(Number.isInteger(n) ? [{ number: n }] : []),
+              ...(n === null ? [] : [{ number: n }]),
+              ...(/^T?\d{4,}$/.test(code) ? [{ code: { contains: code } }] : []),
               { items: { some: { artworkTitle: { contains: q.q, mode: 'insensitive' as const } } } },
               { contactEmail: { contains: q.q, mode: 'insensitive' as const } },
             ],
@@ -133,7 +136,7 @@ export class OrdersService {
       data: { status: 'SHIPPED', shippedAt: new Date(), carrier: dto.carrier, trackingNumber: dto.trackingNumber },
     });
     await this.realtime.notify(order.buyerId, {
-      text: `Order #${order.number} has shipped (${dto.carrier} ${dto.trackingNumber})`,
+      text: `Order ${order.code} has shipped (${dto.carrier} ${dto.trackingNumber})`,
       link: `/orders/${order.id}`,
       topic: 'orders',
     }, user.id);
@@ -157,7 +160,7 @@ export class OrdersService {
     if (res.count !== 1) throw new ConflictException('This order is not awaiting delivery');
     const { autoConfirmDays } = await this.pricing.get();
     await this.realtime.notify(order.buyerId, {
-      text: `Order #${order.number} is marked as delivered. Confirm that you have it, or tell us about a problem within ${autoConfirmDays} days.`,
+      text: `Order ${order.code} is marked as delivered. Confirm that you have it, or tell us about a problem within ${autoConfirmDays} days.`,
       link: `/orders/${order.id}`,
       topic: 'orders',
     }, user?.id);
@@ -175,7 +178,7 @@ export class OrdersService {
     if (await this.prisma.ownershipTransfer.count({ where: { orderId: id, status: { not: 'ACCEPTED' } } })) throw new ConflictException('Accept the ownership first');
     await this.complete(id);
     await this.realtime.notify(order.sellerId, {
-      text: `${user.displayName} confirmed order #${order.number}. Your payment is released.`,
+      text: `${user.displayName} confirmed order ${order.code}. Your payment is released.`,
       link: `/studio/orders/${order.id}`,
       topic: 'orders',
     }, user.id);
@@ -187,14 +190,14 @@ export class OrdersService {
     const { autoConfirmDays } = await this.pricing.get();
     const due = await this.prisma.order.findMany({
       where: { status: 'DELIVERED', deliveredAt: { lt: new Date(Date.now() - autoConfirmDays * DAY) }, disputes: { none: { status: 'OPEN' } } },
-      select: { id: true, number: true, buyerId: true, sellerId: true },
+      select: { id: true, code: true, buyerId: true, sellerId: true },
     });
     let done = 0;
     for (const o of due) {
       // A case opened this very moment wins; the order is looked at again next time.
       if (!(await this.complete(o.id).then(() => true, () => false))) continue;
       done++;
-      const text = `Order #${o.number} was confirmed automatically, ${autoConfirmDays} days after delivery.`;
+      const text = `Order ${o.code} was confirmed automatically, ${autoConfirmDays} days after delivery.`;
       await this.realtime.notify(o.buyerId, { text, link: `/orders/${o.id}`, topic: 'orders' });
       await this.realtime.notify(o.sellerId, { text: `${text} Your payment is released.`, link: `/studio/orders/${o.id}`, topic: 'orders' });
     }
@@ -231,7 +234,7 @@ export class OrdersService {
     await this.assertNoOpenCase(id);
     await this.refundOrder(order, order.totalCents, 'CANCELLED', reason ?? 'Cancelled by the seller');
     await this.realtime.notify(order.buyerId, {
-      text: `Order #${order.number} was cancelled by the artist and fully refunded.`,
+      text: `Order ${order.code} was cancelled by the artist and fully refunded.`,
       link: `/orders/${order.id}`,
       topic: 'orders',
     }, user.id);
@@ -287,7 +290,7 @@ export class OrdersService {
       },
     });
     await this.realtime.notify(order.sellerId, {
-      text: `${user.displayName} left a ${dto.rating}★ review on order #${order.number}`,
+      text: `${user.displayName} left a ${dto.rating}★ review on order ${order.code}`,
       link: `/studio`,
       push: 'social',
     }, user.id);
@@ -316,11 +319,11 @@ export class OrdersService {
     const status = order.shippedAt ? 'REFUNDED' : 'CANCELLED';
     await this.refundOrder(order, order.totalCents, status, reason);
     await this.realtime.notify(order.buyerId, {
-      text: `Order #${order.number} was refunded by Tulio support.`,
+      text: `Order ${order.code} was refunded by Tulio support.`,
       link: `/orders/${order.id}`,
     });
     await this.realtime.notify(order.sellerId, {
-      text: `Order #${order.number} was refunded by Tulio support.`,
+      text: `Order ${order.code} was refunded by Tulio support.`,
       link: `/studio/orders/${order.id}`,
     });
     return this.get(user, id);

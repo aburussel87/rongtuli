@@ -2,3 +2,25 @@
 /* Loaders appear after a moment, so a quick load doesn't flash one. */
 @keyframes loader-in { from { opacity: 0; } }
 .loader-in { animation: loader-in 0.25s ease-out 0.15s both; }
+
+/* The ring. --pen: how thick its line is. */
+@keyframes ring-turn { to { transform: rotate(1turn); } }
+.ring-track { --pen: 2px; position: relative; display: block; width: 100%; height: 100%; }
+.ring-track::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: var(--pen) solid currentColor; opacity: 0.15;
+}
+.ring-turn {
+  position: absolute; inset: 0; border-radius: 50%;
+  /* The round front end of the line, then the line fading out behind it. */
+  background:
+    radial-gradient(circle at 50% calc(var(--pen) / 2), currentColor calc(var(--pen) / 2 - 0.25px), transparent calc(var(--pen) / 2 + 0.25px)),
+    conic-gradient(transparent 25%, currentColor);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--pen) - 0.5px), #000 calc(100% - var(--pen)));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--pen) - 0.5px), #000 calc(100% - var(--pen)));
+  animation: ring-turn 1s linear infinite;
+}
+/* Less motion: slower, but never still. A ring that stands still looks stuck. */
+@media (prefers-reduced-motion: reduce) {
+  .ring-turn { animation-duration: 3s !important; animation-iteration-count: infinite !important; }
+}

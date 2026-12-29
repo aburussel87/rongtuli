@@ -25,7 +25,7 @@ export function DisputeView({ id }: { id: string }) {
   const d = q.data;
   const o = OUTCOME[d.status];
   const about = d.order
-    ? { href: `${d.order.seller?.id === me?.id ? '/studio' : ''}/orders/${d.order.id}`, label: `Order #${d.order.number}` }
+    ? { href: `${d.order.seller?.id === me?.id ? '/studio' : ''}/orders/${d.order.id}`, label: `Order ${d.order.code}` }
     : d.commission
       ? { href: `/commissions/${d.commission.id}`, label: `Commission #${d.commission.number}: ${d.commission.title}` }
       : null;

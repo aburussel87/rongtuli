@@ -12,7 +12,7 @@ export function CaseAbout({ c }: { c: StaffCase }) {
   const { order: o, commission: k } = c;
   return (
     <section className="card space-y-4 p-5 text-sm">
-      <h2 className="font-bold">{o ? `Order #${o.number}` : k ? k.title : 'Deleted'}</h2>
+      <h2 className="font-bold">{o ? `Order ${o.code}` : k ? k.title : 'Deleted'}</h2>
       <Facts
         rows={[
           ['Buyer', <PersonLink key="b" person={(o ?? k)?.buyer ?? null} />],

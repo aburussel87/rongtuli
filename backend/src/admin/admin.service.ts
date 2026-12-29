@@ -78,6 +78,7 @@ export class AdminService {
         take: 6,
         select: {
           id: true,
+          code: true,
           number: true,
           status: true,
           totalCents: true,

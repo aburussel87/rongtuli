@@ -24,7 +24,7 @@ export class PayoutsService {
     if (exists) return;
     // Discount codes are platform promotions: the seller is paid on the full price.
     const net = order.subtotalCents - order.platformFeeCents + order.shippingCents;
-    await this.add(tx, order.sellerId, { orderId: order.id }, Math.max(0, net - refundCents), order.platformFeeCents, `Order #${order.number}`);
+    await this.add(tx, order.sellerId, { orderId: order.id }, Math.max(0, net - refundCents), order.platformFeeCents, `Order ${order.code}`);
   }
 
   /** The artist's payment for a commission both sides confirmed. Older commissions already paid out a share at the sketch. */

@@ -34,7 +34,7 @@ class OrderPage extends ConsumerWidget {
 
   Widget _order(BuildContext context, WidgetRef ref, Order o) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         BackLink(selling ? 'Orders' : 'My orders', to: selling ? '/studio/orders' : '/orders'),
-        TitleRow(title: 'Order #${o.number}', under: Text('Placed ${dateText(o.createdAt)}', style: context.text(14, colour: context.c.muted)), state: orderPill(o, selling: selling)),
+        TitleRow(title: 'Order ${o.code}', under: Text('Placed ${dateText(o.createdAt)}', style: context.text(14, colour: context.c.muted)), state: orderPill(o, selling: selling)),
         if (o.isPhysical) _Progress(o.status),
         const SizedBox(height: 24),
         TwoColumns(

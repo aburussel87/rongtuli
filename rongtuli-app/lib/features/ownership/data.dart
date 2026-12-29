@@ -15,7 +15,7 @@ class Transfer {
         title = (j['artwork'] as Json)['title'] as String,
         commissioned = (j['artwork'] as Json)['slug'] == null,
         orderId = (j['order'] as Json)['id'] as String,
-        orderNumber = (j['order'] as Json)['number'] as int,
+        orderCode = (j['order'] as Json)['code'] as String,
         to = maybe(j['to'], authorOf),
         toKeys = maybe(j['toKeys'], (k) => (x: k['publicX'] as String, ed: k['publicEd'] as String)),
         sendAgain = j['sendAgain'] as bool,
@@ -24,7 +24,9 @@ class Transfer {
         offer = maybe(j['offer'], offerFrom);
 
   final String id, originalId, artworkId, title, orderId;
-  final int orderNumber;
+
+  /// "T2612290001", or "#18" for a commission.
+  final String orderCode;
 
   /// It was made in a commission: `orderId` and `artworkId` are the commission's.
   final bool commissioned;
@@ -56,7 +58,7 @@ class OwnershipRequest {
         available = j['available'] as bool,
         priceCents = j['priceCents'] as int?,
         listingId = j['listingId'] as String?,
-        order = maybe(j['order'], (o) => (id: o['id'] as String, number: o['number'] as int));
+        order = maybe(j['order'], (o) => (id: o['id'] as String, code: o['code'] as String));
 
   /// OPEN, PRICED, DECLINED, WITHDRAWN or PAID.
   final String status, buyer, slug, title;
@@ -69,7 +71,7 @@ class OwnershipRequest {
 
   /// What the buyer pays for; null when it can't be bought.
   final String? listingId;
-  final ({String id, int number})? order;
+  final ({String id, String code})? order;
 
   bool get isOpen => status == 'OPEN' || status == 'PRICED';
 }

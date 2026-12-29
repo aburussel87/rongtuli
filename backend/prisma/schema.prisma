@@ -613,10 +613,20 @@ model DiscountCode {
   @@map("discount_codes")
 }
 
+/// How many orders a day has so far, for the numbers of its orders.
+model OrderDay {
+  day  DateTime @id @db.Date
+  last Int
+
+  @@map("order_days")
+}
+
 model Order {
   id         String      @id @default(uuid()) @db.Uuid
-  // Human-facing order number (#2208).
+  /// From before `code`. Installed apps still read it.
   number     Int         @unique @default(autoincrement())
+  /// The number people see: T, the day in Bangladesh, that day's serial number (T2612290001). The database counts.
+  code       String      @unique @default(dbgenerated("next_order_code()")) @db.VarChar(16)
   // One checkout with items from several artists makes one order per seller, grouped here.
   checkoutId String      @map("checkout_id") @db.Uuid
   buyerId    String?     @map("buyer_id") @db.Uuid

@@ -48,7 +48,7 @@ export function useCheckout() {
   const [payKey] = useState(() => crypto.randomUUID());
   const pay = useMutation({
     mutationFn: () =>
-      api<{ orders: { id: string; number: number }[] }>('/checkout', {
+      api<{ orders: { id: string; code: string }[] }>('/checkout', {
         method: 'POST',
         headers: { 'Idempotency-Key': payKey },
         body: {
@@ -64,7 +64,7 @@ export function useCheckout() {
       void qc.invalidateQueries({ queryKey: ['cart'] });
       void qc.invalidateQueries({ queryKey: ['counts'] });
       void qc.invalidateQueries({ queryKey: ['orders'] });
-      router.replace(`/checkout/success?orders=${r.orders.map((o) => `${o.id}:${o.number}`).join(',')}`);
+      router.replace(`/checkout/success?orders=${r.orders.map((o) => `${o.id}:${o.code}`).join(',')}`);
     },
   });
 

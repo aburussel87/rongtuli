@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'loader_picture.dart';
+import '../../core/theme/theme.dart';
+import 'ring.dart';
 import 'spinner.dart';
 
 export 'spinner.dart';
 
 /// Every loading state of the app comes from this folder:
-///   loader_picture.dart  the animated picture      spinner.dart  the small one for buttons
+///   ring.dart  the turning ring      spinner.dart  the small one for buttons
 class Loader extends StatelessWidget {
   const Loader({super.key, this.small = false, this.label = 'Loading'});
   final bool small;
@@ -19,7 +20,7 @@ class Loader extends StatelessWidget {
           tween: Tween<double>(begin: 0, end: 1),
           duration: const Duration(milliseconds: 250),
           builder: (_, v, child) => Opacity(opacity: v, child: child),
-          child: SizedBox.square(dimension: small ? 64 : 144, child: const LoaderPicture()),
+          child: Ring(size: small ? 28 : 44, colour: context.c.primaryText),
         ),
       );
 }
@@ -38,7 +39,7 @@ class SectionLoader extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Center(child: Loader(small: true, label: label)));
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Loader(small: true, label: label)));
 }
 
 /// A button's content: shows the spinner while its action runs.

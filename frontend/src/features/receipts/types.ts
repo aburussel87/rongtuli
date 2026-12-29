@@ -14,6 +14,11 @@ export interface Receipt {
   facts: { label: string; value: string }[];
   status: string;
   test: boolean;
+  printed: {
+    title: string;
+    people: { role: string; lines: string[] }[];
+    lines: { text: string; note: string | null; quantity: number; unit: string | null; amount: string | null }[];
+  };
 }
 
 export interface ReceiptRow {

@@ -44,7 +44,7 @@ class OrdersPage extends ConsumerWidget {
     final shown = o.items.take(wide ? 3 : 1).toList();
     final pill = orderPill(o, selling: false);
     return Tap(
-      label: 'Order ${o.number}: ${o.title}',
+      label: 'Order ${o.code}: ${o.title}',
       radius: cardRadius,
       onTap: () => context.open('/orders/${o.id}'),
       child: TulioCard(
@@ -54,7 +54,7 @@ class OrdersPage extends ConsumerWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(o.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(16, weight: 700)),
-              Text('#${o.number} · ${o.seller?.displayName ?? 'Artist'} · ${dateText(o.createdAt)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(14, colour: c.muted)),
+              Text('${o.code} · ${o.seller?.displayName ?? 'Artist'} · ${dateText(o.createdAt)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(14, colour: c.muted)),
               if (!wide) Padding(padding: const EdgeInsets.only(top: 6), child: Row(spacing: 10, children: [pill, Text(money(o.totalCents), style: context.text(14, weight: 600))])),
             ]),
           ),

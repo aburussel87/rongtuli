@@ -53,7 +53,7 @@ export interface CheckoutResult {
   checkoutId: string;
   paymentMode: string;
   totalCents: number;
-  orders: { id: string; number: number; status: string; totalCents: number }[];
+  orders: { id: string; number: number; code: string; status: string; totalCents: number }[];
   /** True when this answer is a repeat of an earlier, already-paid checkout. */
   replayed?: boolean;
 }
@@ -170,7 +170,7 @@ export class CheckoutService {
     const orders = await this.prisma.order.findMany({
       where: { checkoutId, buyerId },
       orderBy: { number: 'asc' },
-      select: { id: true, number: true, status: true, totalCents: true },
+      select: { id: true, number: true, code: true, status: true, totalCents: true },
     });
     if (!orders.length) return null;
     return { checkoutId, paymentMode: this.payments.mode, totalCents: orders.reduce((n, o) => n + o.totalCents, 0), orders, replayed: true };
@@ -280,7 +280,7 @@ export class CheckoutService {
         {
           text: order.locked
             ? `“${order.title}” is sold and paid (${formatMoney(order.totalCents)}, held by Tulio). Hand over its ownership now.`
-            : `New order #${order.number}: ${order.title} (${formatMoney(order.totalCents)})`,
+            : `New order ${order.code}: ${order.title} (${formatMoney(order.totalCents)})`,
           link: `/studio/orders/${order.id}`,
           topic: 'orders',
         },
@@ -296,7 +296,7 @@ export class CheckoutService {
       checkoutId,
       paymentMode: this.payments.mode,
       totalCents: priced.totalCents,
-      orders: orders.map((o) => ({ id: o.id, number: o.number, status: o.status, totalCents: o.totalCents })),
+      orders: orders.map((o) => ({ id: o.id, number: o.number, code: o.code, status: o.status, totalCents: o.totalCents })),
     };
   }
 

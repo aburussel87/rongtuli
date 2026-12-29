@@ -71,7 +71,7 @@ export function HandOver({ artwork, username = '', onClose }: { artwork: { id: s
               <div className="min-w-0">
                 <p className="truncate font-bold">{t.to?.displayName}</p>
                 <p className="truncate text-sm text-ink-2">
-                  @{t.to?.username} · paid, {t.artwork.slug ? 'order' : 'commission'} #{t.order.number}
+                  @{t.to?.username} · paid, {t.artwork.slug ? 'order' : 'commission'} {t.order.code}
                 </p>
               </div>
             </div>

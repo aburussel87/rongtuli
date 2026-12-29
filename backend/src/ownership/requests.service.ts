@@ -15,7 +15,7 @@ const include = {
   buyer: person,
   owner: person,
   listing,
-  order: { select: { id: true, number: true } },
+  order: { select: { id: true, number: true, code: true } },
   message: { select: { conversationId: true } },
   artwork: {
     select: {

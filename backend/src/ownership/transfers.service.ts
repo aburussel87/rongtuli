@@ -121,7 +121,7 @@ export class TransfersService {
       status: t.status,
       originalId: original.id,
       artwork: sale.work,
-      order: { id: sale.id, number: sale.number },
+      order: { id: sale.id, number: sale.number, code: sale.code },
       from: t.from,
       to: t.to,
       /** Where the seller seals it to. Null until the buyer has account keys. */

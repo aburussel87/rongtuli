@@ -42,7 +42,7 @@ class DisputePage extends ConsumerWidget {
     final (label, tone, text) = _outcomes[d.status]!;
     final open = d.status == 'OPEN';
     final (String, String)? about = switch (d) {
-      Dispute(order: final o?) => ('Order #${o.number}', '${o.sellerId == me ? '/studio' : ''}/orders/${o.id}'),
+      Dispute(order: final o?) => ('Order ${o.code}', '${o.sellerId == me ? '/studio' : ''}/orders/${o.id}'),
       Dispute(commission: final o?) => ('Commission #${o.number}: ${o.title}', '/commissions/${o.id}'),
       _ => null,
     };

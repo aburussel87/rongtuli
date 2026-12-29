@@ -91,7 +91,7 @@ export function RequestCard({ id }: { id: string }) {
         )}
         {r.order && (
           <Link href={r.side === 'owner' ? `/studio/orders/${r.order.id}` : `/orders/${r.order.id}`} className="btn btn-soft btn-sm">
-            Order #{r.order.number}
+            Order {r.order.code}
           </Link>
         )}
       </div>

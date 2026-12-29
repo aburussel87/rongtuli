@@ -90,7 +90,7 @@ class _HandOverState extends ConsumerState<_HandOver> with Acting {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(to?.displayName ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(16, weight: 700)),
-              Text('@${to?.username} · paid, ${t.commissioned ? 'commission' : 'order'} #${t.orderNumber}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(14, colour: c.ink2)),
+              Text('@${to?.username} · paid, ${t.commissioned ? 'commission' : 'order'} ${t.orderCode}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text(14, colour: c.ink2)),
             ]),
           ),
         ]),

@@ -7,6 +7,7 @@ import { paginate } from '../common/utils/pagination';
 import { PrismaService } from '../database/prisma.service';
 import { linkOf } from '../ownership/signed';
 import { PaymentsService } from '../payments/payments.service';
+import { printedOf, type Extra } from './printed';
 import type { Receipt, ReceiptKind } from './receipt';
 
 const person = { select: { id: true, username: true, displayName: true } } as const;
@@ -15,6 +16,8 @@ type Person = { username: string; displayName: string } | null;
 const TULIO = { role: 'Paid to', name: 'Tulio', username: null };
 const party = (role: string, p: Person) => ({ role, name: p?.displayName ?? 'A former member', username: p?.username ?? null });
 const time = (d: Date) => `${d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' })}, Bangladesh time`;
+const addressOf = (o: { shipName: string | null; shipStreet: string | null; shipCity: string | null; shipPostcode: string | null; shipCountry: string | null }) =>
+  o.shipName ? [o.shipName, o.shipStreet, [o.shipCity, o.shipPostcode].filter(Boolean).join(' '), o.shipCountry].filter((l): l is string => !!l) : null;
 /** A long hash in groups, so two people can compare it. */
 const grouped = (hash: string) => (hash.slice(0, 32).match(/.{4}/g) ?? []).join(' ');
 const extra = (label: string, cents: number, sign = '') => (cents ? [{ label, amount: `${sign}${formatMoney(cents)}` }] : []);
@@ -28,7 +31,7 @@ const ORDER_MONEY: Record<OrderStatus, string> = {
   REFUNDED: 'Refunded.',
 };
 
-type Facts = Omit<Receipt, 'kind' | 'id' | 'madeAt' | 'test' | 'at'> & { at: Date };
+type Facts = Omit<Receipt, 'kind' | 'id' | 'madeAt' | 'test' | 'at' | 'printed'> & { at: Date; extra?: Extra };
 interface Row {
   kind: ReceiptKind;
   id: string;
@@ -52,7 +55,7 @@ export class ReceiptsService {
   /** Everything someone paid, sold, received or handed over, newest first. */
   async mine(user: AuthUser, page: number, limit: number) {
     const all = Prisma.sql`
-      SELECT 'order' AS kind, o.id, 'Order #' || o.number AS title, CASE WHEN o.buyer_id = ${user.id}::uuid THEN o.total_cents ELSE o.subtotal_cents - o.platform_fee_cents + o.shipping_cents END AS amount,
+      SELECT 'order' AS kind, o.id, 'Order ' || o.code AS title, CASE WHEN o.buyer_id = ${user.id}::uuid THEN o.total_cents ELSE o.subtotal_cents - o.platform_fee_cents + o.shipping_cents END AS amount,
         COALESCE(o.buyer_id <> ${user.id}::uuid, true) AS incoming, o.created_at AS at
       FROM orders o WHERE o.buyer_id = ${user.id}::uuid OR o.seller_id = ${user.id}::uuid
       UNION ALL
@@ -82,9 +85,10 @@ export class ReceiptsService {
   }
 
   async get(user: AuthUser, kind: ReceiptKind, id: string): Promise<Receipt> {
-    const facts = await this[kind](user, id);
-    if (!facts) throw new NotFoundException('There is no receipt here');
-    return { ...facts, kind, id, at: time(facts.at), madeAt: time(new Date()), test: this.payments.mode === 'test' };
+    const found = await this[kind](user, id);
+    if (!found) throw new NotFoundException('There is no receipt here');
+    const { extra: more, ...facts } = found;
+    return { ...facts, printed: printedOf(facts, more), kind, id, at: time(facts.at), madeAt: time(new Date()), test: this.payments.mode === 'test' };
   }
 
   private async order(user: AuthUser, id: string): Promise<Facts | null> {
@@ -93,7 +97,7 @@ export class ReceiptsService {
     const selling = o.sellerId === user.id;
     return {
       title: selling ? 'Sale receipt' : 'Payment receipt',
-      number: `Order #${o.number}`,
+      number: `Order ${o.code}`,
       at: o.createdAt,
       people: [party('Paid by', o.buyer), party('Seller', o.seller)],
       lines: o.items.map((i) => ({ text: i.artworkTitle, note: `${i.listingName}${i.quantity > 1 ? ` × ${i.quantity}` : ''}`, amount: formatMoney(i.unitPriceCents * i.quantity) })),
@@ -112,6 +116,7 @@ export class ReceiptsService {
             ...extra('Refunded', o.refundCents ?? 0),
           ],
       facts: this.paymentFacts(o.paymentRef),
+      extra: { shipTo: addressOf(o), lines: o.items.map((i) => ({ note: i.listingName, quantity: i.quantity, unit: formatMoney(i.unitPriceCents) })) },
       status: ORDER_MONEY[o.status],
     };
   }
@@ -131,6 +136,7 @@ export class ReceiptsService {
         ? [...extra('Fees', fee, '−'), { label: 'You earn', amount: formatMoney(c.paidCents - fee), strong: true }, ...extra('Refunded to the buyer', c.refundCents ?? 0)]
         : [...extra('Fees', c.buyerFeeCents), { label: 'Total paid', amount: formatMoney(c.paidCents + c.buyerFeeCents), strong: true }, ...extra('Refunded', c.refundCents ?? 0)],
       facts: this.paymentFacts(c.paymentRef),
+      extra: { shipTo: addressOf(c) },
       status: c.status === 'CANCELLED' ? (c.incompleteAt ? 'Not finished in time. Refunded.' : 'Cancelled.') : c.status === 'COMPLETED' ? 'Paid and released to the artist.' : 'Paid. Tulio holds the money until the buyer confirms.',
     };
   }
@@ -158,7 +164,7 @@ export class ReceiptsService {
   private async transfer(user: AuthUser, id: string): Promise<Facts | null> {
     const t = await this.prisma.ownershipTransfer.findUnique({
       where: { id },
-      include: { from: person, to: person, order: { select: { number: true } }, commission: { select: { number: true, title: true, artist: person } }, original: { select: { fileHash: true, records: { orderBy: { number: 'asc' } }, artwork: { select: { title: true, artist: person } } } } },
+      include: { from: person, to: person, order: { select: { code: true } }, commission: { select: { number: true, title: true, artist: person } }, original: { select: { fileHash: true, records: { orderBy: { number: 'asc' } }, artwork: { select: { title: true, artist: person } } } } },
     });
     if (!t?.acceptedAt || !this.allowed(user, t.toId, t.fromId, 'orders')) return null;
     const { records, fileHash } = t.original;
@@ -172,7 +178,7 @@ export class ReceiptsService {
       lines: [{ text: work.title, note: 'Digital original, 1 of 1', amount: null }],
       totals: [],
       facts: [
-        { label: 'Paid with', value: t.order ? `Order #${t.order.number}` : `Commission #${t.commission!.number}` },
+        { label: 'Paid with', value: t.order ? `Order ${t.order.code}` : `Commission #${t.commission!.number}` },
         { label: 'Signed by', value: 'Both sides, on their own devices' },
         { label: 'Fingerprint of the original', value: grouped(fileHash) },
         ...(record ? [{ label: 'Fingerprint of this transfer', value: grouped(linkOf(record)) }] : []),

@@ -42,7 +42,7 @@ export function OrderList() {
                   {o.items.length > 1 ? ` + ${o.items.length - 1} more` : ''}
                 </p>
                 <p className="truncate text-sm text-muted">
-                  #{o.number} · {o.seller?.displayName ?? 'Artist'} · {date(o.createdAt)}
+                  {o.code} · {o.seller?.displayName ?? 'Artist'} · {date(o.createdAt)}
                 </p>
                 <p className="text-sm font-semibold sm:hidden">{money(o.totalCents)}</p>
               </div>

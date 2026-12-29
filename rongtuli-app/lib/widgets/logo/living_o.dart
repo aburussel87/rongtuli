@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/colour.dart';
 import '../../core/theme/theme.dart';
 
-/// The loader's silk ribbon, closed into the letter o. Each hair is an oval, tilted a little more than
+/// A ribbon of silk, closed into the letter o. Each hair is an oval, tilted a little more than
 /// the last: together they weave over each other like a twisted ribbon, and stay centred while it turns.
 class LivingO extends StatefulWidget {
   const LivingO({super.key, required this.size});

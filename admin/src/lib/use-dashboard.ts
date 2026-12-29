@@ -24,7 +24,7 @@ export interface Dashboard {
   recentReports: { id: string; targetLabel: string; reason: string; createdAt: string }[];
   recentOrders: {
     id: string;
-    number: number;
+    code: string;
     status: string;
     totalCents: number;
     createdAt: string;

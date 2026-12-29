@@ -40,7 +40,7 @@ export function OrderView({ id, as }: { id: string; as: 'buyer' | 'seller' }) {
       <BackLink href={as === 'buyer' ? '/orders' : '/studio/orders'}>{as === 'buyer' ? 'My orders' : 'Orders'}</BackLink>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="h1">Order #{o.number}</h1>
+          <h1 className="h1">Order {o.code}</h1>
           <p className="mt-1 text-sm text-muted">Placed {date(o.createdAt)}</p>
         </div>
         <span className={`pill ${ORDER_TONE[o.status]}`}>{orderStatus(o, as)}</span>

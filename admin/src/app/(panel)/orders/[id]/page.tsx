@@ -20,7 +20,7 @@ interface Person {
 }
 interface Order {
   id: string;
-  number: number;
+  code: string;
   status: string;
   subtotalCents: number;
   discountCents: number;
@@ -76,7 +76,7 @@ export default function AdminOrderPage() {
   return (
     <div>
       <BackLink href="/orders">Orders</BackLink>
-      <PageHeader title={`Order #${o.number}`} note={`Placed ${dateTime(o.createdAt)}`} action={<StatusPill status={o.status} label={orderStatus(o)} />} />
+      <PageHeader title={`Order ${o.code}`} note={`Placed ${dateTime(o.createdAt)}`} action={<StatusPill status={o.status} label={orderStatus(o)} />} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <section className="card p-5">

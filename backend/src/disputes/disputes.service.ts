@@ -82,7 +82,7 @@ export class DisputesService {
     const o = await tx.order.findUnique({ where: { id } });
     if (!o || (o.buyerId !== user.id && o.sellerId !== user.id)) throw new NotFoundException('Order not found');
     if (!HELD.includes(o.status)) throw new BadRequestException('A case can only be opened before the payment is released');
-    return { parties: [o.buyerId, o.sellerId], label: `order #${o.number}` };
+    return { parties: [o.buyerId, o.sellerId], label: `order ${o.code}` };
   }
 
   private async lockCommission(user: AuthUser, id: string, tx: Prisma.TransactionClient) {
@@ -176,7 +176,7 @@ export class DisputesService {
       },
       orderBy: { createdAt: 'desc' },
       take: 50,
-      include: { order: { select: { number: true } }, commission: { select: { number: true, title: true } } },
+      include: { order: { select: { number: true, code: true } }, commission: { select: { number: true, title: true } } },
     });
   }
 

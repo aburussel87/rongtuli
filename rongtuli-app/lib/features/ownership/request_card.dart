@@ -89,7 +89,7 @@ class _RequestCardState extends ConsumerState<RequestCard> with Acting {
             r.mine
                 ? Button('Take back', small: true, kind: Btn.ghost, busy: doing('withdraw'), onTap: () => _answer('withdraw'))
                 : Button('Say no', small: true, kind: Btn.ghost, busy: doing('decline'), onTap: () => _answer('decline')),
-          if (r.order case final o?) Button('Order #${o.number}', small: true, kind: Btn.soft, onTap: () => context.open(r.mine ? '/orders/${o.id}' : '/studio/orders/${o.id}')),
+          if (r.order case final o?) Button('Order ${o.code}', small: true, kind: Btn.soft, onTap: () => context.open(r.mine ? '/orders/${o.id}' : '/studio/orders/${o.id}')),
         ]),
       ]),
     );

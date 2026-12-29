@@ -24,12 +24,6 @@ final broad = [
     Bristle(pull: const [0.045, 0.055, 0.066, 0.078, 0.09][i], drag: 0.86 - i * 0.01, width: width, side: (i - 2) * 14, paint: i.toDouble()),
 ];
 
-/// Many fine hairs across a band this wide, their paints melting into each other.
-List<Bristle> silk(int hairs, double band) => [
-      for (var i = 0; i < hairs; i++)
-        if (i / (hairs - 1) case final at) Bristle(pull: 0.075 + at * 0.02, drag: 0.84, width: band / hairs * 1.9, side: (at - 0.5) * band, paint: at * 4),
-    ];
-
 typedef Hand = Offset Function(double now, Size size);
 
 class _Hair {

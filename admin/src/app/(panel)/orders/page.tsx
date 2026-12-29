@@ -9,7 +9,7 @@ import { date, money, orderStatus } from '@/lib/format';
 
 interface OrderRow {
   id: string;
-  number: number;
+  code: string;
   status: string;
   totalCents: number;
   createdAt: string;
@@ -60,7 +60,7 @@ export default function OrdersPage() {
                 <tr key={o.id} className="cursor-pointer hover:bg-surface-2/50" onClick={() => router.push(`/orders/${o.id}`)}>
                   <td className="main">
                     <Link href={`/orders/${o.id}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>
-                      #{o.number} · {o.items[0]?.artworkTitle}
+                      {o.code} · {o.items[0]?.artworkTitle}
                     </Link>
                     <span className="block text-xs font-normal text-muted">
                       {o.items[0]?.listingName}

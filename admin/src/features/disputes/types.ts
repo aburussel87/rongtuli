@@ -24,7 +24,7 @@ export interface Dispute {
   evidenceDueAt: string | null;
   decisionDueAt: string | null;
   openedBy: Person | null;
-  order: { id: string; number: number; buyer: Person | null; seller: Person | null } | null;
+  order: { id: string; code: string; buyer: Person | null; seller: Person | null } | null;
   commission: { id: string; number: number; title: string; buyer: Person | null; artist: Person | null } | null;
   evidence: { id: string; body: string; createdAt: string; author: Person | null; files: EvidenceFile[] }[];
   canAddEvidence: boolean;

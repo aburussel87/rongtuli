@@ -32,7 +32,7 @@ class Dispute {
         evidenceDueAt = dateOf(j['evidenceDueAt']),
         decisionDueAt = dateOf(j['decisionDueAt']),
         openedBy = maybe(j['openedBy'], authorOf),
-        order = maybe(j['order'], (o) => (id: o['id'] as String, number: o['number'] as int, sellerId: (o['seller'] as Json?)?['id'] as String?)),
+        order = maybe(j['order'], (o) => (id: o['id'] as String, code: o['code'] as String, sellerId: (o['seller'] as Json?)?['id'] as String?)),
         commission = maybe(j['commission'], (c) => (id: c['id'] as String, number: c['number'] as int, title: c['title'] as String)),
         evidence = listOf(
             j['evidence'],
@@ -53,7 +53,7 @@ class Dispute {
   final DateTime createdAt;
   final DateTime? decidedAt, evidenceDueAt, decisionDueAt;
   final Author? openedBy;
-  final ({String id, int number, String? sellerId})? order;
+  final ({String id, String code, String? sellerId})? order;
   final ({String id, int number, String title})? commission;
   final List<Evidence> evidence;
   final bool canAddEvidence;

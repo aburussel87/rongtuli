@@ -69,7 +69,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   : Ledger(heads: const ['Order', 'Buyer', 'Date', 'You earn', 'Status'], lines: [
                       for (final Order o in list.items)
                         LedgerLine(
-                          title: '#${o.number} · ${o.items.firstOrNull?.title ?? 'Order'}',
+                          title: '${o.code} · ${o.items.firstOrNull?.title ?? 'Order'}',
                           under: o.under,
                           facts: [o.buyer?.displayName ?? '—', dateText(o.createdAt), money(o.payoutCents)],
                           state: orderPill(o, selling: true),
